@@ -1,0 +1,23 @@
+{
+  "name": "bezdna-api",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Socket.IO + HTTP auth for Бездна 3D chess",
+  "main": "server-render-v2.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server-render-v2.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.0",
+    "socket.io": "^4.8.0",
+    "uuid": "^11.0.0"
+  }
+}
