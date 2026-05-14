@@ -696,8 +696,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='./Vendor/three-r128.min.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/build/three.min.js';this.onerror=function(){this.onerror=null;this.src='./Vendor/three-r128.min.js'}"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js';this.onerror=function(){this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'}"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script>
@@ -706,9 +706,9 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 // ============================================================
 
 function getGameViewportSize() {
-  const vv = window.visualViewport;
-  const w = Math.max(1, (vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 1);
-  const h = Math.max(1, (vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 1);
+  const doc = document.documentElement;
+  const w = Math.max(1, Math.floor(window.innerWidth || doc.clientWidth || 1));
+  const h = Math.max(1, Math.floor(window.innerHeight || doc.clientHeight || 1));
   return { w, h };
 }
 
@@ -931,7 +931,7 @@ function initTelegramWebApp() {
                 const { w: vw, h: vh } = getGameViewportSize();
                 camera.aspect = vw / vh;
                 camera.updateProjectionMatrix();
-                renderer.setSize(vw, vh);
+                renderer.setSize(vw, vh, true);
             }
         });
     } catch (e) {
@@ -1732,7 +1732,7 @@ function buySubscription() {
   updateLevel();
 }
 function canUndo() { return aiLevel <= 5; }
-function updateUndoButton() { const btn = document.getElementById('undo-btn'); if (canUndo()) { btn.classList.remove('disabled'); btn.disabled = false; } else { btn.classList.add('disabled'); btn.disabled = true; } }
+function updateUndoButton() { const btn = document.getElementById('undo-btn'); if (!btn) return; if (canUndo()) { btn.classList.remove('disabled'); btn.disabled = false; } else { btn.classList.add('disabled'); btn.disabled = true; } }
 function isPremiumLevel() { return aiLevel >= 7; }
 
 // ========== АУДИО ==========
@@ -3115,7 +3115,12 @@ function init(){
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); renderer.setSize(vw,vh); renderer.shadowMap.enabled=true;
     renderer.domElement.id = 'bezdna-webgl';
     document.body.appendChild(renderer.domElement);
-    controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=0.05; controls.enabled=false;
+    const OrbitCtor = THREE.OrbitControls;
+    if (typeof OrbitCtor !== 'function') throw new Error('OrbitControls не загружен (проверьте CDN или папку Vendor).');
+    controls = new OrbitCtor(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.enabled = false;
     raycaster=new THREE.Raycaster(); mouse=new THREE.Vector2();
     scene.add(new THREE.AmbientLight(0x202040,0.5));
     const ml=new THREE.DirectionalLight(0xffffff,1.2); ml.position.set(10,15,10); ml.castShadow=true; scene.add(ml);
@@ -3143,6 +3148,7 @@ function init(){
 
 function animate(){
   requestAnimationFrame(animate);
+  if (!renderer || !scene || !camera) return;
   if(cinematicMode){
     const el=(Date.now()-cinematicStartTime)/1000, p=Math.min(1,el/8), a=p*Math.PI*4, r=12*(1-p*0.8), h=Math.sin(p*Math.PI*4)*6;
     camera.position.x=Math.cos(a)*r; camera.position.z=Math.sin(a)*r; camera.position.y=h+(1-p)*20; camera.lookAt(0,0,0);
@@ -3153,7 +3159,7 @@ function animate(){
     camera.position.lerpVectors(new THREE.Vector3(0,0,25),new THREE.Vector3(12,12,12),e); camera.lookAt(0,0,0);
     if(starField) starField.rotation.y+=0.002;
   } else{
-    controls.update();
+    if (controls) controls.update();
     if(starField) starField.rotation.y+=0.0005;
   }
   renderer.render(scene,camera);
@@ -3161,23 +3167,24 @@ function animate(){
 }
 
 window.addEventListener('load',()=>{
+    try {
     document.querySelectorAll('.game-ui').forEach(el => el.classList.remove('visible'));
     loadSubscription(); 
     setupAudioAutostart();
-    initIntro(); 
-    init(); 
+    init();
+    try { initIntro(); } catch (introErr) { console.warn('initIntro:', introErr); }
     updateUndoButton(); 
     layoutRightPanels();
     updateQuickOnboardingView();
     renderLearningProgress();
     saveUserStats();
-    initVideoCapture();
+    try { initVideoCapture(); } catch (capErr) { console.warn('initVideoCapture:', capErr); }
     requestAnimationFrame(() => {
         if (!camera || !renderer) return;
         const { w, h } = getGameViewportSize();
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
+        renderer.setSize(w, h, true);
     });
     
     setInterval(() => {
@@ -3185,17 +3192,31 @@ window.addEventListener('load',()=>{
             captureFrame();
         }
     }, 100);
+    } catch (bootErr) {
+        console.error('Bezdna boot:', bootErr);
+        var el = document.getElementById('boot-error-banner');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'boot-error-banner';
+            el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:20000;background:#300;color:#faa;padding:12px;font:14px monospace;border:2px solid #f44;border-radius:8px;white-space:pre-wrap;';
+            document.body.appendChild(el);
+        }
+        el.textContent = 'Ошибка запуска: ' + (bootErr && bootErr.message ? bootErr.message : String(bootErr));
+    }
 });
 
-window.addEventListener('resize',()=>{layoutRightPanels(); if(camera&&renderer){const {w:vw,h:vh}=getGameViewportSize(); camera.aspect=vw/vh; camera.updateProjectionMatrix(); renderer.setSize(vw,vh);}});
+function resizeGameViewport() {
+    layoutRightPanels();
+    if (!camera || !renderer) return;
+    const { w: vw, h: vh } = getGameViewportSize();
+    camera.aspect = vw / vh;
+    camera.updateProjectionMatrix();
+    renderer.setSize(vw, vh, true);
+}
+window.addEventListener('resize', resizeGameViewport);
 if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
-        if (!camera || !renderer) return;
-        const { w, h } = getGameViewportSize();
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        renderer.setSize(w, h, false);
-    });
+    window.visualViewport.addEventListener('resize', resizeGameViewport);
+    window.visualViewport.addEventListener('scroll', resizeGameViewport);
 }
 document.addEventListener('click',onMouseClick);
 window.addEventListener('touchstart',onTouchStart,{passive:false});
