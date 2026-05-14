@@ -4,46 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>БЕЗДНА — 3D Шахматы 8×8×8</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath fill='none' stroke='%230f0' stroke-width='2' d='M8 16h16M16 8v16'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23000'/%3E%3Cpath fill='none' stroke='%230f0' stroke-width='12' d='M45 90h90M90 45v90'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="favicon-512.png">
 <meta name="theme-color" content="#000000">
-<script>
-(function () {
-  if (location.protocol !== 'file:') return;
-  try {
-    if (window.self === window.top) return;
-  } catch (e) {
-    return;
-  }
-  window.__BEZDNA_SKIP_MAIN_BOOT = true;
-  try {
-    window.top.location.href = window.location.href;
-  } catch (err) {}
-  document.addEventListener('DOMContentLoaded', function () {
-    try {
-      if (window.self === window.top) {
-        window.__BEZDNA_SKIP_MAIN_BOOT = false;
-        return;
-      }
-    } catch (e2) {}
-    if (document.getElementById('bezdna-file-iframe-guard')) return;
-    var o = document.createElement('div');
-    o.id = 'bezdna-file-iframe-guard';
-    o.style.cssText = 'position:fixed;inset:0;z-index:2147483646;background:#07070c;color:#e8edf4;padding:22px;font:15px/1.55 system-ui,Segoe UI,sans-serif;overflow:auto;box-sizing:border-box;';
-    o.innerHTML = '<p style="margin:0 0 10px;font-size:17px;color:#ffb347">Локальный файл открыт внутри встроенного окна (iframe)</p><p>Chrome для <code style="background:#1a1a24;padding:2px 6px;border-radius:4px">file://</code> блокирует работу страницы в таком режиме — отсюда чёрный экран и ошибка «Unsafe attempt to load URL…» в консоли.</p><p><b>Сделайте одно:</b></p><ul style="margin:8px 0;padding-left:20px"><li>Отключите <b>эмулятор устройства</b> в DevTools: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></li><li>Или откройте этот файл в <b>обычной вкладке</b> Chrome: меню «Файл» → «Открыть файл…»</li><li>Или запустите сервер в папке с игрой и откройте по <code>http://</code> (см. кнопку ниже)</li></ul><pre style="background:#12121a;padding:12px;border-radius:8px;border:1px solid #2a3040;overflow:auto">cd /d папка-с-игрой\nnpx --yes serve . -p 5500</pre><p>Затем в браузере: <code>http://127.0.0.1:5500/bezdna-111cursor.html</code></p><p style="margin-top:16px"><button type="button" id="bezdna-file-top-go" style="padding:11px 16px;font-size:15px;border-radius:8px;border:1px solid #3a6; background:#132018;color:#cfe;cursor:pointer">Открыть во всей вкладке</button></p>';
-    document.body.appendChild(o);
-    var b = document.getElementById('bezdna-file-top-go');
-    if (b) b.onclick = function () {
-      try {
-        window.top.location.href = window.location.href;
-      } catch (ex) {
-        alert((ex && ex.message) || String(ex));
-      }
-    };
-  });
-})();
-</script>
-<!-- Telegram SDK не подключаем при file:// — иначе возможны ошибки безопасности и лишние запросы; на http см. loadTelegramSDKNonBlocking -->
+<!-- Telegram SDK только асинхронно (см. loadTelegramSDKNonBlocking): синхронная загрузка в head блокировала парсинг и могла оставить страницу без Three.js -->
+<script async src="https://telegram.org/js/telegram-web-app.js" data-bezdna-tg-sdk="1"></script>
 
 <style>
 *{-webkit-tap-highlight-color:transparent}
@@ -975,10 +941,6 @@ function initTelegramWebApp() {
 }
 
 function loadTelegramSDKNonBlocking() {
-    if (location.protocol === 'file:') {
-        setDefaultUserLabel();
-        return;
-    }
     if (window.Telegram?.WebApp) {
         initTelegramWebApp();
         return;
@@ -1005,7 +967,6 @@ function loadTelegramSDKNonBlocking() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    if (window.__BEZDNA_SKIP_MAIN_BOOT) return;
     initRealCounter();
     initRightPanelByViewport();
     renderCapturesPanel();
@@ -1498,7 +1459,6 @@ function applyRemoteMove(moveData) {
 }
 
 function initOnlineBridge() {
-  if (location.protocol === 'file:') return;
   if (onlineSocket || typeof io !== 'function') return;
   try {
     onlineSocket = io(ONLINE_API_URL, {
@@ -2011,25 +1971,9 @@ function showPage(pageName) {
   if (pageName === 'tictactoe') {
     const frame = document.getElementById('tictactoe-frame');
     if (frame) {
-      if (location.protocol === 'file:') {
-        frame.removeAttribute('src');
-        (async function loadTicTacForFile() {
-          try {
-            const u = new URL('tic-tac-toe.html', window.location.href);
-            const res = await fetch(u.href, { cache: 'no-store' });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            const html = await res.text();
-            frame.srcdoc = html;
-          } catch (e) {
-            console.warn('tic-tac-toe embed (file):', e);
-            frame.srcdoc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#000;color:#cfe;margin:0;padding:22px;font-family:system-ui,sans-serif;line-height:1.5}a{color:#6f6}</style></head><body><p>При открытии с диска (<code>file://</code>) вложенный iframe к другому файлу часто блокируется браузером.</p><p><a href="tic-tac-toe.html">Открыть «Крестики-нолики» отдельно</a> (файл в той же папке).</p><p>Либо запустите локальный сервер в этой папке, например: <code>npx --yes serve .</code> и откройте страницу по <strong>http://127.0.0.1:…</strong></p></body></html>';
-          }
-        })();
-      } else {
-        const u = new URL('tic-tac-toe.html', window.location.href);
-        u.searchParams.set('_', String(Date.now()));
-        frame.src = u.toString();
-      }
+      const u = new URL('tic-tac-toe.html', window.location.href);
+      u.searchParams.set('_', String(Date.now()));
+      frame.src = u.toString();
     }
   }
   if (pageName === 'game' && scene) {
@@ -3223,7 +3167,6 @@ function animate(){
 }
 
 window.addEventListener('load',()=>{
-    if (window.__BEZDNA_SKIP_MAIN_BOOT) return;
     try {
     document.querySelectorAll('.game-ui').forEach(el => el.classList.remove('visible'));
     loadSubscription(); 
