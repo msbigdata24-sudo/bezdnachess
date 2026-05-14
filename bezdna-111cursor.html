@@ -4,12 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>БЕЗДНА — 3D Шахматы 8×8×8</title>
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
-<link rel="apple-touch-icon" sizes="512x512" href="favicon-512.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath fill='none' stroke='%230f0' stroke-width='2' d='M8 16h16M16 8v16'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23000'/%3E%3Cpath fill='none' stroke='%230f0' stroke-width='12' d='M45 90h90M90 45v90'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#000000">
-<!-- Telegram SDK только асинхронно (см. loadTelegramSDKNonBlocking): синхронная загрузка в head блокировала парсинг и могла оставить страницу без Three.js -->
-<script async src="https://telegram.org/js/telegram-web-app.js" data-bezdna-tg-sdk="1"></script>
+<!-- Telegram SDK не подключаем при file:// — иначе возможны ошибки безопасности и лишние запросы; на http см. loadTelegramSDKNonBlocking -->
 
 <style>
 *{-webkit-tap-highlight-color:transparent}
@@ -941,6 +939,10 @@ function initTelegramWebApp() {
 }
 
 function loadTelegramSDKNonBlocking() {
+    if (location.protocol === 'file:') {
+        setDefaultUserLabel();
+        return;
+    }
     if (window.Telegram?.WebApp) {
         initTelegramWebApp();
         return;
@@ -1971,9 +1973,25 @@ function showPage(pageName) {
   if (pageName === 'tictactoe') {
     const frame = document.getElementById('tictactoe-frame');
     if (frame) {
-      const u = new URL('tic-tac-toe.html', window.location.href);
-      u.searchParams.set('_', String(Date.now()));
-      frame.src = u.toString();
+      if (location.protocol === 'file:') {
+        frame.removeAttribute('src');
+        (async function loadTicTacForFile() {
+          try {
+            const u = new URL('tic-tac-toe.html', window.location.href);
+            const res = await fetch(u.href, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const html = await res.text();
+            frame.srcdoc = html;
+          } catch (e) {
+            console.warn('tic-tac-toe embed (file):', e);
+            frame.srcdoc = '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#000;color:#cfe;margin:0;padding:22px;font-family:system-ui,sans-serif;line-height:1.5}a{color:#6f6}</style></head><body><p>При открытии с диска (<code>file://</code>) вложенный iframe к другому файлу часто блокируется браузером.</p><p><a href="tic-tac-toe.html">Открыть «Крестики-нолики» отдельно</a> (файл в той же папке).</p><p>Либо запустите локальный сервер в этой папке, например: <code>npx --yes serve .</code> и откройте страницу по <strong>http://127.0.0.1:…</strong></p></body></html>';
+          }
+        })();
+      } else {
+        const u = new URL('tic-tac-toe.html', window.location.href);
+        u.searchParams.set('_', String(Date.now()));
+        frame.src = u.toString();
+      }
     }
   }
   if (pageName === 'game' && scene) {
