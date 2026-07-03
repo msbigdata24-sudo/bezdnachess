@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <title>Крестики-нолики 3D | БЕЗДНА — играть онлайн бесплатно</title>
+  <meta name="description" content="Трёхмерные крестики-нолики на кубе 3×3×3, 5×5×5 и 8×8×8. Часть проекта БЕЗДНА. Играйте в браузере бесплатно.">
+  <meta name="keywords" content="крестики нолики 3D, трёхмерные крестики-нолики, 3D tic tac toe, bezdnachess, bezdna">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bezdnachess.com/tic-tac-toe.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="БЕЗДНА">
+  <meta property="og:title" content="Крестики-нолики 3D | БЕЗДНА">
+  <meta property="og:description" content="Трёхмерные крестики-нолики на кубе. Играйте в браузере бесплатно.">
+  <meta property="og:url" content="https://bezdnachess.com/tic-tac-toe.html">
+  <meta property="og:image" content="https://bezdnachess.com/favicon-512.png">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html {
+      height: 100%;
+      min-height: 100dvh;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      height: 100%;
+      min-height: 100dvh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(0, 255, 120, 0.16), transparent 34%),
+        radial-gradient(circle at 82% 18%, rgba(80, 140, 255, 0.16), transparent 28%),
+        radial-gradient(circle at 50% 80%, rgba(255, 58, 111, 0.1), transparent 32%),
+        #000;
+      color: #dfffea;
+      overflow: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(#0f0 0.7px, transparent 0.8px),
+        radial-gradient(#88aaff 0.8px, transparent 0.9px);
+      background-size: 86px 86px, 132px 132px;
+      background-position: 0 0, 44px 58px;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      height: 100%;
+      min-height: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .sidebar {
+      width: 320px;
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(7px);
+      border-right: 1px solid rgba(0, 255, 120, 0.55);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+      z-index: 10;
+      transition: width 0.22s ease, max-height 0.22s ease, padding 0.22s ease;
+    }
+    .sidebar-panel-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .sidebar-panel-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 26px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #00ff88, #8be9ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.15;
+      text-shadow: 0 0 18px rgba(0,255,120,0.25);
+    }
+    .sidebar-collapse-x {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 10px;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-panel-scroll {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-height: 0;
+      flex: 1 1 auto;
+    }
+    .sidebar.sidebar-collapsed {
+      overflow: hidden;
+      gap: 0;
+    }
+    .sidebar.sidebar-collapsed .sidebar-panel-scroll {
+      display: none !important;
+    }
+    .sidebar.sidebar-collapsed .sidebar-collapse-x {
+      display: none;
+    }
+    .sidebar.sidebar-collapsed .sidebar-panel-bar {
+      cursor: pointer;
+      justify-content: center;
+      align-items: center;
+    }
+    .sidebar.sidebar-collapsed .sidebar-panel-title {
+      text-align: center;
+      font-size: 15px;
+      font-weight: 600;
+      background: none;
+      -webkit-background-clip: border-box;
+      background-clip: border-box;
+      color: #aef5c8;
+      text-shadow: none;
+    }
+    .game-area {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: transparent;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .sub {
+      font-size: 13px;
+      color: #8fd9b0;
+      margin-top: -6px;
+    }
+    button {
+      background: rgba(0, 16, 8, 0.88);
+      border: 1px solid rgba(0, 255, 120, 0.55);
+      color: #dfffea;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.1s linear;
+      font-size: 14px;
+    }
+    button:hover {
+      background: #0f0;
+      border-color: #0f0;
+      color: #000;
+      transform: scale(0.97);
+    }
+    .status-card {
+      background: rgba(0, 16, 8, 0.78);
+      border-radius: 18px;
+      padding: 14px;
+      border: 1px solid rgba(0, 255, 120, 0.45);
+      text-align: center;
+      font-weight: bold;
+      font-size: 18px;
+      box-shadow: 0 0 20px rgba(0, 255, 120, 0.12);
+    }
+    .legend {
+      background: rgba(0, 16, 8, 0.7);
+      border-radius: 18px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      border: 1px solid rgba(0, 255, 120, 0.35);
+    }
+    .legend span.x { color: #ff7777; font-weight: bold; }
+    .legend span.o { color: #77aaff; font-weight: bold; }
+    .legend span.win { color: #66ff99; font-weight: bold; }
+    .badge-cube {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      background: #00000099;
+      backdrop-filter: blur(8px);
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 12px;
+      font-family: monospace;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .legend-details {
+      border-radius: 18px;
+      border: 1px solid rgba(0, 255, 120, 0.35);
+      background: rgba(0, 16, 8, 0.7);
+      overflow: hidden;
+    }
+    .legend-summary {
+      display: none;
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #aef5c8;
+      user-select: none;
+    }
+    .legend-summary::-webkit-details-marker {
+      display: none;
+    }
+    .legend-details > .legend {
+      border: none;
+      border-radius: 0;
+      padding-top: 8px;
+    }
+    @media (min-width: 901px) and (min-height: 561px) {
+      .legend-summary {
+        display: none;
+      }
+      .legend-details {
+        border: none;
+        background: transparent;
+        overflow: visible;
+      }
+      .legend-details > .legend {
+        border: 1px solid rgba(0, 255, 120, 0.35);
+        border-radius: 18px;
+        padding: 12px;
+      }
+    }
+    @media (max-width: 900px), (max-height: 560px) {
+      .legend-summary {
+        display: block;
+      }
+      .container {
+        flex-direction: column;
+      }
+      .game-area {
+        order: -1;
+        flex: 1 1 auto;
+        min-height: 52vh;
+        width: 100%;
+      }
+      .sidebar {
+        order: 1;
+        width: 100%;
+        max-height: min(46vh, 340px);
+        flex-shrink: 0;
+        border-right: none;
+        border-top: 1px solid rgba(0, 255, 120, 0.55);
+        padding: 12px 14px;
+        gap: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .sidebar-panel-title {
+        font-size: 18px;
+      }
+      .sub {
+        font-size: 11px;
+      }
+      .status-card {
+        font-size: 15px;
+        padding: 10px;
+      }
+      .badge-cube {
+        bottom: 8px;
+        right: 8px;
+        font-size: 10px;
+        padding: 3px 8px;
+      }
+      .legend-details[open] {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: min(46vh, 320px);
+        overflow: hidden;
+      }
+      .legend-details[open] > .legend {
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: min(40vh, 260px);
+        user-select: text;
+      }
+      .sidebar.sidebar-collapsed {
+        max-height: 56px !important;
+        flex: 0 0 auto !important;
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+    }
+    @media (min-width: 901px) and (min-height: 561px) {
+      .sidebar.sidebar-collapsed {
+        width: 52px;
+        min-width: 52px;
+        max-height: none !important;
+        padding: 12px 6px;
+        align-items: center;
+      }
+      .sidebar.sidebar-collapsed .sidebar-panel-bar {
+        flex-direction: column;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 0;
+        flex: 1 1 auto;
+      }
+      .sidebar.sidebar-collapsed .sidebar-panel-title {
+        writing-mode: vertical-rl;
+        transform: rotate(180deg);
+        font-size: 12px;
+        white-space: nowrap;
+        max-height: 72vh;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="sidebar" id="sidebarRoot">
+    <div class="sidebar-panel-bar" id="sidebarPanelBar" role="button" tabindex="0" aria-expanded="true">
+      <div class="sidebar-panel-title" id="sidebarPanelTitle">❌ КРЕСТИКИ-НОЛИКИ БЕЗДНЫ</div>
+      <button type="button" class="sidebar-collapse-x" id="sidebarCollapseBtn" aria-label="Свернуть панель">✕</button>
+    </div>
+    <div class="sidebar-panel-scroll" id="sidebarPanelBody">
+      <div class="sub">3D поле в космосе | Один тап — выбор сферы, двойной тап — красный крест</div>
+
+      <div class="status-card" id="statusMsg">🎮 Новая игра! Твой ход (КРАСНЫЙ КРЕСТ)</div>
+
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button data-size="3">3×3×3</button>
+        <button data-size="5">5×5×5</button>
+        <button data-size="8">8×8×8</button>
+        <button id="resetGame">🔄 Сброс</button>
+        <button id="forceAI">🤖 Ход AI</button>
+      </div>
+
+      <details class="legend-details" id="legendDetails">
+        <summary class="legend-summary">Правила и управление (нажми, чтобы развернуть)</summary>
+        <div class="legend">
+          <div><span class="x">❌ КРАСНЫЙ КРЕСТ</span> — объёмный, три оси</div>
+          <div><span class="o">⭕ СИНИЙ НОЛИК</span> — объёмный, с бликом</div>
+          <div><span class="win">✨ ЗЕЛЁНОЕ СИЯНИЕ</span> — победная линия</div>
+          <div>🏆 Победа: <strong>3 в ряд</strong> (3×3×3) / <strong>5 в ряд</strong> (5×5×5 и 8×8×8)</div>
+          <div>🖱️ Один клик / тап по пустой сфере → <strong>выбор</strong> (золотая подсветка)</div>
+          <div>🖱️ Двойной клик / двойной тап по <strong>той же</strong> выбранной сфере → поставить <span class="x">крестик</span></div>
+          <div>📱 Палец — вращение · два пальца — зум · мышь: ЛКМ+drag / колёсико / ПКМ панорама</div>
+          <div>🤖 AI ходит автоматически после твоего хода (ставит <span class="o">нолик</span>)</div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="game-area">
+    <canvas id="gameCanvas"></canvas>
+    <div class="badge-cube" id="infoBadge">⚫ 3×3×3 | цель: 3 в ряд</div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    // ---------- DOM ----------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusDiv = document.getElementById('statusMsg');
+    const infoBadge = document.getElementById('infoBadge');
+    const legendDetails = document.getElementById('legendDetails');
+    const sidebarRoot = document.getElementById('sidebarRoot');
+    const sidebarPanelBar = document.getElementById('sidebarPanelBar');
+    const sidebarPanelTitle = document.getElementById('sidebarPanelTitle');
+    const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+    const SIDEBAR_TITLE_EXPANDED = '❌ КРЕСТИКИ-НОЛИКИ БЕЗДНЫ';
+    const SIDEBAR_TITLE_COLLAPSED = '▲ Развернуть панель';
+    function setSidebarCollapsed(collapsed) {
+      if (!sidebarRoot) return;
+      sidebarRoot.classList.toggle('sidebar-collapsed', collapsed);
+      if (sidebarPanelTitle) sidebarPanelTitle.textContent = collapsed ? SIDEBAR_TITLE_COLLAPSED : SIDEBAR_TITLE_EXPANDED;
+      if (sidebarPanelBar) sidebarPanelBar.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
+    if (sidebarCollapseBtn && sidebarRoot) {
+      sidebarCollapseBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setSidebarCollapsed(true);
+      });
+    }
+    if (sidebarPanelBar && sidebarRoot) {
+      sidebarPanelBar.addEventListener('click', function () {
+        if (sidebarRoot.classList.contains('sidebar-collapsed')) setSidebarCollapsed(false);
+      });
+      sidebarPanelBar.addEventListener('keydown', function (e) {
+        if (!sidebarRoot.classList.contains('sidebar-collapsed')) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setSidebarCollapsed(false);
+        }
+      });
+    }
+    if (legendDetails) {
+      const wideMq = window.matchMedia('(min-width: 901px) and (min-height: 561px)');
+      function syncLegendDetailsOpen() {
+        legendDetails.open = wideMq.matches;
+      }
+      syncLegendDetailsOpen();
+      if (wideMq.addEventListener) wideMq.addEventListener('change', syncLegendDetailsOpen);
+      else if (wideMq.addListener) wideMq.addListener(syncLegendDetailsOpen);
+    }
+
+    // ---------- Игровые параметры ----------
+    let size = 3;           // 3,5,8
+    let targetLen = 3;      // для победы: 3 или 5
+    let board = [];         // плоский массив
+    let turn = 'X';         // X - игрок (ставит крестик), O - AI (нолик)
+    let gameOver = false;
+    let winSet = new Set();  // индексы победных ячеек
+    
+    // ----- Камера -----
+    let yaw = 0.72;
+    let pitch = -0.48;
+    let panX = 0, panY = 0;
+    let zoom = 1.0;
+    
+    // -----  UI состояния -----
+    let projectedCells = [];   // массив ячеек с экранными координатами
+    let hoverIndex = null;     // индекс k ячейки под курсором
+    let selectedCellK = null;  // выбранная пустая ячейка (один тап / клик)
+    let drag = false;
+    let dragMoved = false;
+    let lastMouse = { x: 0, y: 0 };
+    let dragMode = '';
+    let aiThinking = false;
+    let lastTapTs = 0;
+    let lastTapCellK = null;
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let touchWindowBound = false;
+    let gestureFromTouch = false;
+    
+    // ---------- Вспомогательные ----------
+    function idx(x,y,z) { return (z * size + y) * size + x; }
+    function inBounds(x,y,z){ return x>=0 && x<size && y>=0 && y<size && z>=0 && z<size; }
+    const ABS_MIN_ZOOM = 0.16;
+
+    function getBoardScale(){ return 0.42 / Math.max(size, 1); }
+    function getVisualScale(){ return size >= 8 ? 0.58 : (size >= 5 ? 0.78 : 1); }
+    function getMaxZoom(){ return size >= 8 ? 3.4 : 2.8; }
+
+    function camDistValue(){ return 9 + size * 0.72; }
+
+    function rotatedScreenFactor(world){
+      const rp = rotatePoint(world);
+      const cd = camDistValue();
+      const d = cd / (cd - rp.z);
+      return { fx: rp.x * d, fy: rp.y * d };
+    }
+
+    function collectBoundingSampleWorldPoints(){
+      const s = size / 2;
+      const pts = [];
+      for(let ax = -1; ax <= 1; ax += 2)
+        for(let ay = -1; ay <= 1; ay += 2)
+          for(let az = -1; az <= 1; az += 2)
+            pts.push({ x: ax * s, y: ay * s, z: az * s });
+      pts.push({ x: s, y: 0, z: 0 }, { x: -s, y: 0, z: 0 }, { x: 0, y: s, z: 0 }, { x: 0, y: -s, z: 0 }, { x: 0, y: 0, z: s }, { x: 0, y: 0, z: -s });
+      for(let a = -1; a <= 1; a += 2){
+        for(let b = -1; b <= 1; b += 2){
+          pts.push({ x: a * s, y: b * s, z: 0 }, { x: a * s, y: 0, z: b * s }, { x: 0, y: a * s, z: b * s });
+        }
+      }
+      return pts;
+    }
+
+    function recomputeFitZoom(W, H){
+      if(W < 32 || H < 32) return;
+      let maxFx = 0, maxFy = 0;
+      for(const w of collectBoundingSampleWorldPoints()){
+        const { fx, fy } = rotatedScreenFactor(w);
+        maxFx = Math.max(maxFx, Math.abs(fx));
+        maxFy = Math.max(maxFy, Math.abs(fy));
+      }
+      const scale0 = Math.min(W, H) * getBoardScale();
+      if(scale0 < 1e-6) return;
+      maxFx = Math.max(maxFx, 1e-3);
+      maxFy = Math.max(maxFy, 1e-3);
+      const padFrac = size >= 8 ? 0.26 : (size >= 5 ? 0.28 : 0.32);
+      const padW = W * padFrac;
+      const padH = H * padFrac;
+      let zFit = Math.min(padW / (scale0 * maxFx), padH / (scale0 * maxFy));
+      zFit *= 0.82;
+      zoom = Math.min(getMaxZoom(), Math.max(ABS_MIN_ZOOM, zFit));
+    }
+    
+    function updateUI(){
+      if(gameOver){
+        statusDiv.innerHTML = winSet.size ? `🏆 ПОБЕДА! ${turn === 'X' ? 'КРАСНЫЙ КРЕСТ' : 'СИНИЙ НОЛИК'} выиграл!` : `🤝 НИЧЬЯ!`;
+      } else {
+        statusDiv.innerHTML = turn === 'X' ? '🔴 ТВОЙ ХОД! Поставь КРАСНЫЙ КРЕСТИК' : '🔵 AI думает ... (ставит синий нолик)';
+      }
+      if(turn !== 'X' || gameOver) selectedCellK = null;
+      infoBadge.innerText = `📐 ${size}×${size}×${size}  |  цель: ${targetLen} в ряд`;
+    }
+    
+    function initGame(newSize){
+      size = newSize;
+      targetLen = (size === 3) ? 3 : 5;
+      board = new Array(size * size * size).fill(null);
+      turn = 'X';
+      gameOver = false;
+      winSet.clear();
+      aiThinking = false;
+      selectedCellK = null;
+      // сброс камеры для удобства
+      yaw = 0.72;
+      pitch = -0.48;
+      panX = 0; panY = 0;
+      updateUI();
+      resizeAndDraw();
+    }
+    
+    // ---------- 3D проекция ----------
+    function toWorld(x,y,z){
+      const c = size / 2;
+      return { x: x - c, y: y - c, z: z - c };
+    }
+    
+    function rotatePoint(p){
+      let {x,y,z} = p;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      x = x1; z = z1;
+      const cx = Math.cos(pitch), sx = Math.sin(pitch);
+      const y1 = y * cx - z * sx;
+      const z2 = y * sx + z * cx;
+      y = y1; z = z2;
+      return {x,y,z};
+    }
+    
+    function project(world, W, H){
+      const rp = rotatePoint(world);
+      const camDist = camDistValue();
+      const d = camDist / (camDist - rp.z);
+      const scale = Math.min(W, H) * getBoardScale() * zoom;
+      return {
+        x: W * 0.5 + rp.x * scale * d + panX,
+        y: H * 0.5 + rp.y * scale * d + panY,
+        depth: rp.z,
+        d: d
+      };
+    }
+    
+    // ---------- Построение всех центров ячеек ----------
+    function updateProjectedCenters(W,H){
+      const cells = [];
+      for(let z=0; z<size; z++){
+        for(let y=0; y<size; y++){
+          for(let x=0; x<size; x++){
+            const worldPos = toWorld(x + 0.5, y + 0.5, z + 0.5);
+            const proj = project(worldPos, W, H);
+            cells.push({
+              x, y, z,
+              k: idx(x,y,z),
+              wx: worldPos.x, wy: worldPos.y, wz: worldPos.z,
+              screenX: proj.x,
+              screenY: proj.y,
+              depth: proj.depth,
+              perspective: proj.d,
+              val: board[idx(x,y,z)]
+            });
+          }
+        }
+      }
+      cells.sort((a,b) => a.depth - b.depth);
+      projectedCells = cells;
+      return cells;
+    }
+    
+    // ========== ОТРИСОВКА ==========
+    function drawSpaceBackground(W,H){
+      const bg = ctx.createRadialGradient(W * 0.52, H * 0.48, 20, W * 0.52, H * 0.48, Math.max(W, H) * 0.75);
+      bg.addColorStop(0, '#071b16');
+      bg.addColorStop(0.42, '#020914');
+      bg.addColorStop(1, '#000000');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      for(let i = 0; i < 170; i++){
+        const x = (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1 * W;
+        const y = (Math.sin(i * 78.233) * 24634.6345 % 1 + 1) % 1 * H;
+        const r = 0.45 + ((i * 17) % 5) * 0.18;
+        const glow = i % 11 === 0 ? 0.75 : 0.28;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = i % 7 === 0 ? `rgba(136,170,255,${glow})` : `rgba(160,255,190,${glow})`;
+        ctx.fill();
+      }
+
+      const nebula = ctx.createRadialGradient(W * 0.68, H * 0.34, 8, W * 0.68, H * 0.34, Math.max(W, H) * 0.3);
+      nebula.addColorStop(0, 'rgba(0,255,120,0.14)');
+      nebula.addColorStop(1, 'rgba(0,255,120,0)');
+      ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawGridLines(W,H){
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(90, 150, 230, 0.45)';
+      ctx.lineWidth = 1.2;
+      const L = size;
+      for(let z=0; z<=L; z++){
+        for(let y=0; y<=L; y++){
+          const a = project(toWorld(0, y, z), W, H);
+          const b = project(toWorld(L, y, z), W, H);
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        }
+      }
+      for(let z=0; z<=L; z++){
+        for(let x=0; x<=L; x++){
+          const a = project(toWorld(x, 0, z), W, H);
+          const b = project(toWorld(x, L, z), W, H);
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        }
+      }
+      for(let y=0; y<=L; y++){
+        for(let x=0; x<=L; x++){
+          const a = project(toWorld(x, y, 0), W, H);
+          const b = project(toWorld(x, y, L), W, H);
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        }
+      }
+    }
+    
+    // Объёмный красный крест
+    function drawCross(cell, W, H, isWin){
+      const {wx, wy, wz, screenX, screenY, perspective} = cell;
+      const markerScale = getVisualScale();
+      const s = (size >= 7 ? 0.28 : 0.38) * markerScale;
+      const armWidth = Math.max(2.2, 7.2 * perspective * markerScale);
+      const colorMain = isWin ? '#ffaa66' : '#ff3333';
+      const colorGlow = isWin ? '#ffdd99' : '#ff7777';
+      
+      const points3d = [
+        [{x:wx-s, y:wy, z:wz}, {x:wx+s, y:wy, z:wz}],
+        [{x:wx, y:wy-s, z:wz}, {x:wx, y:wy+s, z:wz}],
+        [{x:wx, y:wy, z:wz-s}, {x:wx, y:wy, z:wz+s}]
+      ];
+      
+      ctx.lineCap = 'round';
+      for(let seg of points3d){
+        const p1 = project(seg[0], W, H);
+        const p2 = project(seg[1], W, H);
+        // тень
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.lineWidth = armWidth + 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+        // основная линия
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.lineWidth = armWidth;
+        const grad = ctx.createLinearGradient(p1.x,p1.y,p2.x,p2.y);
+        grad.addColorStop(0, colorMain); grad.addColorStop(1, colorGlow);
+        ctx.strokeStyle = grad; ctx.stroke();
+        // блик
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        ctx.lineWidth = armWidth * 0.35; ctx.strokeStyle = '#ffccaa'; ctx.stroke();
+      }
+      // центральная сфера
+      const rad = Math.max(3.2, 8.5 * perspective * markerScale);
+      ctx.beginPath(); ctx.arc(screenX, screenY, rad, 0, Math.PI*2);
+      ctx.fillStyle = isWin ? '#ffb86b' : '#ff5e5e';
+      ctx.shadowBlur = 10; ctx.shadowColor = '#ff4444aa';
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(screenX-1.5, screenY-1.5, rad*0.45, 0, Math.PI*2);
+      ctx.fillStyle = '#ffcf9a'; ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    
+    // Объёмный СИНИЙ нолик (исправлено!)
+    function drawCircle(cell, isWin){
+      const {screenX, screenY, perspective} = cell;
+      const markerScale = getVisualScale();
+      const outerR = Math.max(11, 24 * perspective * markerScale);
+      const innerR = outerR * 0.44;
+      
+      // настоящий синий градиент (не зелёный!)
+      const grad = ctx.createRadialGradient(screenX-outerR*0.25, screenY-outerR*0.25, outerR*0.2, screenX, screenY, outerR);
+      if(isWin){
+        grad.addColorStop(0, '#88ffbb');
+        grad.addColorStop(0.7, '#44dd77');
+        grad.addColorStop(1, '#1f9e58');
+      } else {
+        grad.addColorStop(0, '#88bbff');
+        grad.addColorStop(0.6, '#3388ff');
+        grad.addColorStop(1, '#1a44aa');
+      }
+      
+      ctx.beginPath(); ctx.arc(screenX, screenY, outerR, 0, Math.PI*2);
+      ctx.fillStyle = grad;
+      ctx.shadowBlur = 10; 
+      ctx.shadowColor = isWin ? '#33ee77' : '#2266ff';
+      ctx.fill();
+      
+      // внутреннее отверстие
+      ctx.beginPath(); ctx.arc(screenX, screenY, innerR, 0, Math.PI*2);
+      ctx.fillStyle = '#05162ecc'; 
+      ctx.fill();
+      
+      // блик
+      ctx.beginPath(); 
+      ctx.ellipse(screenX-outerR*0.2, screenY-outerR*0.2, outerR*0.32, outerR*0.2, 0, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,245,0.65)'; 
+      ctx.fill();
+      
+      // обводка
+      ctx.beginPath(); 
+      ctx.arc(screenX, screenY, outerR*0.86, 0, Math.PI*2);
+      ctx.strokeStyle = 'rgba(150,200,255,0.8)'; 
+      ctx.lineWidth = 2; 
+      ctx.stroke();
+      
+      ctx.shadowBlur = 0;
+    }
+    
+    function drawAll(){
+      const W = canvas.width / (window.devicePixelRatio || 1);
+      const H = canvas.height / (window.devicePixelRatio || 1);
+      
+      // защита от нулевых размеров
+      if(W <= 0 || H <= 0) return;
+      
+      ctx.clearRect(0, 0, W, H);
+      drawSpaceBackground(W, H);
+      
+      drawGridLines(W, H);
+      const cells = updateProjectedCenters(W, H);
+      
+      // подсветка пустых ячеек + выбор + hover
+      const zVis = Math.max(0.85, Math.min(2.2, 0.42 + zoom * 0.72));
+      for(let c of cells){
+        if(c.val !== null) continue;
+        const radHover = Math.max(3, 7 * c.perspective * getVisualScale() * zVis);
+        ctx.beginPath(); 
+        ctx.arc(c.screenX, c.screenY, radHover, 0, Math.PI*2);
+        
+        if(!gameOver && selectedCellK === c.k && turn === 'X'){
+          ctx.fillStyle = 'rgba(255, 213, 80, 0.42)'; 
+          ctx.fill();
+          ctx.beginPath(); 
+          ctx.arc(c.screenX, c.screenY, radHover * 0.62, 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(255, 180, 40, 0.55)'; 
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(c.screenX, c.screenY, radHover + 3, 0, Math.PI * 2);
+          ctx.strokeStyle = '#ffe08a';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        } else if(!gameOver && hoverIndex === c.k && turn === 'X'){
+          ctx.fillStyle = '#ff6655aa'; 
+          ctx.fill();
+          ctx.beginPath(); 
+          ctx.arc(c.screenX, c.screenY, radHover*0.6, 0, Math.PI*2);
+          ctx.fillStyle = '#ff4433cc'; 
+          ctx.fill();
+        } else if(winSet.has(c.k)){
+          ctx.fillStyle = '#66ff99aa'; 
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#3a6cb044'; 
+          ctx.fill();
+        }
+      }
+      
+      // рисуем нолики (синие) → затем кресты (красные)
+      for(let c of cells) if(c.val === 'O') drawCircle(c, winSet.has(c.k));
+      for(let c of cells) if(c.val === 'X') drawCross(c, W, H, winSet.has(c.k));
+      
+      ctx.font = '11px "Segoe UI",system-ui,sans-serif';
+      ctx.fillStyle = '#afcbff';
+      const hintY = W < 420 ? 16 : 18;
+      ctx.fillText('Один тап / клик — выбор сферы · двойной тап / двойной ЛКМ — крестик', 10, hintY);
+      ctx.fillText('Палец / ЛКМ+drag — вращение  ·  два пальца / колёсико — зум', 10, hintY + (W < 420 ? 14 : 16));
+    }
+    
+    function resizeAndDraw(){
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(200, rect.width);
+      const H = Math.max(200, rect.height);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      recomputeFitZoom(W, H);
+      drawAll();
+    }
+    
+    // ==================== ЛОГИКА ПОБЕДЫ ====================
+    const directions = (() => {
+      const dirs = [];
+      for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) for(let dz=-1;dz<=1;dz++){
+        if(dx===0 && dy===0 && dz===0) continue;
+        if(dx<0) continue;
+        if(dx===0 && dy<0) continue;
+        if(dx===0 && dy===0 && dz<0) continue;
+        dirs.push([dx,dy,dz]);
+      }
+      return dirs;
+    })();
+    
+    function countDirection(x,y,z, dx,dy,dz, player){
+      let cnt = 0;
+      let nx=x+dx, ny=y+dy, nz=z+dz;
+      while(inBounds(nx,ny,nz) && board[idx(nx,ny,nz)] === player){
+        cnt++;
+        nx+=dx; ny+=dy; nz+=dz;
+      }
+      return cnt;
+    }
+
+    function maxConsecutiveLine(x,y,z, player){
+      let best = 0;
+      for(let [dx,dy,dz] of directions){
+        let total = 1;
+        total += countDirection(x,y,z, dx,dy,dz, player);
+        total += countDirection(x,y,z, -dx,-dy,-dz, player);
+        if(total > best) best = total;
+      }
+      return best;
+    }
+
+    function bestXReplyThreat(){
+      let worst = 0;
+      let any = false;
+      for(let z=0; z<size; z++){
+        for(let y=0; y<size; y++){
+          for(let x=0; x<size; x++){
+            const k = idx(x,y,z);
+            if(board[k] !== null) continue;
+            any = true;
+            board[k] = 'X';
+            const instant = checkWin(x,y,z,'X');
+            const mx = instant ? targetLen + 50 : maxConsecutiveLine(x,y,z,'X');
+            board[k] = null;
+            if(mx > worst) worst = mx;
+          }
+        }
+      }
+      return any ? worst : 0;
+    }
+
+    function isLineStart(x,y,z, dx,dy,dz){
+      const px = x - dx, py = y - dy, pz = z - dz;
+      return !inBounds(px, py, pz);
+    }
+
+    function forEachBoardLine(cb){
+      for(const [dx,dy,dz] of directions){
+        for(let x=0; x<size; x++) for(let y=0; y<size; y++) for(let z=0; z<size; z++){
+          if(!isLineStart(x,y,z,dx,dy,dz)) continue;
+          const line = [];
+          let cx = x, cy = y, cz = z;
+          while(inBounds(cx,cy,cz)){
+            line.push({ x: cx, y: cy, z: cz, v: board[idx(cx,cy,cz)] });
+            cx += dx; cy += dy; cz += dz;
+          }
+          cb(line);
+        }
+      }
+    }
+
+    /** 4 подряд X, с обеих сторон по линии пусто — следующим ходом X выигрывает (двойное продолжение). */
+    function collectOpenFourBlockCells(){
+      const out = new Map();
+      forEachBoardLine((line) => {
+        if(line.length < targetLen + 1) return;
+        for(let i = 0; i + 3 < line.length; i++){
+          if(line[i].v !== 'X' || line[i+1].v !== 'X' || line[i+2].v !== 'X' || line[i+3].v !== 'X') continue;
+          const li = i - 1, ri = i + 4;
+          if(li < 0 || ri >= line.length) continue;
+          if(line[li].v !== null || line[ri].v !== null) continue;
+          const a = line[li], b = line[ri];
+          out.set(`${a.x},${a.y},${a.z}`, { x: a.x, y: a.y, z: a.z });
+          out.set(`${b.x},${b.y},${b.z}`, { x: b.x, y: b.y, z: b.z });
+        }
+      });
+      return [...out.values()];
+    }
+
+    /** 3 подряд X, с обеих сторон по линии пусто — типичная заготовка под открытую четвёрку (важно на 5³). */
+    function collectOpenThreeBlockCells(){
+      const out = new Map();
+      forEachBoardLine((line) => {
+        if(line.length < 4) return;
+        for(let i = 0; i + 2 < line.length; i++){
+          if(line[i].v !== 'X' || line[i+1].v !== 'X' || line[i+2].v !== 'X') continue;
+          const li = i - 1, ri = i + 3;
+          if(li < 0 || ri >= line.length) continue;
+          if(line[li].v !== null || line[ri].v !== null) continue;
+          const a = line[li], b = line[ri];
+          out.set(`${a.x},${a.y},${a.z}`, { x: a.x, y: a.y, z: a.z });
+          out.set(`${b.x},${b.y},${b.z}`, { x: b.x, y: b.y, z: b.z });
+        }
+      });
+      return [...out.values()];
+    }
+
+    function pickBestAmongCandidates(candidates){
+      const centerVal = (size - 1) / 2;
+      const dist3 = (p) => Math.abs(p.x - centerVal) + Math.abs(p.y - centerVal) + Math.abs(p.z - centerVal);
+      let bestP = null;
+      let bestScore = -Infinity;
+      for(let p of candidates){
+        const k = idx(p.x, p.y, p.z);
+        if(board[k] !== null) continue;
+        board[k] = 'O';
+        const xThreat = bestXReplyThreat();
+        const ownLen = maxConsecutiveLine(p.x, p.y, p.z, 'O');
+        board[k] = null;
+        const score = -xThreat * 10000 + ownLen * 80 - dist3(p);
+        if(score > bestScore){
+          bestScore = score;
+          bestP = p;
+        }
+      }
+      return bestP || candidates[0];
+    }
+    
+    function checkWin(x,y,z, player){
+      for(let [dx,dy,dz] of directions){
+        let total = 1;
+        total += countDirection(x,y,z, dx,dy,dz, player);
+        total += countDirection(x,y,z, -dx,-dy,-dz, player);
+        if(total >= targetLen){
+          const line = [[x,y,z]];
+          let nx=x+dx, ny=y+dy, nz=z+dz;
+          while(inBounds(nx,ny,nz) && board[idx(nx,ny,nz)] === player){
+            line.push([nx,ny,nz]);
+            nx+=dx; ny+=dy; nz+=dz;
+          }
+          nx=x-dx; ny=y-dy; nz=z-dz;
+          while(inBounds(nx,ny,nz) && board[idx(nx,ny,nz)] === player){
+            line.push([nx,ny,nz]);
+            nx-=dx; ny-=dy; nz-=dz;
+          }
+          return line.slice(0,targetLen);
+        }
+      }
+      return null;
+    }
+    
+    function isFullDraw(){
+      return board.every(cell => cell !== null);
+    }
+    
+    function placeMark(x,y,z, player){
+      if(gameOver) return false;
+      const k = idx(x,y,z);
+      if(board[k] !== null) return false;
+      board[k] = player;
+      const winLine = checkWin(x,y,z, player);
+      if(winLine){
+        gameOver = true;
+        winSet.clear();
+        for(let [xx,yy,zz] of winLine) winSet.add(idx(xx,yy,zz));
+        updateUI();
+        drawAll();
+        return true;
+      }
+      if(isFullDraw()){
+        gameOver = true;
+        updateUI();
+        drawAll();
+        return true;
+      }
+      drawAll();
+      return true;
+    }
+    
+    // ========== AI ==========
+    function getAIMove(){
+      const empty = [];
+      for(let z=0;z<size;z++) for(let y=0;y<size;y++) for(let x=0;x<size;x++)
+        if(board[idx(x,y,z)] === null) empty.push({x,y,z});
+      if(empty.length === 0) return null;
+
+      for(let p of empty){
+        const k = idx(p.x,p.y,p.z);
+        board[k] = 'O';
+        if(checkWin(p.x,p.y,p.z,'O')){ board[k] = null; return p; }
+        board[k] = null;
+      }
+      for(let p of empty){
+        const k = idx(p.x,p.y,p.z);
+        board[k] = 'X';
+        if(checkWin(p.x,p.y,p.z,'X')){ board[k] = null; return p; }
+        board[k] = null;
+      }
+
+      const open4 = collectOpenFourBlockCells().filter((p) => board[idx(p.x, p.y, p.z)] === null);
+      if(open4.length) return pickBestAmongCandidates(open4);
+
+      const open3 = collectOpenThreeBlockCells().filter((p) => board[idx(p.x, p.y, p.z)] === null);
+      if(open3.length) return pickBestAmongCandidates(open3);
+
+      const centerVal = (size - 1) / 2;
+      const dist3 = (p) => Math.abs(p.x - centerVal) + Math.abs(p.y - centerVal) + Math.abs(p.z - centerVal);
+
+      let bestP = empty[0];
+      let bestScore = -Infinity;
+      for(let p of empty){
+        const k = idx(p.x,p.y,p.z);
+        board[k] = 'O';
+        const xThreat = bestXReplyThreat();
+        const ownLen = maxConsecutiveLine(p.x,p.y,p.z,'O');
+        board[k] = null;
+        const score = -xThreat * 10000 + ownLen * 80 - dist3(p);
+        if(score > bestScore){
+          bestScore = score;
+          bestP = p;
+        }
+      }
+      return bestP;
+    }
+    
+    async function aiMoveAsync(){
+      if(gameOver) return;
+      if(turn !== 'O') return;
+      if(aiThinking) return;
+      aiThinking = true;
+      updateUI();
+      drawAll();
+      await new Promise(r => setTimeout(r, 80));
+      if(gameOver || turn !== 'O') { aiThinking = false; return; }
+      const move = getAIMove();
+      if(move){
+        placeMark(move.x, move.y, move.z, 'O');
+        if(!gameOver){
+          turn = 'X';
+          updateUI();
+          drawAll();
+        }
+      } else {
+        if(isFullDraw() && !gameOver){ gameOver=true; updateUI(); drawAll(); }
+      }
+      aiThinking = false;
+      drawAll();
+    }
+    
+    // ход игрока (ставим красный крестик)
+    function playerMoveOnCell(cell){
+      if(gameOver){ updateUI(); return false; }
+      if(turn !== 'X'){ updateUI(); return false; }
+      if(aiThinking) return false;
+      if(!cell || cell.val !== null) return false;
+      selectedCellK = null;
+      lastTapTs = 0;
+      lastTapCellK = null;
+      
+      placeMark(cell.x, cell.y, cell.z, 'X');
+      if(!gameOver){
+        turn = 'O';
+        updateUI();
+        drawAll();
+        aiMoveAsync();
+      } else {
+        updateUI();
+        drawAll();
+      }
+      return true;
+    }
+    
+    // ========== ОБРАБОТКА МЫШИ ==========
+    function getCellAtClient(clientX, clientY){
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      let mouseCanvasX = (clientX - rect.left) * scaleX;
+      let mouseCanvasY = (clientY - rect.top) * scaleY;
+      const dpr = window.devicePixelRatio || 1;
+      mouseCanvasX /= dpr;
+      mouseCanvasY /= dpr;
+      
+      const zoomHit = Math.max(0.85, Math.min(2.2, 0.42 + zoom * 0.72));
+      for(let i = projectedCells.length - 1; i >= 0; i--){
+        const cell = projectedCells[i];
+        if(cell.val !== null) continue;
+        const dx = mouseCanvasX - cell.screenX;
+        const dy = mouseCanvasY - cell.screenY;
+        const r = Math.max(8, 11 * cell.perspective * getVisualScale() * zoomHit);
+        const d2 = dx * dx + dy * dy;
+        if(d2 <= r * r) return cell;
+      }
+      return null;
+    }
+    function getCellUnderMouse(e){
+      return getCellAtClient(e.clientX, e.clientY);
+    }
+    
+    function onMouseMove(e){
+      if(drag) return;
+      const cell = getCellUnderMouse(e);
+      const newHover = cell ? cell.k : null;
+      if(hoverIndex !== newHover){
+        hoverIndex = newHover;
+        drawAll();
+      }
+    }
+    
+    function onCanvasClick(e){
+      const cell = getCellUnderMouse(e);
+      if(gameOver || aiThinking){
+        drawAll();
+        return;
+      }
+      if(turn !== 'X'){
+        selectedCellK = null;
+        statusDiv.innerHTML = "Сейчас ходит AI (синий нолик), подожди!";
+        drawAll();
+        return;
+      }
+      if(cell && cell.val === null){
+        selectedCellK = cell.k;
+        statusDiv.innerHTML = "🎯 Ячейка выбрана. Двойной клик или двойной тап по ней — поставить красный крестик.";
+        drawAll();
+        return;
+      }
+      selectedCellK = null;
+      drawAll();
+    }
+
+    function onCanvasDoubleClick(e){
+      const cell = getCellUnderMouse(e);
+      if(gameOver){
+        statusDiv.innerHTML = "Игра закончена. Нажми «Сброс» или выбери размер куба.";
+        return;
+      }
+      if(turn !== 'X'){
+        statusDiv.innerHTML = "Сейчас ходит AI (синий нолик), подожди!";
+        return;
+      }
+      if(aiThinking) return;
+      
+      if(cell && cell.val === null){
+        if(selectedCellK !== null && cell.k === selectedCellK){
+          playerMoveOnCell(cell);
+        } else {
+          statusDiv.innerHTML = "👆 Крестик — двойным кликом или двойным тапом по уже выбранной сфере (золотая обводка). Сначала один клик / тап для выбора.";
+          drawAll();
+        }
+      } else if(cell && cell.val !== null){
+        statusDiv.innerHTML = "❌ Эта ячейка уже занята! Выбери пустую сферу.";
+      } else {
+        statusDiv.innerHTML = "🔍 Двойной клик по уже выбранной пустой сфере (см. золотую обводку).";
+      }
+    }
+    
+    // Управление камерой
+    function startDrag(clientX, clientY, mode){
+      drag = true;
+      dragMoved = false;
+      dragMode = mode;
+      lastMouse.x = clientX;
+      lastMouse.y = clientY;
+    }
+    
+    function moveDragTo(clientX, clientY){
+      if(!drag) return;
+      const dx = clientX - lastMouse.x;
+      const dy = clientY - lastMouse.y;
+      const moveThresh = gestureFromTouch ? 14 : 2;
+      if(Math.abs(dx) + Math.abs(dy) > moveThresh) dragMoved = true;
+      if(dragMode === 'rotate'){
+        yaw += dx * 0.008;
+        pitch += dy * 0.007;
+        pitch = Math.max(-1.3, Math.min(1.3, pitch));
+        drawAll();
+      } else if(dragMode === 'pan'){
+        panX += dx;
+        panY += dy;
+        drawAll();
+      } else if(dragMode === 'pinch'){
+        /* зум обновляется в onWindowTouchMove по дистанции между пальцами */
+      }
+      lastMouse.x = clientX;
+      lastMouse.y = clientY;
+    }
+    
+    function onMouseMoveDrag(e){
+      moveDragTo(e.clientX, e.clientY);
+    }
+    
+    function touchDist(t0, t1){
+      const dx = t1.clientX - t0.clientX;
+      const dy = t1.clientY - t0.clientY;
+      return Math.sqrt(dx * dx + dy * dy) || 1;
+    }
+    
+    function bindTouchWindow(){
+      if(touchWindowBound) return;
+      touchWindowBound = true;
+      window.addEventListener('touchmove', onWindowTouchMove, { passive: false });
+      window.addEventListener('touchend', onWindowTouchEnd, { passive: false });
+      window.addEventListener('touchcancel', onWindowTouchEnd, { passive: false });
+    }
+    function unbindTouchWindow(){
+      if(!touchWindowBound) return;
+      touchWindowBound = false;
+      window.removeEventListener('touchmove', onWindowTouchMove, { passive: false });
+      window.removeEventListener('touchend', onWindowTouchEnd, { passive: false });
+      window.removeEventListener('touchcancel', onWindowTouchEnd, { passive: false });
+    }
+    
+    function onCanvasTouchStart(e){
+      if(!e.touches || !e.touches.length) return;
+      if(e.touches.length === 2){
+        e.preventDefault();
+        gestureFromTouch = true;
+        const t0 = e.touches[0], t1 = e.touches[1];
+        pinchStartDist = touchDist(t0, t1);
+        pinchStartZoom = zoom;
+        drag = true;
+        dragMoved = false;
+        dragMode = 'pinch';
+        bindTouchWindow();
+        return;
+      }
+      e.preventDefault();
+      gestureFromTouch = true;
+      const t = e.touches[0];
+      startDrag(t.clientX, t.clientY, 'rotate');
+      bindTouchWindow();
+    }
+    
+    function onWindowTouchMove(e){
+      if(!drag) return;
+      if(dragMode === 'pinch' && e.touches && e.touches.length === 2){
+        e.preventDefault();
+        const d = touchDist(e.touches[0], e.touches[1]);
+        const z = pinchStartZoom * (d / pinchStartDist);
+        zoom = Math.min(getMaxZoom(), Math.max(ABS_MIN_ZOOM, z));
+        dragMoved = true;
+        drawAll();
+        return;
+      }
+      if(dragMode === 'rotate' && e.touches && e.touches.length === 1){
+        e.preventDefault();
+        moveDragTo(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }
+    
+    function onWindowTouchEnd(e){
+      if(e.touches && e.touches.length === 1 && dragMode === 'pinch'){
+        dragMode = 'rotate';
+        const t = e.touches[0];
+        lastMouse.x = t.clientX;
+        lastMouse.y = t.clientY;
+        return;
+      }
+      if(e.touches && e.touches.length > 0) return;
+      
+      if(drag && dragMode === 'rotate' && !dragMoved){
+        const t = e.changedTouches && e.changedTouches[0];
+        if(t){
+          const cell = getCellAtClient(t.clientX, t.clientY);
+          const now = Date.now();
+          if(cell && cell.val === null && turn === 'X' && !gameOver && !aiThinking){
+            if(now - lastTapTs < 420 && lastTapCellK === cell.k && selectedCellK === cell.k){
+              playerMoveOnCell(cell);
+            } else {
+              selectedCellK = cell.k;
+              lastTapTs = now;
+              lastTapCellK = cell.k;
+              statusDiv.innerHTML = "🎯 Ячейка выбрана. Двойной тап по ней — поставить красный крестик.";
+              drawAll();
+            }
+          } else {
+            lastTapTs = 0;
+            lastTapCellK = null;
+            selectedCellK = null;
+            drawAll();
+            onCanvasDoubleClick({ clientX: t.clientX, clientY: t.clientY });
+          }
+        }
+      }
+      drag = false;
+      dragMode = '';
+      gestureFromTouch = false;
+      unbindTouchWindow();
+    }
+    
+    function onWheel(e){
+      e.preventDefault();
+      zoom *= e.deltaY > 0 ? 0.9 : 1.1;
+      zoom = Math.min(getMaxZoom(), Math.max(ABS_MIN_ZOOM, zoom));
+      drawAll();
+    }
+    
+    // Назначение событий
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('click', onCanvasClick);
+    canvas.addEventListener('dblclick', onCanvasDoubleClick);
+    canvas.addEventListener('mousedown', (e) => {
+      gestureFromTouch = false;
+      if(e.button === 0){ e.preventDefault(); startDrag(e.clientX, e.clientY, 'rotate'); }
+      else if(e.button === 2){ e.preventDefault(); startDrag(e.clientX, e.clientY, 'pan'); }
+    });
+    canvas.addEventListener('touchstart', onCanvasTouchStart, { passive: false });
+    window.addEventListener('mouseup', () => { drag = false; dragMode = ''; gestureFromTouch = false; });
+    window.addEventListener('mousemove', onMouseMoveDrag);
+    canvas.addEventListener('wheel', onWheel, {passive: false});
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    
+    let resizeRaf = null;
+    function scheduleResizeAndDraw(){
+      if(resizeRaf) cancelAnimationFrame(resizeRaf);
+      resizeRaf = requestAnimationFrame(() => {
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = null;
+          resizeAndDraw();
+        });
+      });
+    }
+    window.addEventListener('resize', scheduleResizeAndDraw);
+    if(typeof ResizeObserver !== 'undefined' && canvas.parentElement){
+      new ResizeObserver(() => scheduleResizeAndDraw()).observe(canvas.parentElement);
+    }
+
+    // Кнопки
+    document.querySelectorAll('[data-size]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const s = parseInt(btn.getAttribute('data-size'), 10);
+        initGame(s);
+        drawAll();
+      });
+    });
+    document.getElementById('resetGame').addEventListener('click', () => {
+      initGame(size);
+      drawAll();
+    });
+    document.getElementById('forceAI').addEventListener('click', () => {
+      if(!gameOver && turn === 'O' && !aiThinking) aiMoveAsync();
+      else if(!gameOver && turn === 'X') statusDiv.innerHTML = "Сейчас твой ход! Поставь красный крестик.";
+    });
+    
+    initGame(3);
+  })();
+</script>
+</body>
+</html>
