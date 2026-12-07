@@ -215,24 +215,20 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #captures-panel .captures-label{color:#66ccff;min-width:34px}
 #captures-panel .captures-icons{color:#f5d742;word-break:break-word}
 
-#subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
-#subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
+#subscription-modal,#gift-modal,#network-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
+#subscription-content,#gift-content,#network-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
 #network-content{max-height:90vh;overflow-y:auto;box-sizing:border-box}
 #interactive-tutorial-content{border-color:#0f0;width:90%;max-width:800px}
-#donation-content{border-color:#ffaa44}
 #subscription-title{font-size:22px;color:gold;margin-bottom:15px;text-shadow:0 0 5px gold}
 #interactive-tutorial-title{font-size:22px;color:#0f0;margin-bottom:15px;text-shadow:0 0 5px #0f0}
 #subscription-message{font-size:13px;color:#ccc;margin-bottom:20px;line-height:1.5}
 #subscription-price{font-size:24px;color:#f5d742;margin-bottom:20px;font-weight:bold}
-.subscription-btn,.gift-btn,.donation-btn,.tutorial-piece-btn{background:#111;color:gold;border:2px solid gold;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;margin:4px;touch-action:manipulation}
+.subscription-btn,.gift-btn,.tutorial-piece-btn{background:#111;color:gold;border:2px solid gold;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;margin:4px;touch-action:manipulation}
 .gift-btn{border-color:#0f0;color:#0f0}
-.donation-btn{border-color:#ffaa44;color:#ffaa44}
 .tutorial-piece-btn{border-color:#0f0;color:#0f0;font-size:12px;padding:6px 12px}
-.subscription-btn:hover,.gift-btn:hover,.donation-btn:hover,.tutorial-piece-btn:hover{background:gold;color:#000;transform:scale(1.02)}
+.subscription-btn:hover,.gift-btn:hover,.tutorial-piece-btn:hover{background:gold;color:#000;transform:scale(1.02)}
 .tutorial-piece-btn:hover{background:#0f0}
 #gift-input{background:#222;border:1px solid #0f0;color:#0f0;padding:8px;width:100%;margin:15px 0;font-family:monospace;font-size:12px;border-radius:4px;text-align:center}
-#donation-link{background:#222;border:1px solid #ffaa44;color:#ffaa44;padding:8px;width:100%;margin:15px 0;font-family:monospace;font-size:12px;border-radius:4px;text-align:center;word-break:break-all}
-
 .mode-btn{background:#111;color:#0f0;border:1px solid #0f0;padding:4px 10px;border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px;margin:0 2px 3px 0;transition:0.2s;touch-action:manipulation}
 .mode-btn.active{background:#0f0;color:#000}
 #difficulty-panel{margin-top:6px;padding-top:5px;border-top:1px solid #333}
@@ -369,7 +365,6 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <button class="menu-btn" onclick="showFeedback(); closeMainMenu();">💬 ОТЗЫВ</button>
   <button class="menu-btn" onclick="showNetwork(); closeMainMenu();">🌐 СЕТЕВАЯ ИГРА</button>
   <button class="menu-btn" onclick="showSubscription(); closeMainMenu();">💎 ПОДПИСКА</button>
-  <button class="menu-btn" onclick="showDonation(); closeMainMenu();">❤️ ПОДДЕРЖАТЬ</button>
   <button class="menu-btn" onclick="showGift(); closeMainMenu();">🎁 ПОДАРИТЬ</button>
   <button class="menu-btn" onclick="showPage('tictactoe'); closeMainMenu();">❌ КРЕСТИКИ-НОЛИКИ</button>
   <button class="menu-btn" onclick="showPage('battleship'); closeMainMenu();">🚢 МОРСКОЙ БОЙ</button>
@@ -576,19 +571,6 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <div>• Матчмейкинг: подбор в диапазоне около ±200 рейтинга.</div>
     </div>
     <button class="subscription-btn" onclick="closeNetwork()">ЗАКРЫТЬ</button>
-  </div>
-</div>
-
-<div id="donation-modal">
-  <div id="donation-content">
-    <div id="subscription-title">❤️ ПОДДЕРЖАТЬ ПРОЕКТ</div>
-    <div id="subscription-message">
-      БЕЗДНА РАЗВИВАЕТСЯ БЛАГОДАРЯ ВАМ.<br>
-      ЛЮБАЯ СУММА ПОМОГАЕТ СЕРВЕРАМ, РАЗРАБОТКЕ И НОВЫМ УРОВНЯМ AI.
-    </div>
-    <div id="donation-link"></div>
-    <button class="donation-btn" onclick="openDonationLink()">ОТКРЫТЬ ССЫЛКУ</button>
-    <button class="donation-btn" onclick="closeDonation()">ЗАКРЫТЬ</button>
   </div>
 </div>
 
@@ -1170,10 +1152,6 @@ async function submitFeedback(e) {
   }
 }
 
-const DONATION_LINK = "https://finance.ozon.ru/apps/sbp/ozonbankpay/019d9b19-36bf-7e1d-b35e-90b680d936a7";
-function showDonation() { document.getElementById('donation-link').innerText = DONATION_LINK; document.getElementById('donation-modal').style.display = 'flex'; }
-function closeDonation() { document.getElementById('donation-modal').style.display = 'none'; }
-function openDonationLink() { window.open(DONATION_LINK, '_blank'); }
 function showSubscription() { trackEvent('premium_opened', { from: 'ui' }); document.getElementById('subscription-modal').style.display = 'flex'; }
 function closeSubscription() { document.getElementById('subscription-modal').style.display = 'none'; }
 function showGift() {
