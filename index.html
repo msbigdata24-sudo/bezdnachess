@@ -205,10 +205,12 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-panel.collapsed #collapse-history-btn{writing-mode:vertical-rl;text-orientation:mixed;margin:10px auto;display:block;background:transparent;border:none;color:#0f0;font-size:14px;cursor:pointer}
 #history-panel:not(.collapsed) #collapse-history-btn{background:transparent;border:none;color:#0f0;cursor:pointer;font-size:14px;margin-left:0;line-height:1}
 
-#info{bottom:10px;left:270px;font-size:10px}
+#info{bottom:40px;left:270px;font-size:10px}
 #check{top:80px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
 #copyright-note{position:fixed;right:8px;bottom:4px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
+#ig-note{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:960;max-width:min(92vw,640px);text-align:center;color:#c8ffc8;font-size:14px;line-height:1.3;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.86);border:1px solid #0f0;border-radius:4px;padding:5px 12px;pointer-events:auto}
+#ig-note a{color:#ffffff;text-decoration:underline;text-underline-offset:2px;touch-action:manipulation}
 #battle-feed{position:fixed;top:46px;left:50%;transform:translateX(-50%);background:rgba(20,0,0,0.9);border:1px solid #ff5555;color:#ffcc88;padding:6px 12px;border-radius:6px;font-size:12px;z-index:7100;display:none;pointer-events:none;text-shadow:0 0 4px rgba(255,120,80,0.6)}
 
 #stats-panel{position:fixed;bottom:34px;right:10px;background:rgba(0,0,0,0.88);color:#f5d742;padding:6px 8px;border-radius:8px;font-family:'Courier New',monospace;font-size:10px;font-weight:bold;z-index:1000;border:2px solid #f5d742;pointer-events:none;min-width:104px}
@@ -339,6 +341,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #info{left:5px;bottom:40px;font-size:9px}
   #camera-control{left:5px;bottom:5px;font-size:7px}
   #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5}
+  #ig-note{bottom:4px;font-size:11px;padding:4px 8px}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
   #battle-feed{top:40px;font-size:10px;padding:5px 8px;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #mode-panel{right:5px;top:66px;min-width:120px}
@@ -474,6 +477,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="check" class="game-ui">⚠️ ШАХ! ⚠️</div>
 <div id="info" class="game-ui">🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ</div>
 <div id="copyright-note">© 2026 Иван Савельев. Все права защищены.</div>
+<div id="ig-note">Инстаграм <a href="https://www.instagram.com/vibekobo/" target="_blank" rel="noopener">@vibekobo</a> - пишите что нужно улучшить.</div>
 
 <div id="promotion-modal">
   <div id="promotion-content">
