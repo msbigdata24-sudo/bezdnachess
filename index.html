@@ -2239,21 +2239,146 @@ function getAllMoves(p) { return p.userData.type === 'king' ? [...getValidMoves(
 function isCheckmate(color) { const k = getKing(color); if (!k || !isSquareAttacked(k.userData.z, k.userData.y, k.userData.x, color)) return false; return !pieces.filter(p => p.userData.color === color).some(p => getAllMoves(p).length > 0); }
 function isStalemate(color) { const k = getKing(color); if (!k || isSquareAttacked(k.userData.z, k.userData.y, k.userData.x, color)) return false; return !pieces.filter(p => p.userData.color === color).some(p => getAllMoves(p).length > 0); }
 
+function knightHeadGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0.00, 0.00);
+  s.lineTo(0.12, 0.00);
+  s.lineTo(0.15, 0.10);
+  s.quadraticCurveTo(0.20, 0.18, 0.14, 0.26);
+  s.quadraticCurveTo(0.24, 0.30, 0.32, 0.33);
+  s.lineTo(0.36, 0.37);
+  s.lineTo(0.34, 0.42);
+  s.quadraticCurveTo(0.24, 0.52, 0.14, 0.47);
+  s.lineTo(0.12, 0.50);
+  s.lineTo(0.17, 0.64);
+  s.lineTo(0.05, 0.50);
+  s.lineTo(0.01, 0.57);
+  s.lineTo(-0.05, 0.40);
+  s.quadraticCurveTo(-0.09, 0.24, -0.02, 0.10);
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 0.26,
+    bevelEnabled: true,
+    bevelThickness: 0.02,
+    bevelSize: 0.016,
+    bevelSegments: 2,
+    curveSegments: 12
+  });
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+  return geo;
+}
+
+function bishopBodyGeometry() {
+  const pts = [
+    new THREE.Vector2(0.15, 0.00),
+    new THREE.Vector2(0.12, 0.07),
+    new THREE.Vector2(0.055, 0.18),
+    new THREE.Vector2(0.09, 0.26),
+    new THREE.Vector2(0.038, 0.40),
+    new THREE.Vector2(0.078, 0.48),
+    new THREE.Vector2(0.012, 0.56)
+  ];
+  return new THREE.LatheGeometry(pts, 18);
+}
+
 function createPiece(type, color, z, y, x) {
-  const g = new THREE.Group(); g.userData = { type, color, z, y, x, hasMoved: false };
+  const g = new THREE.Group();
+  g.userData = { type, color, z, y, x, hasMoved: false };
   const isWhite = color === 'white';
-  const matBody = new THREE.MeshStandardMaterial({ color: isWhite ? 0xffffff : 0x4a4a4a, metalness: 0.6, roughness: 0.2 });
-  const matGold = new THREE.MeshStandardMaterial({ color: isWhite ? 0xffffaa : 0xff6600, metalness: 0.9 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.12, 24), matBody); base.position.y = -0.22; base.castShadow = true; g.add(base);
-  switch (type) {
-    case 'pawn': const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.35,0.4,16), matBody); bd.position.set(0,0.05,0); bd.castShadow=true; g.add(bd); const tp = new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16), matGold); tp.position.set(0,0.38,0); tp.castShadow=true; g.add(tp); break;
-    case 'rook': const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.55,8), matBody); tw.position.set(0,0.1,0); tw.castShadow=true; g.add(tw); for(let i=0;i<4;i++){const a=i*Math.PI/2;const t=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.12,0.2),matBody); t.position.set(Math.sin(a)*0.45,0.48,Math.cos(a)*0.45); t.castShadow=true; g.add(t);} break;
-    case 'knight': const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.35,0.45,8), matBody); nk.position.set(0,0.08,0); nk.castShadow=true; g.add(nk); const hd = new THREE.Mesh(new THREE.ConeGeometry(0.32,0.4,6), matBody); hd.position.set(0.15,0.4,0.1); hd.rotation.z=-0.2; hd.castShadow=true; g.add(hd); break;
-    case 'bishop': const bb = new THREE.Mesh(new THREE.ConeGeometry(0.34,0.65,12), matBody); bb.position.set(0,0.15,0); bb.castShadow=true; g.add(bb); const rn = new THREE.Mesh(new THREE.TorusGeometry(0.26,0.06,16,32), matGold); rn.rotation.x=Math.PI/2; rn.position.set(0,0.52,0); rn.castShadow=true; g.add(rn); const bt = new THREE.Mesh(new THREE.SphereGeometry(0.12,12,12), matGold); bt.position.set(0,0.68,0); bt.castShadow=true; g.add(bt); break;
-    case 'queen': const qb = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.38,0.65,12), matBody); qb.position.set(0,0.1,0); qb.castShadow=true; g.add(qb); const qr = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.05,16,32), matGold); qr.rotation.x=Math.PI/2; qr.position.set(0,0.45,0); qr.castShadow=true; g.add(qr); const qc = new THREE.Mesh(new THREE.SphereGeometry(0.22,8,8), matGold); qc.position.set(0,0.62,0); qc.castShadow=true; g.add(qc); for(let i=0;i<4;i++){const a=i*Math.PI/2;const t=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.2,4), matGold); t.position.set(Math.sin(a)*0.25,0.78,Math.cos(a)*0.25); t.castShadow=true; g.add(t);} const qt = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,16), matGold); qt.position.set(0,0.82,0); qt.castShadow=true; g.add(qt); break;
-    case 'king': const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.42,0.7,12), matBody); kb.position.set(0,0.12,0); kb.castShadow=true; g.add(kb); const cb = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.16), matGold); cb.position.set(0,0.72,0); cb.castShadow=true; g.add(cb); const cv = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.25,0.08), matGold); cv.position.set(0,0.88,0); cv.castShadow=true; g.add(cv); const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.08,0.08), matGold); ch.position.set(0,0.88,0); ch.castShadow=true; g.add(ch); break;
+  const body = new THREE.MeshStandardMaterial({
+    color: isWhite ? 0xf3efe4 : 0x4a5162,
+    metalness: isWhite ? 0.05 : 0.28,
+    roughness: isWhite ? 0.5 : 0.34
+  });
+  const brass = new THREE.MeshStandardMaterial({
+    color: 0xe2b657,
+    metalness: 0.62,
+    roughness: 0.34
+  });
+  const mark = new THREE.MeshStandardMaterial({
+    color: isWhite ? 0x2c2822 : 0xf4f0e6,
+    metalness: 0.04,
+    roughness: 0.5
+  });
+  const rimMeshes = [];
+
+  function part(geo, mat, px, py, pz, rx, ry, rz) {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(px || 0, py || 0, pz || 0);
+    if (rx) mesh.rotation.x = rx;
+    if (ry) mesh.rotation.y = ry;
+    if (rz) mesh.rotation.z = rz;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    g.add(mesh);
+    if (mat === body) rimMeshes.push(mesh);
+    return mesh;
   }
-  g.position.set(x-4.5, z-4.5, y-4.5);
+
+  part(new THREE.CylinderGeometry(0.26, 0.32, 0.07, 28), body, 0, -0.30, 0);
+  part(new THREE.CylinderGeometry(0.305, 0.305, 0.02, 28), brass, 0, -0.255, 0);
+  part(new THREE.CylinderGeometry(0.17, 0.21, 0.04, 24), body, 0, -0.22, 0);
+
+  switch (type) {
+    case 'pawn':
+      part(new THREE.CylinderGeometry(0.07, 0.11, 0.18, 16), body, 0, -0.11, 0);
+      part(new THREE.SphereGeometry(0.125, 18, 14), body, 0, 0.08, 0);
+      break;
+    case 'rook':
+      part(new THREE.CylinderGeometry(0.15, 0.17, 0.32, 20), body, 0, -0.04, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4;
+        part(new THREE.BoxGeometry(0.11, 0.14, 0.11), body, Math.sin(a) * 0.11, 0.20, Math.cos(a) * 0.11);
+      }
+      break;
+    case 'knight': {
+      const head = part(knightHeadGeometry(), body, 0, -0.20, 0, 0, isWhite ? -0.55 : Math.PI + 0.55, 0);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mark);
+      eye.position.set(0.10, 0.40, 0.07);
+      eye.castShadow = true;
+      head.add(eye);
+      break;
+    }
+    case 'bishop':
+      part(bishopBodyGeometry(), body, 0, -0.20, 0);
+      part(new THREE.BoxGeometry(0.028, 0.20, 0.07), mark, 0, 0.12, isWhite ? 0.055 : -0.055);
+      part(new THREE.SphereGeometry(0.035, 10, 8), body, 0, 0.37, 0);
+      break;
+    case 'queen':
+      part(new THREE.CylinderGeometry(0.10, 0.15, 0.34, 20), body, 0, -0.03, 0);
+      part(new THREE.TorusGeometry(0.125, 0.016, 8, 24), brass, 0, 0.13, 0, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        part(new THREE.SphereGeometry(0.04, 12, 10), brass, Math.sin(a) * 0.125, 0.20, Math.cos(a) * 0.125);
+      }
+      part(new THREE.SphereGeometry(0.055, 14, 12), brass, 0, 0.30, 0);
+      break;
+    case 'king':
+      part(new THREE.CylinderGeometry(0.115, 0.16, 0.38, 20), body, 0, -0.02, 0);
+      part(new THREE.TorusGeometry(0.14, 0.018, 8, 24), brass, 0, 0.15, 0, Math.PI / 2, 0, 0);
+      part(new THREE.BoxGeometry(0.07, 0.24, 0.07), brass, 0, 0.32, 0);
+      part(new THREE.BoxGeometry(0.26, 0.07, 0.07), brass, 0, 0.35, 0);
+      break;
+  }
+
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: isWhite ? 0x4a4338 : 0xf4efe4,
+    side: THREE.BackSide,
+    roughness: 1,
+    metalness: 0
+  });
+  rimMeshes.forEach((mesh) => {
+    const rim = new THREE.Mesh(mesh.geometry, rimMat);
+    rim.position.copy(mesh.position);
+    rim.quaternion.copy(mesh.quaternion);
+    rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.045 : 1.11);
+    rim.castShadow = false;
+    g.add(rim);
+  });
+
+  g.position.set(x - 4.5, z - 4.5, y - 4.5);
   return g;
 }
 
@@ -2850,66 +2975,8 @@ function initTutorialArena(){
   animateTutorial();
 }
 
-function createTutorialPiece(type, color, z, y, x){
-  const g = new THREE.Group();
-  g.userData = { type, color, z, y, x, hasMoved: false };
-  const isWhite = color === 'white';
-  const matBody = new THREE.MeshStandardMaterial({ color: isWhite ? 0xffffff : 0x4a4a4a, metalness: 0.6, roughness: 0.2 });
-  const matGold = new THREE.MeshStandardMaterial({ color: isWhite ? 0xffffaa : 0xff6600, metalness: 0.9 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.12, 24), matBody);
-  base.position.y = -0.22;
-  base.castShadow = true;
-  g.add(base);
-  
-  switch(type){
-    case 'pawn':
-      const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.35,0.4,16), matBody);
-      bd.position.set(0,0.05,0); bd.castShadow=true; g.add(bd);
-      const tp = new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16), matGold);
-      tp.position.set(0,0.38,0); tp.castShadow=true; g.add(tp);
-      break;
-    case 'rook':
-      const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.38,0.55,8), matBody);
-      tw.position.set(0,0.1,0); tw.castShadow=true; g.add(tw);
-      for(let i=0;i<4;i++){const a=i*Math.PI/2;const t=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.12,0.2),matBody); t.position.set(Math.sin(a)*0.45,0.48,Math.cos(a)*0.45); t.castShadow=true; g.add(t);}
-      break;
-    case 'knight':
-      const nk = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.35,0.45,8), matBody);
-      nk.position.set(0,0.08,0); nk.castShadow=true; g.add(nk);
-      const hd = new THREE.Mesh(new THREE.ConeGeometry(0.32,0.4,6), matBody);
-      hd.position.set(0.15,0.4,0.1); hd.rotation.z=-0.2; hd.castShadow=true; g.add(hd);
-      break;
-    case 'bishop':
-      const bb = new THREE.Mesh(new THREE.ConeGeometry(0.34,0.65,12), matBody);
-      bb.position.set(0,0.15,0); bb.castShadow=true; g.add(bb);
-      const rn = new THREE.Mesh(new THREE.TorusGeometry(0.26,0.06,16,32), matGold);
-      rn.rotation.x=Math.PI/2; rn.position.set(0,0.52,0); rn.castShadow=true; g.add(rn);
-      const bt = new THREE.Mesh(new THREE.SphereGeometry(0.12,12,12), matGold);
-      bt.position.set(0,0.68,0); bt.castShadow=true; g.add(bt);
-      break;
-    case 'queen':
-      const qb = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.38,0.65,12), matBody);
-      qb.position.set(0,0.1,0); qb.castShadow=true; g.add(qb);
-      const qr = new THREE.Mesh(new THREE.TorusGeometry(0.3,0.05,16,32), matGold);
-      qr.rotation.x=Math.PI/2; qr.position.set(0,0.45,0); qr.castShadow=true; g.add(qr);
-      const qc = new THREE.Mesh(new THREE.SphereGeometry(0.22,8,8), matGold);
-      qc.position.set(0,0.62,0); qc.castShadow=true; g.add(qc);
-      for(let i=0;i<4;i++){const a=i*Math.PI/2;const t=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.2,4),matGold); t.position.set(Math.sin(a)*0.25,0.78,Math.cos(a)*0.25); t.castShadow=true; g.add(t);}
-      const qt = new THREE.Mesh(new THREE.SphereGeometry(0.12,16,16), matGold);
-      qt.position.set(0,0.82,0); qt.castShadow=true; g.add(qt);
-      break;
-    case 'king':
-      const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.42,0.7,12), matBody);
-      kb.position.set(0,0.12,0); kb.castShadow=true; g.add(kb);
-      const cb = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.16), matGold);
-      cb.position.set(0,0.72,0); cb.castShadow=true; g.add(cb);
-      const cv = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.25,0.08), matGold);
-      cv.position.set(0,0.88,0); cv.castShadow=true; g.add(cv);
-      const ch = new THREE.Mesh(new THREE.BoxGeometry(0.24,0.08,0.08), matGold);
-      ch.position.set(0,0.88,0); ch.castShadow=true; g.add(ch);
-      break;
-  }
-  g.position.set(x-4.5, z-4.5, y-4.5);
+function createTutorialPiece(type, color, z, y, x) {
+  const g = createPiece(type, color, z, y, x);
   tutorialScene.add(g);
   tutorialPieces.push(g);
   return g;
@@ -3136,44 +3203,84 @@ function recordShortClip() {
 
 // ========== МЕТКИ КООРДИНАТ КУБА ==========
 function addCubeLabels() {
-    function makeLabel(text, color, fontSize = 36) {
+    function makeLabel(text, color) {
+        const size = 256;
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = size;
+        canvas.height = size;
         const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, size, size);
+        const pad = 16;
+        const radius = 40;
+        ctx.beginPath();
+        ctx.moveTo(pad + radius, pad);
+        ctx.arcTo(size - pad, pad, size - pad, size - pad, radius);
+        ctx.arcTo(size - pad, size - pad, pad, size - pad, radius);
+        ctx.arcTo(pad, size - pad, pad, pad, radius);
+        ctx.arcTo(pad, pad, size - pad, pad, radius);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(6, 10, 22, 0.94)';
+        ctx.fill();
+        ctx.lineWidth = 16;
+        ctx.strokeStyle = color;
+        ctx.stroke();
         ctx.fillStyle = color;
-        ctx.font = `Bold ${fontSize}px "Courier New"`;
+        ctx.font = '800 168px Arial, Helvetica, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(text, 64, 64);
+        ctx.fillText(text, size / 2, size / 2 + 6);
         const texture = new THREE.CanvasTexture(canvas);
-        const material = new THREE.SpriteMaterial({ map: texture });
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        const material = new THREE.SpriteMaterial({
+            map: texture,
+            transparent: true,
+            depthWrite: false
+        });
         const sprite = new THREE.Sprite(material);
-        sprite.scale.set(0.5, 0.5, 0.5);
+        sprite.scale.set(1.15, 1.15, 1.15);
+        sprite.renderOrder = 4;
         return sprite;
     }
 
-    const offset = 0.03;
+    const out = 0.42;
     const letters = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
     // Белые цифры: уровни (1..8) на левом вертикальном ребре
     for (let level = 1; level <= 8; level++) {
-        const label = makeLabel(level.toString(), '#ffffff', 36);
-        label.position.set(4.5 + offset, level - 4.5, -4.5 - offset);
+        const label = makeLabel(level.toString(), '#ffffff');
+        label.position.set(4.5 + out, level - 4.5, -4.5 - out);
         scene.add(label);
     }
 
     // Жёлтые буквы: линия сзади белых фигур, слева направо a..h
     for (let file = 1; file <= 8; file++) {
-        const label = makeLabel(letters[file - 1], '#ffaa44', 32);
-        label.position.set(4.5 - file, -4.5 - offset, -4.5 - offset);
+        const label = makeLabel(letters[file - 1], '#ffaa44');
+        label.position.set(4.5 - file, -4.5 - out, -4.5 - out);
         scene.add(label);
     }
 
     // Зелёные цифры: от белых к чёрным на левом нижнем ребре
     for (let rank = 1; rank <= 8; rank++) {
-        const label = makeLabel(rank.toString(), '#00ff00', 36);
-        label.position.set(4.5 + offset, -4.5 - offset, rank - 4.5);
+        const label = makeLabel(rank.toString(), '#00ff00');
+        label.position.set(4.5 + out, -4.5 - out, rank - 4.5);
+        scene.add(label);
+    }
+
+    // Вторая кромка каждой оси — чтобы буквы и цифры были видны и с другой стороны куба
+    for (let level = 1; level <= 8; level++) {
+        const label = makeLabel(level.toString(), '#ffffff');
+        label.position.set(-4.5 - out, level - 4.5, 4.5 + out);
+        scene.add(label);
+    }
+    for (let file = 1; file <= 8; file++) {
+        const label = makeLabel(letters[file - 1], '#ffaa44');
+        label.position.set(4.5 - file, -4.5 - out, 4.5 + out);
+        scene.add(label);
+    }
+    for (let rank = 1; rank <= 8; rank++) {
+        const label = makeLabel(rank.toString(), '#00ff00');
+        label.position.set(-4.5 - out, -4.5 - out, rank - 4.5);
         scene.add(label);
     }
 }
