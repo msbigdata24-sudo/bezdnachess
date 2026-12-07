@@ -188,6 +188,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .quick-onboarding-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 .quick-onboarding-btn{background:#111;color:#0f0;border:1px solid #0f0;border-radius:5px;padding:4px 8px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px}
 .quick-onboarding-btn:hover{background:#0f0;color:#000}
+#space-intro{position:fixed;left:50%;top:52px;transform:translateX(-50%);max-width:540px;width:min(94vw,540px);z-index:7300;border:1px solid #7ec8ff;background:rgba(2,10,18,0.94);border-radius:8px;padding:10px 12px;font-family:'Courier New',monospace}
+#space-intro.hidden{display:none}
+#space-intro-title{color:#9fd4ff;font-size:12px;margin-bottom:6px}
+#space-intro-text{font-size:13px;color:#d7ecff;line-height:1.45}
+#space-intro .quick-onboarding-btn{color:#9fd4ff;border-color:#7ec8ff}
+#space-intro .quick-onboarding-btn:hover{background:#7ec8ff;color:#041018}
+#space-intro-next.hidden{display:none}
 
 /* History Panel с возможностью сворачивания (z-index увеличен) */
 #history-panel{top:52px;left:10px;width:170px;border:1px solid #0f0;background:rgba(0,0,0,0.85);max-height:55vh;overflow-y:auto;padding:5px 2px;transition:all 0.3s ease;z-index:6000}
@@ -342,6 +349,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #undo-panel.compact{padding:5px 6px}
   #undo-panel.compact .control-btn{font-size:9px;padding:5px 6px}
   #quick-onboarding{bottom:56px}
+  #space-intro{top:44px}
   .game-ui{font-size:9px;padding:4px 6px}
   #tutorial-page, #rules-page, #about-page, #tictactoe-page, #battleship-page{inset:38px 0 0 0;}
   #tutorial-page > div, #rules-page > div, #about-page > div{padding:14px 14px 28px !important;}
@@ -441,6 +449,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="control-btn" id="record-video-btn" onclick="startVideoRecording()">🎥 ЗАПИСЬ ВИДЕО</button>
     <button class="control-btn" id="short-clip-btn" onclick="recordShortClip()">⏱️ 5 СЕК КЛИП</button>
     <button class="control-btn" onclick="restartQuickOnboarding()">🧭 КРАТКАЯ СПРАВКА</button>
+    <button class="control-btn" onclick="openSpaceIntro()">🚪 ВХОД В КУБ</button>
   </div>
 </div>
 <div id="quick-onboarding" class="hidden">
@@ -449,6 +458,14 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div class="quick-onboarding-actions">
     <button class="quick-onboarding-btn" type="button" onclick="skipQuickOnboarding()">Пропустить</button>
     <button class="quick-onboarding-btn" type="button" onclick="restartQuickOnboarding()">Повторить</button>
+  </div>
+</div>
+<div id="space-intro" class="hidden">
+  <div id="space-intro-title">Вход в куб</div>
+  <div id="space-intro-text"></div>
+  <div class="quick-onboarding-actions">
+    <button class="quick-onboarding-btn" type="button" onclick="endSpaceIntro(true)">Сразу к партии</button>
+    <button class="quick-onboarding-btn hidden" id="space-intro-next" type="button" onclick="endSpaceIntro(true)">К партии</button>
   </div>
 </div>
 
@@ -651,6 +668,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:12px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
     <button class="menu-btn" onclick="startInteractiveTutorial()" style="margin-top:12px;margin-left:10px;">🎮 ЗАПУСТИТЬ ТРЕНАЖЁР</button>
+    <button class="menu-btn" onclick="openSpaceIntro()" style="margin-top:12px;margin-left:10px;">🚪 ВХОД В КУБ</button>
   </div>
 </div>
 
@@ -1829,7 +1847,7 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; }, 500); }
+function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; }, 500); }
 function initIntro() { const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = ["СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово.", "ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?", "ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ."]; const btn = document.createElement('button'); btn.textContent = 'ВХОД'; btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; const t2 = setTimeout(() => { forceSkipIntro(); }, 1500); introTimeouts.push(t2); }, 1000); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, "ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс...", () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
 const GAME_SHARE_URL = 'https://bezdnachess.com';
 let lastResultForShare = '';
@@ -1957,6 +1975,8 @@ let scene, camera, renderer, controls, raycaster, mouse;
 let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1;
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
+let spaceIntroActive = false, spaceIntroStep = 0, spaceIntroPiece = null, spaceIntroMarks = null, parkedPieces = null;
+const SPACE_INTRO_KEY = 'bezdna_space_intro_v1';
 let gameHistory = [], historyIndex = -1, isUndoMode = false, pendingPromotion = null, lastMoveCoords = null, lastMoveHighlightTimer = null;
 let capturedByWhite = [], capturedByBlack = [];
 let battleFeedTimer = null;
@@ -2026,6 +2046,8 @@ function showPage(pageName) {
   if (pageName === 'rating') {
     renderRatingPage();
   }
+  const spaceBox = document.getElementById('space-intro');
+  if (spaceBox && spaceIntroActive) spaceBox.classList.toggle('hidden', pageName !== 'game');
   if (pageName === 'game' && scene) {
     document.querySelectorAll('.game-ui').forEach(el => el.classList.add('visible'));
     if (renderer && renderer.domElement) renderer.domElement.style.pointerEvents = 'auto';
@@ -2101,6 +2123,227 @@ function completeQuickOnboarding() {
   localStorage.setItem(QUICK_ONBOARDING_KEY, '1');
   updateQuickOnboardingView();
   trackEvent('tutorial_completed', { quick: true });
+}
+
+function setSpaceIntroText(text) {
+  const box = document.getElementById('space-intro');
+  const el = document.getElementById('space-intro-text');
+  if (el) el.textContent = text;
+  if (box && document.getElementById('game-page')?.classList.contains('active')) box.classList.remove('hidden');
+}
+
+function lookAtWhiteCorner() {
+  if (!camera || !controls) return;
+  camera.position.set(2.2, -0.8, -10.2);
+  controls.target.set(-0.5, -2.4, -1.6);
+  controls.update();
+}
+
+function parkBoardForIntro() {
+  if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
+  aiThinking = false;
+  clearHL();
+  selected = null;
+  if (parkedPieces) return;
+  parkedPieces = pieces.slice();
+  parkedPieces.forEach(p => {
+    p.visible = false;
+    p.traverse(child => {
+      if (child.isMesh && child.material && child.material.emissive) {
+        child.material.emissive.setHex(0x000000);
+        child.material.emissiveIntensity = 0;
+      }
+    });
+  });
+  pieces = [];
+  if (threatLines) while (threatLines.children.length) threatLines.remove(threatLines.children[0]);
+}
+
+function dropSpacePiece() {
+  if (!spaceIntroPiece) return;
+  scene.remove(spaceIntroPiece);
+  pieces = pieces.filter(p => p !== spaceIntroPiece);
+  spaceIntroPiece = null;
+}
+
+function putSpacePiece(type, z, y, x) {
+  dropSpacePiece();
+  const piece = createPiece(type, 'white', z, y, x);
+  piece.userData.spaceDemo = true;
+  scene.add(piece);
+  pieces.push(piece);
+  spaceIntroPiece = piece;
+  selected = piece;
+  return piece;
+}
+
+function showSpaceMoves(moves) {
+  clearHL();
+  moves.forEach(m => addHL(m));
+}
+
+function beginSpaceFind() {
+  spaceIntroStep = 1;
+  const next = document.getElementById('space-intro-next');
+  if (next) next.classList.add('hidden');
+  if (spaceIntroMarks) scene.remove(spaceIntroMarks);
+  spaceIntroMarks = new THREE.Group();
+  const cell = pos(2, 2, 4);
+  const glow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.72, 0.72, 0.72),
+    new THREE.MeshBasicMaterial({ color: 0x66d0ff, transparent: true, opacity: 0.78 })
+  );
+  glow.position.copy(cell);
+  const wire = new THREE.Mesh(
+    new THREE.BoxGeometry(0.96, 0.96, 0.96),
+    new THREE.MeshBasicMaterial({ color: 0xd7f3ff, wireframe: true })
+  );
+  wire.position.copy(cell);
+  spaceIntroMarks.add(glow);
+  spaceIntroMarks.add(wire);
+  scene.add(spaceIntroMarks);
+  setSpaceIntroText('Шаг 1 из 3. Найди клетку 2e2. Белая цифра 2 — этаж, жёлтая буква e, зелёная цифра 2. Клетка светится. Кликни по ней.');
+  lookAtWhiteCorner();
+}
+
+function beginSpacePawn() {
+  spaceIntroStep = 2;
+  const pawn = putSpacePiece('pawn', 1, 1, 4);
+  showSpaceMoves(getRawMoves(pawn));
+  setSpaceIntroText('Шаг 2 из 3. Пешка на 1e1. Зелёные шары — её ходы: вверх на другой этаж, вглубь к чёрным или сразу в обе стороны. Ближний шар — один шаг, дальний — два. Кликни один шар.');
+}
+
+function beginSpaceRook() {
+  spaceIntroStep = 3;
+  const rook = putSpacePiece('rook', 2, 2, 4);
+  showSpaceMoves(getRawMoves(rook).filter(m => m.x === 4 && m.y === 2 && m.z !== 2));
+  setSpaceIntroText('Шаг 3 из 3. Ладья на 2e2. Эти шары ведут на другой этаж: буква e и зелёная 2 те же, меняется только белая цифра. Кликни шар.');
+}
+
+function beginSpaceDone() {
+  spaceIntroStep = 4;
+  clearHL();
+  selected = null;
+  const next = document.getElementById('space-intro-next');
+  if (next) next.classList.remove('hidden');
+  setSpaceIntroText('Готово. Ты нашёл клетку, сходил пешкой и поднял ладью на другой этаж. Дальше полная партия: все фигуры на своих местах.');
+}
+
+function endSpaceIntro(markDone, silent) {
+  if (!spaceIntroActive && !parkedPieces && !spaceIntroPiece && !spaceIntroMarks) {
+    document.getElementById('space-intro')?.classList.add('hidden');
+    return;
+  }
+  spaceIntroActive = false;
+  spaceIntroStep = 0;
+  if (typeof clearHL === 'function') clearHL();
+  selected = null;
+  if (spaceIntroMarks && scene) { scene.remove(spaceIntroMarks); spaceIntroMarks = null; }
+  if (spaceIntroPiece && scene) { scene.remove(spaceIntroPiece); spaceIntroPiece = null; }
+  pieces = pieces.filter(p => !p.userData || !p.userData.spaceDemo);
+  if (parkedPieces) {
+    pieces = parkedPieces;
+    parkedPieces = null;
+  }
+  pieces.forEach(p => { p.visible = true; });
+  document.getElementById('space-intro')?.classList.add('hidden');
+  document.getElementById('space-intro-next')?.classList.add('hidden');
+  if (markDone) {
+    try { localStorage.setItem(SPACE_INTRO_KEY, '1'); } catch (e) {}
+  }
+  try { updateThreatHighlights(); } catch (e) {}
+  const info = document.getElementById('info');
+  if (info && !silent) info.textContent = '🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ';
+  if (!silent && gameMode === 'ai' && turn === 'black' && !gameEnded && !isUndoMode) aiMove();
+}
+
+function startSpaceIntro(force) {
+  if (!scene || !camera || isIntroActive) return;
+  if (onlineMatchActive) {
+    if (force) {
+      const info = document.getElementById('info');
+      if (info) info.textContent = 'Вход в куб открывается до сетевой партии.';
+    }
+    return;
+  }
+  let alreadyDone = false;
+  try { alreadyDone = localStorage.getItem(SPACE_INTRO_KEY) === '1'; } catch (e) {}
+  if (!force && (alreadyDone || spaceIntroActive)) return;
+  if (spaceIntroActive) endSpaceIntro(false, true);
+  spaceIntroActive = true;
+  document.getElementById('quick-onboarding')?.classList.add('hidden');
+  parkBoardForIntro();
+  beginSpaceFind();
+  trackEvent('tutorial_start', { space: true, force: !!force });
+}
+
+function openSpaceIntro() {
+  showPage('game');
+  if (typeof closeMainMenu === 'function') closeMainMenu();
+  if (isIntroActive) {
+    window.__wantSpaceIntro = true;
+    forceSkipIntro();
+    return;
+  }
+  startSpaceIntro(true);
+}
+
+function onSpaceIntroPointer(e) {
+  if (!spaceIntroActive || spaceIntroStep === 4 || !camera || !raycaster) return;
+  const coords = getEventCoords(e);
+  mouse.x = (coords.x / window.innerWidth) * 2 - 1;
+  mouse.y = -(coords.y / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  if (spaceIntroStep === 1 && spaceIntroMarks) {
+    const hits = raycaster.intersectObjects(spaceIntroMarks.children, true);
+    if (!hits.length) return;
+    scene.remove(spaceIntroMarks);
+    spaceIntroMarks = null;
+    if (audioEnabled) playClick();
+    beginSpacePawn();
+    return;
+  }
+  if ((spaceIntroStep === 2 || spaceIntroStep === 3) && spaceIntroPiece) {
+    const hits = raycaster.intersectObjects(hl.children, true);
+    if (!hits.length || hits[0].object.userData.z == null) return;
+    const m = hits[0].object.userData;
+    spaceIntroPiece.position.copy(pos(m.z, m.y, m.x));
+    spaceIntroPiece.userData.z = m.z;
+    spaceIntroPiece.userData.y = m.y;
+    spaceIntroPiece.userData.x = m.x;
+    spaceIntroPiece.userData.hasMoved = true;
+    clearHL();
+    if (audioEnabled) playClick();
+    if (spaceIntroStep === 2) beginSpaceRook();
+    else beginSpaceDone();
+  }
+}
+
+function addHomeFloors() {
+  const group = new THREE.Group();
+  group.name = 'homeFloors';
+  const dark = new THREE.MeshBasicMaterial({
+    color: 0x081422, transparent: true, opacity: 0.72, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  const lite = new THREE.MeshBasicMaterial({
+    color: 0x1d6284, transparent: true, opacity: 0.46, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+  });
+  const geo = new THREE.PlaneGeometry(0.9, 0.9);
+  for (const z of [1, 8]) {
+    for (let y = 1; y <= 8; y++) {
+      for (let x = 1; x <= 8; x++) {
+        const tile = new THREE.Mesh(geo, ((x + y) % 2 === 0) ? dark : lite);
+        const center = pos(z, y, x);
+        tile.position.set(center.x, (z - 5) + 0.025, center.z);
+        tile.rotation.x = -Math.PI / 2;
+        tile.userData.homeFloor = true;
+        group.add(tile);
+      }
+    }
+  }
+  scene.add(group);
 }
 
 function getLearningState() {
@@ -2527,7 +2770,7 @@ function minimax(depth,isMax,alpha,beta){if(depth===0) return evaluateBoardForCo
 function selectBestMoveMinimax(moves,depth){let bestScore=-Infinity; let bestMove=moves[0]; for(const mv of moves){const target=find(mv.move.z,mv.move.y,mv.move.x); const oldZ=mv.piece.userData.z,oldY=mv.piece.userData.y,oldX=mv.piece.userData.x; let removed=null; if(target&&target.userData.color!=='black'){removed=target; pieces=pieces.filter(p=>p!==target);} if(mv.move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} mv.piece.userData.z=mv.move.z; mv.piece.userData.y=mv.move.y; mv.piece.userData.x=mv.move.x; const score=minimax(depth-1,false,-Infinity,Infinity); mv.piece.userData.z=oldZ; mv.piece.userData.y=oldY; mv.piece.userData.x=oldX; if(removed) pieces.push(removed); if(score>bestScore){bestScore=score; bestMove=mv;}} return bestMove;}
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
-function aiMove(){if(aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ДУМАЕТ...`; aiTimeoutId=setTimeout(()=>{try{const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`;}},15);}
+function aiMove(){if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ДУМАЕТ...`; aiTimeoutId=setTimeout(()=>{try{const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`;}},15);}
 
 function saveState(){
   const state = {
@@ -2581,7 +2824,7 @@ function restoreState(state){
   enPassantVictim = null;
   updateThreatHighlights();
 }
-function undoMove(){if(!canUndo()){alert('❌ Отмена ходов доступна только на уровнях НОВИЧОК, ЛЮБИТЕЛЬ, 4 РАЗРЯД, 3 РАЗРЯД и 2 РАЗРЯД.'); return;} if(historyIndex>0){if(aiTimeoutId) clearTimeout(aiTimeoutId); aiThinking=false; historyIndex--; restoreState(gameHistory[historyIndex]); isUndoMode=true; clearHL(); selected=null; updateContinueButton(); document.getElementById('info').textContent='↩️ Ход отменён. Нажмите "Продолжить"';}}
+function undoMove(){if(spaceIntroActive) return; if(!canUndo()){alert('❌ Отмена ходов доступна только на уровнях НОВИЧОК, ЛЮБИТЕЛЬ, 4 РАЗРЯД, 3 РАЗРЯД и 2 РАЗРЯД.'); return;} if(historyIndex>0){if(aiTimeoutId) clearTimeout(aiTimeoutId); aiThinking=false; historyIndex--; restoreState(gameHistory[historyIndex]); isUndoMode=true; clearHL(); selected=null; updateContinueButton(); document.getElementById('info').textContent='↩️ Ход отменён. Нажмите "Продолжить"';}}
 function continueGame(){isUndoMode=false; updateContinueButton(); if(gameMode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
 function updateContinueButton(){document.getElementById('continue-btn').style.display=isUndoMode?'block':'none';}
 
@@ -2670,6 +2913,7 @@ function highlightValidMoves(){
 }
 function clearHL(){while(hl.children.length) hl.remove(hl.children[0]);}
 function highlightLastMove(){
+  if(spaceIntroActive) return;
   if(!lastMoveCoords){
     document.getElementById('info').textContent='ℹ️ Подсветка: сначала сделайте хотя бы 1 ход';
     setTimeout(() => {
@@ -2711,6 +2955,7 @@ function highlightLastMove(){
 
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
 function onMouseClick(e){
+if(spaceIntroActive){ if(!(e.target&&e.target.closest&&e.target.closest('#space-intro, button, a, input, select, textarea, summary, #menu-drawer, #main-menu'))) onSpaceIntroPointer(e); return; }
 if(gameEnded||isIntroActive) return;
 if(document.getElementById('feedback-modal')?.style.display==='flex') return;
 if(!document.getElementById('game-page').classList.contains('active')) return;
@@ -2786,7 +3031,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro'
   );
 }
 
@@ -3286,6 +3531,7 @@ function init(){
       scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i-4,-4,j-4),new THREE.Vector3(i-4,4,j-4)]),gridMat));
       scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4,i-4,j-4),new THREE.Vector3(4,i-4,j-4)]),gridMat));
     }
+    addHomeFloors();
     hl=new THREE.Group(); scene.add(hl);
     threatLines=new THREE.Group(); scene.add(threatLines);
     setupPieces(); saveState(); animate();
