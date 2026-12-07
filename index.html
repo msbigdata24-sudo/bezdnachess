@@ -652,8 +652,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <button class="menu-btn" onclick="goToGameWithTip('Сделайте один ход для закрепления шага 2')">▶ ПРОВЕРИТЬ В ПАРТИИ</button>
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
-      <h3 style="color:#0f0;font-size:15px;margin:0 0 6px;">3) Нотация ZYX</h3>
-      <p style="font-size:13px;margin:0 0 8px;">Формат клетки: уровень Z, вертикаль Y, горизонталь X. Пример: 1E4.</p>
+      <h3 style="color:#0f0;font-size:15px;margin:0 0 6px;">3) Как пишется клетка</h3>
+      <p style="font-size:13px;margin:0 0 8px;">Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка ферзя на старте: 1e1.</p>
       <button class="menu-btn" onclick="completeLearningCard(3)">✅ ПОНЯТНО</button>
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
@@ -713,7 +713,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:0 auto 10px;">
       В ИГРЕ ДОСТУПНЫ РЕЖИМЫ PvP И PvAI, ИСТОРИЯ ХОДОВ, ЭКСПОРТ ПАРТИИ, ПОДСВЕТКА ХОДОВ,
       ЗАПИСЬ ВИДЕО ПАРТИИ (ПОЛНАЯ И КОРОТКИЙ КЛИП), РАЗНЫЕ УРОВНИ СИЛЫ AI И ОБУЧАЮЩИЙ РАЗДЕЛ.
-      БАЗОВАЯ НОТАЦИЯ — ZYX (УРОВЕНЬ, ВЕРТИКАЛЬ, ГОРИЗОНТАЛЬ).
+      ЗАПИСЬ КЛЕТКИ: ЭТАЖ, ЖЁЛТАЯ БУКВА, ЗЕЛЁНАЯ ЦИФРА. КЛЕТКА ФЕРЗЯ НА СТАРТЕ — 1e1.
     </p>
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:0 auto 10px;">
       СЕТЕВАЯ ИГРА УЖЕ ДОСТУПНА: МОЖНО ИСКАТЬ СВОБОДНОГО СОПЕРНИКА И ПРИГЛАШАТЬ ИГРОКА ПО НИКУ.
@@ -2008,9 +2008,9 @@ const pieceIcons = {
   pawn:{white:'♙',black:'♟'}
 };
 
-function yToLetter(y) { return String.fromCharCode(96 + y); }
-function letterToY(letter) { return letter.charCodeAt(0) - 96; }
-function formatCoord(z, y, x) { return `${z}${yToLetter(y)}${x}`; }
+function xToLetter(x) { return String.fromCharCode(96 + (9 - x)); }
+function letterToX(letter) { return 9 - (letter.toLowerCase().charCodeAt(0) - 96); }
+function formatCoord(z, y, x) { return `${z}${xToLetter(x)}${y}`; }
 function getPieceIcon(type, color) { return (pieceIcons[type] && pieceIcons[type][color]) ? pieceIcons[type][color] : '?'; }
 
 function renderCapturesPanel() {
@@ -2840,7 +2840,7 @@ function updateTurnDisplay(){document.getElementById('turn').textContent=turn===
 function savePGN() {
   const d = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const fullMoves = countPlayedMoves();
-  let pgn = `[Event "BEZDNA 3D CHESS"]\n[Variant "3D Chess 8x8x8 (ZYX notation)"]\n[Date "${d}"]\n[White "Player"]\n[Black "AI (${levelNames[aiLevel]})"]\n[Result "*"]\n[FullMoves "${fullMoves}"]\n\n`;
+  let pgn = `[Event "BEZDNA 3D CHESS"]\n[Variant "3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку)"]\n[Date "${d}"]\n[White "Player"]\n[Black "AI (${levelNames[aiLevel]})"]\n[Result "*"]\n[FullMoves "${fullMoves}"]\n\n`;
   let moves = '';
   moveHistory.forEach(mv => {
     if (mv.white !== '-') moves += `${mv.number}. ${mv.white} `;
@@ -2858,7 +2858,7 @@ function savePGN() {
 function saveTXT() {
   const d = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const fullMoves = countPlayedMoves();
-  let txt = `BEZDNA 3D CHESS\nVariant: 3D Chess 8x8x8 (ZYX notation)\nDate: ${d}\nWhite: Player\nBlack: AI (${levelNames[aiLevel]})\nFull moves: ${fullMoves}\n\nMoves:\n`;
+  let txt = `BEZDNA 3D CHESS\nVariant: 3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку)\nDate: ${d}\nWhite: Player\nBlack: AI (${levelNames[aiLevel]})\nFull moves: ${fullMoves}\n\nMoves:\n`;
   moveHistory.forEach(mv => {
     if (mv.white !== '-') txt += `${mv.number}. ${mv.white} `;
     if (mv.black) txt += `${mv.black}\n`;
