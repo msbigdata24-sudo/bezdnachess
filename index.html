@@ -224,19 +224,22 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #captures-panel .captures-label{color:#66ccff;min-width:34px}
 #captures-panel .captures-icons{color:#f5d742;word-break:break-word}
 
-#subscription-modal,#gift-modal,#network-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
-#subscription-content,#gift-content,#network-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
+#subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
+#subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
 #network-content{max-height:90vh;overflow-y:auto;box-sizing:border-box}
 #interactive-tutorial-content{border-color:#0f0;width:90%;max-width:800px}
+#donation-content{border-color:#ffaa44}
 #subscription-title{font-size:22px;color:gold;margin-bottom:15px;text-shadow:0 0 5px gold}
 #interactive-tutorial-title{font-size:22px;color:#0f0;margin-bottom:15px;text-shadow:0 0 5px #0f0}
 #subscription-message{font-size:13px;color:#ccc;margin-bottom:20px;line-height:1.5}
 #subscription-price{font-size:24px;color:#f5d742;margin-bottom:20px;font-weight:bold}
-.subscription-btn,.gift-btn,.tutorial-piece-btn{background:#111;color:gold;border:2px solid gold;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;margin:4px;touch-action:manipulation}
+.subscription-btn,.gift-btn,.donation-btn,.tutorial-piece-btn{background:#111;color:gold;border:2px solid gold;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;margin:4px;touch-action:manipulation}
 .gift-btn{border-color:#0f0;color:#0f0}
+.donation-btn{border-color:#ffaa44;color:#ffaa44}
 .tutorial-piece-btn{border-color:#0f0;color:#0f0;font-size:12px;padding:6px 12px}
-.subscription-btn:hover,.gift-btn:hover,.tutorial-piece-btn:hover{background:gold;color:#000;transform:scale(1.02)}
+.subscription-btn:hover,.gift-btn:hover,.donation-btn:hover,.tutorial-piece-btn:hover{background:gold;color:#000;transform:scale(1.02)}
 .tutorial-piece-btn:hover{background:#0f0}
+#donation-link{background:#222;border:1px solid #ffaa44;color:#ffaa44;padding:8px;width:100%;margin:15px 0;font-family:monospace;font-size:12px;border-radius:4px;text-align:center;word-break:break-all}
 #gift-input{background:#222;border:1px solid #0f0;color:#0f0;padding:8px;width:100%;margin:15px 0;font-family:monospace;font-size:12px;border-radius:4px;text-align:center}
 .mode-btn{background:#111;color:#0f0;border:1px solid #0f0;padding:4px 10px;border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px;margin:0 2px 3px 0;transition:0.2s;touch-action:manipulation}
 .mode-btn.active{background:#0f0;color:#000}
@@ -376,6 +379,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <button class="menu-btn" onclick="showFeedback(); closeMainMenu();">💬 ОТЗЫВ</button>
   <button class="menu-btn" onclick="showNetwork(); closeMainMenu();">🌐 СЕТЕВАЯ ИГРА</button>
   <button class="menu-btn" onclick="showSubscription(); closeMainMenu();">💎 ПОДПИСКА</button>
+  <button class="menu-btn" onclick="showDonation(); closeMainMenu();">❤️ ПОДДЕРЖАТЬ ПРОЕКТ</button>
   <button class="menu-btn" onclick="showGift(); closeMainMenu();">🎁 ПОДАРИТЬ</button>
   <button class="menu-btn" onclick="showPage('tictactoe'); closeMainMenu();">❌ КРЕСТИКИ-НОЛИКИ</button>
   <button class="menu-btn" onclick="showPage('battleship'); closeMainMenu();">🚢 МОРСКОЙ БОЙ</button>
@@ -522,10 +526,11 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       </div>
     </div>
     <div id="subscription-price">10 000 ₽ / ГОД</div>
+    <div id="subscription-until" style="text-align:left;font-size:11px;color:#9fff9f;line-height:1.35;margin:0 0 10px;"></div>
     <div style="text-align:left;font-size:11px;color:#cfcfcf;line-height:1.35;margin:0 0 10px;">
       <strong>FAQ</strong><br>
       1) <strong>Что получаю сразу?</strong> — Расширенные уровни AI и ранний доступ к тестам.<br>
-      2) <strong>Как отменить?</strong> — Напишите в поддержку, отключим продление.<br>
+      2) <strong>Как долго?</strong> — Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.<br>
       3) <strong>Когда сеть?</strong> — Сначала ранний доступ по waitlist, затем публичная бета.
     </div>
     <button class="subscription-btn" onclick="buySubscription()">КУПИТЬ</button>
@@ -544,6 +549,19 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="gift-status" style="min-height:16px;color:#9cd9a7;font-size:10px;margin:8px 0;"></div>
     <button class="gift-btn" onclick="showGiftStubInfo()">СКОРО ДОСТУПНО</button>
     <button class="gift-btn" onclick="closeGift()">ОТМЕНА</button>
+  </div>
+</div>
+
+<div id="donation-modal">
+  <div id="donation-content">
+    <div id="subscription-title">❤️ ПОДДЕРЖАТЬ ПРОЕКТ</div>
+    <div id="subscription-message">
+      Игра бесплатная. Поддержка проекта — 1000 ₽.<br>
+      Разовый платёж, без подписки и без автосписания.
+    </div>
+    <div id="donation-link"></div>
+    <button class="donation-btn" onclick="openDonationLink()">ОПЛАТИТЬ 1000 ₽</button>
+    <button class="donation-btn" onclick="closeDonation()">ЗАКРЫТЬ</button>
   </div>
 </div>
 
@@ -739,7 +757,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </p>
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:16px auto 8px;text-transform:none;color:#c8ffc8;">
       Поставщик: Савельев Иван Геннадьевич, ИНН 505005427014.<br>
-      Игра бесплатная. Поддержка проекта — 1000 ₽.
+      Игра бесплатная. Поддержка проекта — 1000 ₽.<br>
+      Подписка — 10 000 ₽ в год, без автосписания. Через год возвращается разряд, который был до покупки.
     </p>
     <p style="font-size:12px;color:#888;margin-top:16px;">THREE.JS · WEBGL · JAVASCRIPT · © 2026</p>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
@@ -1059,6 +1078,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if (!drawer || !toggle) return;
       if (!drawer.contains(e.target) && !toggle.contains(e.target)) closeMainMenu();
       if (e.target && e.target.id === 'feedback-modal') closeFeedback();
+      if (e.target && e.target.id === 'donation-modal') closeDonation();
     });
 });
 
@@ -1178,8 +1198,16 @@ async function submitFeedback(e) {
   }
 }
 
-function showSubscription() { trackEvent('premium_opened', { from: 'ui' }); document.getElementById('subscription-modal').style.display = 'flex'; }
+function showSubscription() { trackEvent('premium_opened', { from: 'ui' }); refreshSubscriptionUi(); document.getElementById('subscription-modal').style.display = 'flex'; }
 function closeSubscription() { document.getElementById('subscription-modal').style.display = 'none'; }
+function showDonation() {
+  const box = document.getElementById('donation-link');
+  if (box) box.textContent = SUPPORT_PAY_URL;
+  const modal = document.getElementById('donation-modal');
+  if (modal) modal.style.display = 'flex';
+}
+function closeDonation() { const modal = document.getElementById('donation-modal'); if (modal) modal.style.display = 'none'; }
+function openDonationLink() { window.open(SUPPORT_PAY_URL, '_blank', 'noopener'); }
 function showGift() {
   const modal = document.getElementById('gift-modal');
   const status = document.getElementById('gift-status');
@@ -1774,21 +1802,56 @@ function copyNetworkInvite() {
 }
 
 let hasSubscription = false;
-const DEMO_SUBSCRIPTION_KEY = 'bezdna_subscription_demo_session';
+let donationQrMesh = null;
+const SUPPORT_PAY_URL = 'https://link.payform.ru/?paymentLinkId=f4e4771b-c096-4566-a176-1b1e5e403357';
+const SUB_PAY_URL = 'https://link.payform.ru/?paymentLinkId=4f27c8f5-367e-47e8-b186-e74ba37042dc';
+const SUB_UNTIL_KEY = 'bezdna_sub_until_ms_v1';
+const SUB_LEVEL_BEFORE_KEY = 'bezdna_sub_level_before_v1';
+const AI_LEVEL_KEY = 'bezdna_ai_level_v1';
+const SUB_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const SUPPORT_QR_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACmElEQVR4nO1a7VLEMAhkGd//lXFYIL3zV3szDkETvZq0jIZ1+WxgcnPoXUE5kneG3pL675JiRVAz8an5jZjWLR9mUzTSVskvx8on4MfAC4hp3LR8OkUjbcdTQNRgAgiMgPLhulr7PnWgJGjhztDwAljWvtc+t+fnGoYEEj/RlDEaaT+e9nYLHoUCTbw81V/46/on8UTOzcOQf/xKT2rk6SyNtFUSFzeLkldgfzN5bd2nDpH8Ci4yw0Th5z8jcXoxeW3dp86yd3PjJn7JUK7jW4LFUzTSdknzL8Z0Hxnhk6KcctK/zyH8tLdU0ymZeXzSFIR2jEba7z+tak2iyDBPW3c/IHkZo5G2SqKwc9DCXQaMpGV5UBz/+QB50ENmo8l7IUzofQ2P+QjqTmGIdkvCyM0KR4w+VyfEirbt+xwkactZojBMY88Qf/h5c4BVUIRw+s4oMpOt6QLs8PMhk6385xWPVj9E4t4OdjQmvqOS0GweR5WZQV8oNkUjbZeET6p4J6SsmapkQjzq3+cQfqJKo9e3RVUpXfSdopG2SiLBrFdIldVnuVQmj2PvD5BHBvdI5eN9HGN+mLx98jv/ryQyGIUTrcI9s/iwf+ywzyn9EFkpUoLKFx9cRm8ENkkjbZUUngGp8yBxPoSr/FF9vHM+5AHyFkUms/h4z8FKM+C0hHsKQ3QPSZCU2e4MhtKbgmdG9tnnkHxJKlmq7nx4zlXTyxiNdKPzdRbLajClZzVa/RSNdJfzdagCfjXtX7N8maKR7nK+TtLAMw4tROW8P9LPkEcVm9VJLmSt/f+uA8/XIU41eCc0DZ1XC4JO0Uj7JW1FofShFfXjhK0cfsoH8V2uZQBcybyPE98f55/729GtoffE5EjeG714fgMWaERs4nIQUwAAAABJRU5ErkJggg==';
+
+function clampAiLevel(n, maxLv) {
+  const v = parseInt(n, 10);
+  if (!Number.isFinite(v)) return 5;
+  return Math.min(maxLv, Math.max(1, v));
+}
+function snapshotFreeLevel() {
+  const cur = clampAiLevel(aiLevel, 10);
+  if (cur <= 6) return cur;
+  return clampAiLevel(localStorage.getItem(SUB_LEVEL_BEFORE_KEY), 6);
+}
+function persistAiLevel() {
+  try { localStorage.setItem(AI_LEVEL_KEY, String(clampAiLevel(aiLevel, hasSubscription ? 10 : 6))); } catch (e) {}
+}
+function formatSubUntil(ms) {
+  try { return new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch (e) { return ''; }
+}
+function refreshSubscriptionUi() {
+  const untilEl = document.getElementById('subscription-until');
+  if (!untilEl) return;
+  const until = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
+  if (hasSubscription && until > Date.now()) {
+    untilEl.textContent = 'Действует до ' + formatSubUntil(until) + '. Потом вернётся разряд, который был до покупки.';
+  } else {
+    untilEl.textContent = 'Без автосписания: год от оплаты, потом прежняя сила AI.';
+  }
+}
 function applySubscriptionLevelAccess() {
   const slider = document.getElementById('difficulty-slider');
   if (!slider) return;
   slider.max = hasSubscription ? 10 : 6;
-  let current = parseInt(slider.value, 10) || 5;
-  if (!hasSubscription && current >= 7) {
-    current = 6;
-    slider.value = 6;
-  }
+  let current = parseInt(slider.value, 10) || aiLevel || 5;
+  if (!hasSubscription && current >= 7) current = clampAiLevel(localStorage.getItem(SUB_LEVEL_BEFORE_KEY), 6);
+  current = clampAiLevel(current, hasSubscription ? 10 : 6);
+  slider.value = String(current);
   aiLevel = current;
   const levelEl = document.getElementById('difficulty-value');
   if (levelEl) levelEl.textContent = levelNames[aiLevel];
   const premiumHint = document.getElementById('premium-hint');
   if (premiumHint) premiumHint.style.display = hasSubscription ? 'none' : 'block';
+  persistAiLevel();
   layoutRightPanels();
   if (gameMode === 'ai') {
     const aiStatus = document.getElementById('ai-status');
@@ -1797,22 +1860,63 @@ function applySubscriptionLevelAccess() {
 }
 
 function loadSubscription() {
-  // В демо-режиме подписка действует только в пределах текущей сессии.
-  // Старые персистентные ключи чистим, чтобы премиум не "залипал".
   localStorage.removeItem('bezna_subscription');
-  hasSubscription = sessionStorage.getItem(DEMO_SUBSCRIPTION_KEY) === '1';
+  try { sessionStorage.removeItem('bezdna_subscription_demo_session'); } catch (e) {}
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.get('paid') === 'sub') {
+      activateSubscriptionYear();
+      params.delete('paid');
+      const clean = params.toString();
+      history.replaceState({}, '', location.pathname + (clean ? '?' + clean : '') + location.hash);
+    }
+  } catch (e) {}
+  const until = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
+  const now = Date.now();
+  if (until > now) {
+    hasSubscription = true;
+  } else {
+    hasSubscription = false;
+    if (until > 0) {
+      const prev = clampAiLevel(localStorage.getItem(SUB_LEVEL_BEFORE_KEY), 6);
+      aiLevel = prev;
+      try {
+        localStorage.removeItem(SUB_UNTIL_KEY);
+        localStorage.setItem(AI_LEVEL_KEY, String(prev));
+      } catch (e) {}
+    }
+  }
+  const stored = localStorage.getItem(AI_LEVEL_KEY);
+  if (stored) aiLevel = clampAiLevel(stored, hasSubscription ? 10 : 6);
+  else aiLevel = clampAiLevel(aiLevel, hasSubscription ? 10 : 6);
+  const slider = document.getElementById('difficulty-slider');
+  if (slider) slider.value = String(aiLevel);
   applySubscriptionLevelAccess();
+  refreshSubscriptionUi();
+}
+
+function activateSubscriptionYear() {
+  if (!hasSubscription) {
+    try { localStorage.setItem(SUB_LEVEL_BEFORE_KEY, String(snapshotFreeLevel())); } catch (e) {}
+  }
+  const now = Date.now();
+  const prevUntil = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
+  const base = Math.max(now, Number.isFinite(prevUntil) ? prevUntil : 0);
+  const until = base + SUB_YEAR_MS;
+  try { localStorage.setItem(SUB_UNTIL_KEY, String(until)); } catch (e) {}
+  hasSubscription = true;
+  applySubscriptionLevelAccess();
+  updateUndoButton();
+  refreshSubscriptionUi();
+  return until;
 }
 
 function buySubscription() {
-  trackEvent('premium_clicked', { plan: 'yearly_demo' });
-  alert('💎 Демо-режим: подписка активирована!');
-  hasSubscription = true;
-  sessionStorage.setItem(DEMO_SUBSCRIPTION_KEY, '1');
+  trackEvent('premium_clicked', { plan: 'yearly' });
+  const until = activateSubscriptionYear();
+  window.open(SUB_PAY_URL, '_blank', 'noopener');
   closeSubscription();
-  applySubscriptionLevelAccess();
-  updateUndoButton();
-  updateLevel();
+  alert('Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ' + formatSubUntil(until) + '.');
 }
 function canUndo() { return aiLevel <= 5; }
 function updateUndoButton() { const btn = document.getElementById('undo-btn'); if (canUndo()) { btn.classList.remove('disabled'); btn.disabled = false; } else { btn.classList.add('disabled'); btn.disabled = true; } }
@@ -1855,7 +1959,30 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; }, 500); }
+function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} }, 500); }
+function addDonationQR() {
+  if (!scene || donationQrMesh) return;
+  try {
+    const loader = new THREE.TextureLoader();
+    loader.load(SUPPORT_QR_DATA, function(texture) {
+      if (donationQrMesh) return;
+      const geometry = new THREE.PlaneGeometry(0.7, 0.7);
+      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide, opacity: 0.95, depthWrite: false });
+      donationQrMesh = new THREE.Mesh(geometry, material);
+      donationQrMesh.position.set(-3.5, -4.05, -4.15);
+      donationQrMesh.rotation.x = -Math.PI / 2;
+      donationQrMesh.userData.donationQr = true;
+      scene.add(donationQrMesh);
+    });
+  } catch (e) { console.log('QR load failed', e); }
+}
+function tryOpenDonationQr() {
+  if (!donationQrMesh || !raycaster) return false;
+  const hits = raycaster.intersectObject(donationQrMesh, false);
+  if (!hits.length) return false;
+  openDonationLink();
+  return true;
+}
 function initIntro() { const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = ["СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово.", "ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?", "ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ."]; const btn = document.createElement('button'); btn.textContent = 'ВХОД'; btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; const t2 = setTimeout(() => { forceSkipIntro(); }, 1500); introTimeouts.push(t2); }, 1000); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, "ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс...", () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
 const GAME_SHARE_URL = 'https://bezdnachess.com';
 let lastResultForShare = '';
@@ -3029,6 +3156,7 @@ if(hits.length){
   if (moveSummary.stalemateRisk > 0) infoText += ` | ⚠ пат-риск: ${moveSummary.stalemateRisk}`;
   document.getElementById('info').textContent = infoText;
 }else{
+  if (tryOpenDonationQr()) return;
   clearHL();
   selected=null;
   document.getElementById('info').textContent='🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ';
@@ -3039,7 +3167,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal'
   );
 }
 
@@ -3064,7 +3192,7 @@ e.preventDefault();
 }
 
 function setMode(mode){gameMode=mode; document.getElementById('mode-pvp').classList.toggle('active',mode==='pvp'); document.getElementById('mode-ai').classList.toggle('active',mode==='ai'); document.getElementById('ai-status').textContent=mode==='pvp'?'👥 PvP':`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`; if(mode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
-function updateLevel(){aiLevel=parseInt(document.getElementById('difficulty-slider').value); document.getElementById('difficulty-value').textContent=levelNames[aiLevel]; if(isPremiumLevel()&&!hasSubscription){alert(`⚠️ Уровень ${levelNames[aiLevel]} доступен только по подписке!\nДоступный максимум без подписки: 1 РАЗРЯД.`); aiLevel=6; document.getElementById('difficulty-slider').value=6; document.getElementById('difficulty-value').textContent=levelNames[6];} updateUndoButton(); layoutRightPanels(); if(gameMode==='ai') document.getElementById('ai-status').textContent=`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`;}
+function updateLevel(){aiLevel=parseInt(document.getElementById('difficulty-slider').value); document.getElementById('difficulty-value').textContent=levelNames[aiLevel]; if(isPremiumLevel()&&!hasSubscription){alert(`⚠️ Уровень ${levelNames[aiLevel]} доступен только по подписке!\nДоступный максимум без подписки: 1 РАЗРЯД.`); aiLevel=6; document.getElementById('difficulty-slider').value=6; document.getElementById('difficulty-value').textContent=levelNames[6];} persistAiLevel(); updateUndoButton(); layoutRightPanels(); if(gameMode==='ai') document.getElementById('ai-status').textContent=`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`;}
 function updateTurnDisplay(){document.getElementById('turn').textContent=turn==='white'?'⚪ ХОД БЕЛЫХ':'⚫ ХОД ЧЁРНЫХ';}
 
 function savePGN() {
