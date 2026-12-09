@@ -2475,6 +2475,24 @@ function pos(z, y, x) { return new THREE.Vector3(x - 4.5, z - 4.5, y - 4.5); }
 function find(z, y, x) { return pieces.find(p => p.userData && p.userData.z === z && p.userData.y === y && p.userData.x === x); }
 function getKing(color) { return pieces.find(p => p.userData.type === 'king' && p.userData.color === color); }
 
+function pawnForwardDelta(color) {
+  return color === 'white' ? 1 : -1;
+}
+
+function eachPawnCaptureCell(z, y, x, color, fn) {
+  const d = pawnForwardDelta(color);
+  const cells = [
+    [z + d, y, x - 1],
+    [z + d, y, x + 1],
+    [z, y + d, x - 1],
+    [z, y + d, x + 1],
+    [z + d, y + d, x - 1],
+    [z + d, y + d, x + 1],
+    [z + d, y + d, x]
+  ];
+  for (let i = 0; i < cells.length; i++) fn(cells[i][0], cells[i][1], cells[i][2]);
+}
+
 function getRawMoves(p) {
   const res = []; const { z, y, x, type, color, hasMoved } = p.userData;
   const push = (nz, ny, nx) => { if (nz < 1 || ny < 1 || nx < 1 || nz > 8 || ny > 8 || nx > 8) return false; const t = find(nz, ny, nx); if (!t) { res.push({ z: nz, y: ny, x: nx }); return true; } if (t.userData.color !== color) { res.push({ z: nz, y: ny, x: nx }); return false; } return false; };
@@ -2487,28 +2505,21 @@ function getRawMoves(p) {
   if (type === 'king') for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dz || dy || dx) push(z + dz, y + dy, x + dx);
   if (type === 'knight') { const off = [[2,1,0],[1,2,0],[2,0,1],[0,2,1],[1,0,2],[0,1,2]]; off.forEach(([a,b,c]) => { [[a,b,c],[-a,b,c],[a,-b,c],[a,b,-c],[-a,-b,c],[-a,b,-c],[a,-b,-c],[-a,-b,-c]].forEach(([dz,dy,dx]) => push(z+dz, y+dy, x+dx)); }); }
   if (type === 'pawn') {
-    const dz = color === 'white' ? 1 : -1, dy = color === 'white' ? 1 : -1;
+    const dz = pawnForwardDelta(color), dy = dz;
     if (!find(z+dz, y, x)) { push(z+dz, y, x); if (!hasMoved && !find(z+dz*2, y, x)) push(z+dz*2, y, x); }
     if (!find(z, y+dy, x)) { push(z, y+dy, x); if (!hasMoved && !find(z, y+dy*2, x)) push(z, y+dy*2, x); }
     if (!find(z+dz, y+dy, x)) { push(z+dz, y+dy, x); if (!hasMoved && !find(z+dz*2, y+dy*2, x)) push(z+dz*2, y+dy*2, x); }
-    // Взятия пешки: обычные диагонали + пространственные диагонали
-    for (const dx of [-1, 1]) {
-      // Диагональ в плоскости Z-X (вперёд по Z + влево/вправо)
-      const capZX = find(z + dz, y, x + dx);
-      if (capZX && capZX.userData.color !== color) push(z + dz, y, x + dx);
-
-      // Диагональ в плоскости Y-X (вперёд по Y + влево/вправо)
-      const capYX = find(z, y + dy, x + dx);
-      if (capYX && capYX.userData.color !== color) push(z, y + dy, x + dx);
-
-      // Пространственная диагональ (вперёд по Z и Y + влево/вправо)
-      const cap3D = find(z + dz, y + dy, x + dx);
-      if (cap3D && cap3D.userData.color !== color) push(z + dz, y + dy, x + dx);
+    eachPawnCaptureCell(z, y, x, color, (nz, ny, nx) => {
+      const t = find(nz, ny, nx);
+      if (t && t.userData.color !== color) push(nz, ny, nx);
+    });
+    if (enPassantTarget) {
+      eachPawnCaptureCell(z, y, x, color, (nz, ny, nx) => {
+        if (enPassantTarget.z === nz && enPassantTarget.y === ny && enPassantTarget.x === nx && !find(nz, ny, nx)) {
+          res.push({ z: nz, y: ny, x: nx, enPassant: true });
+        }
+      });
     }
-    // Диагональ в плоскости Z-Y (вперёд по двум осям без смещения по X)
-    const capZY = find(z + dz, y + dy, x);
-    if (capZY && capZY.userData.color !== color) push(z + dz, y + dy, x);
-    if (enPassantTarget) { for (let cy = -1; cy <= 1; cy++) for (let cx = -1; cx <= 1; cx++) if (cy || cx) { if (enPassantTarget.z === z+dz && enPassantTarget.y === y+cy && enPassantTarget.x === x+cx && !find(enPassantTarget.z, enPassantTarget.y, enPassantTarget.x)) res.push({ z: enPassantTarget.z, y: enPassantTarget.y, x: enPassantTarget.x, enPassant: true }); if (enPassantTarget.z === z+cy && enPassantTarget.y === y+dy && enPassantTarget.x === x+cx && !find(enPassantTarget.z, enPassantTarget.y, enPassantTarget.x)) res.push({ z: enPassantTarget.z, y: enPassantTarget.y, x: enPassantTarget.x, enPassant: true }); if (enPassantTarget.z === z+dz && enPassantTarget.y === y+dy && enPassantTarget.x === x+cx && !find(enPassantTarget.z, enPassantTarget.y, enPassantTarget.x)) res.push({ z: enPassantTarget.z, y: enPassantTarget.y, x: enPassantTarget.x, enPassant: true }); } }
   }
   return res;
 }
@@ -3309,14 +3320,14 @@ function tutorialGetRawMoves(p){
   if(type==='king') for(let dz=-1;dz<=1;dz++) for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) if(dz||dy||dx) push(z+dz,y+dy,x+dx);
   if(type==='knight'){const off=[[2,1,0],[1,2,0],[2,0,1],[0,2,1],[1,0,2],[0,1,2]]; off.forEach(([a,b,c])=>{[[a,b,c],[-a,b,c],[a,-b,c],[a,b,-c],[-a,-b,c],[-a,b,-c],[a,-b,-c],[-a,-b,-c]].forEach(([dz,dy,dx])=>push(z+dz,y+dy,x+dx));});}
   if(type==='pawn'){
-    const dz=color==='white'?1:-1, dy=color==='white'?1:-1;
+    const dz=pawnForwardDelta(color), dy=dz;
     if(!tutorialFind(z+dz,y,x)){push(z+dz,y,x);}
     if(!tutorialFind(z,y+dy,x)){push(z,y+dy,x);}
     if(!tutorialFind(z+dz,y+dy,x)){push(z+dz,y+dy,x);}
-    for(let cy=-1;cy<=1;cy++) for(let cx=-1;cx<=1;cx++) if(cy||cx){
-      const t1=tutorialFind(z+dz,y+cy,x+cx); if(t1&&t1.userData.color!==color) push(z+dz,y+cy,x+cx);
-      const t2=tutorialFind(z+cy,y+dy,x+cx); if(t2&&t2.userData.color!==color) push(z+cy,y+dy,x+cx);
-    }
+    eachPawnCaptureCell(z,y,x,color,(nz,ny,nx)=>{
+      const t=tutorialFind(nz,ny,nx);
+      if(t&&t.userData.color!==color) push(nz,ny,nx);
+    });
   }
   return res;
 }
