@@ -17,6 +17,13 @@ const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'producti
 const FRONTEND_BASE_URL = (process.env.FRONTEND_BASE_URL || 'https://bezdnachess.com').replace(/\/$/, '');
 const SMTP_URL = process.env.SMTP_URL || '';
 const MAIL_FROM = process.env.MAIL_FROM || '';
+const VISIT_COOLDOWN_MS = 15 * 60 * 1000;
+const VISIT_TOTAL_SEED = 662;
+
+function currentMonthKey() {
+  const now = new Date();
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
 
 if (!DATABASE_URL) {
   console.error('DATABASE_URL is required');
@@ -116,6 +123,27 @@ async function initDb() {
       player_id TEXT PRIMARY KEY,
       data JSONB NOT NULL DEFAULT '{}'::jsonb,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_stats (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      total BIGINT NOT NULL,
+      month_key TEXT NOT NULL,
+      month_count BIGINT NOT NULL
+    );
+  `);
+  await pool.query(
+    `INSERT INTO site_stats (id, total, month_key, month_count)
+     VALUES (1, $1, $2, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [VISIT_TOTAL_SEED, currentMonthKey()]
+  );
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_visit_devices (
+      device_id TEXT PRIMARY KEY,
+      last_at TIMESTAMPTZ NOT NULL
     );
   `);
 
@@ -404,6 +432,92 @@ app.get('/health', async (_req, res) => {
     res.json({ ok: true, service: 'bezdna-api' });
   } catch (e) {
     res.status(500).json({ ok: false, error: 'db_unavailable' });
+  }
+});
+
+function onlineNowCount() {
+  try {
+    return buildOnlinePlayersList().length;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function readVisitStats(client) {
+  const db = client || pool;
+  const monthKey = currentMonthKey();
+  const r = await db.query('SELECT total, month_key, month_count FROM site_stats WHERE id = 1');
+  if (!r.rows[0]) {
+    return { total: VISIT_TOTAL_SEED, month: 0, online: onlineNowCount() };
+  }
+  let monthCount = Number(r.rows[0].month_count) || 0;
+  if (r.rows[0].month_key !== monthKey) {
+    await db.query('UPDATE site_stats SET month_key = $1, month_count = 0 WHERE id = 1', [monthKey]);
+    monthCount = 0;
+  }
+  return {
+    total: Number(r.rows[0].total) || 0,
+    month: monthCount,
+    online: onlineNowCount()
+  };
+}
+
+app.get('/stats/visit', async (_req, res) => {
+  try {
+    res.json(await readVisitStats());
+  } catch (e) {
+    res.status(500).json({ error: 'server' });
+  }
+});
+
+app.post('/stats/visit', async (req, res) => {
+  const deviceId = String(req.body?.deviceId || '').trim().slice(0, 80);
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(deviceId)) {
+    return res.status(400).json({ error: 'bad_device' });
+  }
+  const client = await pool.connect();
+  try {
+    const monthKey = currentMonthKey();
+    const now = new Date();
+    await client.query('BEGIN');
+    const dev = await client.query(
+      'SELECT last_at FROM site_visit_devices WHERE device_id = $1 FOR UPDATE',
+      [deviceId]
+    );
+    let counted = true;
+    if (dev.rows[0]) {
+      const last = new Date(dev.rows[0].last_at).getTime();
+      if (Number.isFinite(last) && now.getTime() - last < VISIT_COOLDOWN_MS) counted = false;
+    }
+    if (counted) {
+      await client.query(
+        `INSERT INTO site_visit_devices (device_id, last_at) VALUES ($1, $2)
+         ON CONFLICT (device_id) DO UPDATE SET last_at = EXCLUDED.last_at`,
+        [deviceId, now.toISOString()]
+      );
+      await client.query(
+        `UPDATE site_stats
+         SET total = total + 1,
+             month_count = CASE WHEN month_key = $1 THEN month_count + 1 ELSE 1 END,
+             month_key = $1
+         WHERE id = 1`,
+        [monthKey]
+      );
+    } else {
+      await client.query(
+        `UPDATE site_stats SET month_key = $1, month_count = 0 WHERE id = 1 AND month_key <> $1`,
+        [monthKey]
+      );
+    }
+    const stats = await readVisitStats(client);
+    await client.query('COMMIT');
+    res.json({ ...stats, counted });
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error('visit stats:', e.message);
+    res.status(500).json({ error: 'server' });
+  } finally {
+    client.release();
   }
 });
 

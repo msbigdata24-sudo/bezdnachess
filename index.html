@@ -903,14 +903,8 @@ function toggleMoreActions() {
   btn.classList.toggle('active', panel.classList.contains('open'));
 }
 
-// ========== REAL COUNTER (CounterAPI.dev) ==========
-// Используем только реальные API-данные.
-const COUNTER_NAMESPACE = 'msbigdata24-sudos-team-3853';
-const COUNTER_API_URL = `https://api.counterapi.dev/v2/${COUNTER_NAMESPACE}`;
-const COUNTER_COOLDOWN_MS = 15 * 60 * 1000; // 15 минут между инкрементами с одного устройства
-const COUNTER_DEVICE_KEY = 'bezdna_counter_last_up_ts_v2';
-const COUNTER_TOTAL_KEY = 'msbigdata24-sudos-team';
-const COUNTER_ONLINE_KEY = 'bezdna-online-current-counter';
+// ========== СЧЁТЧИК ЗАХОДОВ (наш сервер bezdna-api) ==========
+const VISIT_DEVICE_KEY = 'bezdna_visit_device_v1';
 
 function updateStatValue(id, value) {
   const el = document.getElementById(id);
@@ -923,85 +917,38 @@ function updateStatValue(id, value) {
   el.textContent = Number.isFinite(num) ? num.toLocaleString('ru-RU') : String(value);
 }
 
-function monthKey() {
-  const now = new Date();
-  const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  if (ym === '2026-04') return 'msbigdata24-sudo';
-  if (ym === '2026-05') return 'bezdna-month-2026-05-counter';
-  return `bezdna-month-${ym}-counter`;
+function getVisitDeviceId() {
+  let id = '';
+  try { id = localStorage.getItem(VISIT_DEVICE_KEY) || ''; } catch (e) {}
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(id)) {
+    id = `d_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    try { localStorage.setItem(VISIT_DEVICE_KEY, id); } catch (e) {}
+  }
+  return id;
 }
 
-function apiUp(key) {
-  return fetch(`${COUNTER_API_URL}/${key}/up`, { method: 'GET', cache: 'no-store' });
-}
-
-function apiGet(key) {
-  return fetch(`${COUNTER_API_URL}/${key}`, { method: 'GET', cache: 'no-store' });
-}
-
-async function fetchMetric(key, shouldIncrement) {
-  const response = shouldIncrement ? await apiUp(key) : await apiGet(key);
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${key}`);
-  return response.json();
-}
-
-function normalizeApiValue(data) {
-  if (!data) return 0;
-  // CounterAPI v2 commonly returns { code, data: { up_count, ... } }.
-  if (data.data && data.data.up_count !== undefined) return data.data.up_count;
-  if (data.data && data.data.count !== undefined) return data.data.count;
-  if (data.count !== undefined) return data.count;
-  if (data.value !== undefined) return data.value;
-  return 0;
-}
-
-function settlePromise(promise) {
-  return promise
-    .then((value) => ({ status: 'fulfilled', value }))
-    .catch((reason) => ({ status: 'rejected', reason }));
+function applyVisitStats(data) {
+  if (!data) return;
+  if (data.total !== undefined) updateStatValue('stats-total', data.total);
+  if (data.month !== undefined) updateStatValue('stats-month', data.month);
+  if (typeof data.online === 'number') updateStatValue('stats-online', data.online);
 }
 
 function initRealCounter() {
-  const now = Date.now();
-  const monthKeyValue = monthKey();
-  const lastUpTs = parseInt(localStorage.getItem(COUNTER_DEVICE_KEY) || '0', 10);
-  const shouldIncrement = !Number.isFinite(lastUpTs) || (now - lastUpTs) > COUNTER_COOLDOWN_MS;
-
-  Promise.all([
-    settlePromise(fetchMetric(COUNTER_TOTAL_KEY, shouldIncrement)),
-    settlePromise(fetchMetric(monthKeyValue, shouldIncrement)),
-    settlePromise(fetchMetric(COUNTER_ONLINE_KEY, shouldIncrement))
-  ])
-    .then((results) => {
-      const totalOk = results[0].status === 'fulfilled';
-      const monthOk = results[1].status === 'fulfilled';
-      const onlineOk = results[2].status === 'fulfilled';
-
-      updateStatValue('stats-total', totalOk ? normalizeApiValue(results[0].value) : null);
-      updateStatValue('stats-month', monthOk ? normalizeApiValue(results[1].value) : null);
-      updateStatValue('stats-online', onlineOk ? normalizeApiValue(results[2].value) : null);
-
-      if (shouldIncrement && (totalOk || monthOk || onlineOk)) {
-        localStorage.setItem(COUNTER_DEVICE_KEY, String(now));
-      }
-
-      if (!totalOk || !monthOk || !onlineOk) {
-        console.error('CounterAPI partial error:', {
-          total: totalOk ? 'ok' : results[0].reason,
-          month: monthOk ? 'ok' : results[1].reason,
-          online: onlineOk ? 'ok' : results[2].reason
-        });
-      } else {
-        console.log('[counter] ok:', {
-          totalKey: COUNTER_TOTAL_KEY,
-          monthKey: monthKeyValue,
-          onlineKey: COUNTER_ONLINE_KEY
-        });
-      }
+  const api = typeof ONLINE_API_URL === 'string' ? ONLINE_API_URL : 'https://bezdna-api.onrender.com';
+  fetch(`${api}/stats/visit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify({ deviceId: getVisitDeviceId() })
+  })
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
     })
+    .then((data) => applyVisitStats(data))
     .catch((err) => {
-      console.error('CounterAPI error:', err);
-      updateStatValue('stats-online', null);
+      console.error('Visit stats error:', err);
       updateStatValue('stats-month', null);
       updateStatValue('stats-total', null);
     });
