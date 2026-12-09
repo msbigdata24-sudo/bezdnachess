@@ -285,8 +285,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #promotion-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid #0f0;border-radius:12px;padding:25px;text-align:center;box-shadow:0 0 30px rgba(0,255,0,0.4)}
 #promotion-title{font-size:18px;color:#0f0;margin-bottom:20px;text-shadow:0 0 5px #0f0}
 .promotion-pieces{display:flex;gap:15px;justify-content:center}
-.promo-btn{width:60px;height:60px;background:#111;border:2px solid #0f0;border-radius:8px;cursor:pointer;font-size:30px;transition:all 0.3s;touch-action:manipulation}
-.promo-btn:hover{background:#0f0;transform:scale(1.05);box-shadow:0 0 15px rgba(0,255,0,0.6)}
+.promo-btn{width:60px;height:60px;background:#111;color:#0f0;border:2px solid #0f0;border-radius:8px;cursor:pointer;font-size:32px;line-height:1;text-shadow:0 0 8px #0f0;text-transform:none;transition:all 0.3s;touch-action:manipulation}
+.promo-btn:hover,.promo-btn:focus{background:#0f0;color:#000;text-shadow:none;transform:scale(1.05);box-shadow:0 0 15px rgba(0,255,0,0.6);outline:none}
 
 #result-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:3000}
 #result-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:4px solid #0f0;border-radius:15px;padding:30px;text-align:center;box-shadow:0 0 50px rgba(0,255,0,0.5);max-width:450px;animation:resultPulse 2s ease-in-out infinite}
@@ -487,10 +487,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div id="promotion-content">
     <div id="promotion-title">ВЫБЕРИТЕ ФИГУРУ</div>
     <div class="promotion-pieces">
-      <button class="promo-btn" onclick="promoteTo('queen')" ontouchstart="event.preventDefault(); promoteTo('queen');">♕</button>
-      <button class="promo-btn" onclick="promoteTo('rook')" ontouchstart="event.preventDefault(); promoteTo('rook');">♖</button>
-      <button class="promo-btn" onclick="promoteTo('bishop')" ontouchstart="event.preventDefault(); promoteTo('bishop');">♗</button>
-      <button class="promo-btn" onclick="promoteTo('knight')" ontouchstart="event.preventDefault(); promoteTo('knight');">♘</button>
+      <button class="promo-btn" type="button" title="Ферзь" onclick="promoteTo('queen')" ontouchstart="event.preventDefault(); promoteTo('queen');">♕</button>
+      <button class="promo-btn" type="button" title="Ладья" onclick="promoteTo('rook')" ontouchstart="event.preventDefault(); promoteTo('rook');">♖</button>
+      <button class="promo-btn" type="button" title="Слон" onclick="promoteTo('bishop')" ontouchstart="event.preventDefault(); promoteTo('bishop');">♗</button>
+      <button class="promo-btn" type="button" title="Конь" onclick="promoteTo('knight')" ontouchstart="event.preventDefault(); promoteTo('knight');">♘</button>
     </div>
   </div>
 </div>
