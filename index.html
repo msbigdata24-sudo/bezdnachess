@@ -273,7 +273,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-title{font-size:10px;font-weight:bold;margin-bottom:4px;text-align:left;border-bottom:1px solid #0f0;padding:0 1px 3px;display:flex;align-items:center;justify-content:space-between;gap:2px}
 #history-title span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #history-list{max-height:92px;overflow-y:auto;font-size:9px;margin-bottom:4px;font-family:monospace;padding-right:1px}
-#history-list div{padding:2px 2px;border-bottom:1px solid #222}
+#history-list div{padding:2px 2px;border-bottom:1px solid #222;white-space:normal;word-break:break-word}
 .history-white{color:#f5d742}
 .history-black{color:#88aaff}
 .move-piece{color:#ffaa66;font-weight:bold}
@@ -445,7 +445,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 
 <div id="undo-panel" class="game-ui">
   <button class="control-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
-  <button class="control-btn" id="undo-btn" onclick="undoMove()">↩️ ОТМЕНИТЬ</button>
+  <button class="control-btn" id="undo-btn" onclick="undoMove()" title="Отменить ход. Только против компьютера.">↩️ ОТМЕНИТЬ</button>
   <button class="control-btn" onclick="highlightLastMove()">🔦 ПОДСВЕТИТЬ</button>
   <button class="control-btn" onclick="startInteractiveTutorial()">❓ ДЕМО</button>
   <button class="control-btn" id="continue-btn" onclick="continueGame()">▶️ ПРОДОЛЖИТЬ</button>
@@ -1584,6 +1584,7 @@ function initOnlineBridge() {
     onlineGameEndReported = false;
     setNetworkPlayButtonVisible(true);
     setMode('pvp');
+    updateUndoButton();
     onlineSearching = false;
     updateOnlineStatus(`✅ Матч найден! Комната: ${currentOnlineRoomId}. Ваш цвет: ${currentOnlinePlayerColor === 'white' ? 'белые' : 'черные'}.`, false);
     document.getElementById('info').textContent = currentOnlinePlayerColor === 'white'
@@ -1635,6 +1636,7 @@ function initOnlineBridge() {
       ? ' (без рейтинга)'
       : data?.rated ? ' (рейтинговая)' : '';
     updateOnlineStatus(`🏁 Сетевая партия завершена: ${data?.result || 'результат неизвестен'}${ratedText}.`, false);
+    updateUndoButton();
   });
 
   onlineSocket.on('rating_updated', (data) => {
@@ -1865,8 +1867,17 @@ function buySubscription() {
   closeSubscription();
   alert('Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ' + formatSubUntil(until) + '.');
 }
-function canUndo() { return aiLevel <= 5; }
-function updateUndoButton() { const btn = document.getElementById('undo-btn'); if (canUndo()) { btn.classList.remove('disabled'); btn.disabled = false; } else { btn.classList.add('disabled'); btn.disabled = true; } }
+function canUndo() { return !onlineMatchActive && gameMode === 'ai'; }
+function updateUndoButton() {
+  const btn = document.getElementById('undo-btn');
+  if (!btn) return;
+  const ok = canUndo() && historyIndex > 0;
+  btn.classList.toggle('disabled', !ok);
+  btn.disabled = !ok;
+  if (onlineMatchActive) btn.title = 'В сетевой партии откат нельзя';
+  else if (gameMode !== 'ai') btn.title = 'Откат только в партии с компьютером';
+  else btn.title = 'Отменить последний ход';
+}
 function isPremiumLevel() { return aiLevel >= 7; }
 
 // ========== АУДИО ==========
@@ -2090,6 +2101,16 @@ const pieceIcons = {
 function xToLetter(x) { return String.fromCharCode(96 + (9 - x)); }
 function letterToX(letter) { return 9 - (letter.toLowerCase().charCodeAt(0) - 96); }
 function formatCoord(z, y, x) { return `${z}${xToLetter(x)}${y}`; }
+function formatAlgebraicMove(pieceType, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck, isMate, promotedTo) {
+  const letter = pieceLetters[pieceType] || '';
+  const from = formatCoord(fromZ, fromY, fromX);
+  const to = formatCoord(toZ, toY, toX);
+  let move = `${letter}${from}${wasCapture ? 'x' : '-'}${to}`;
+  if (promotedTo) move += '=' + (pieceLetters[promotedTo] || '');
+  if (isMate) move += '#';
+  else if (isCheck) move += '+';
+  return move;
+}
 function getPieceIcon(type, color) { return (pieceIcons[type] && pieceIcons[type][color]) ? pieceIcons[type][color] : '?'; }
 
 function renderCapturesPanel() {
@@ -2761,16 +2782,16 @@ async function makeMove(piece, move) {
   piece.position.copy(pos(z,y,x)); piece.userData.z=z; piece.userData.y=y; piece.userData.x=x; piece.userData.hasMoved=true;
   if(castling&&rook){rook.position.copy(pos(z,y,rookTargetX)); rook.userData.x=rookTargetX; rook.userData.hasMoved=true;}
   if(piece.userData.type==='pawn'&&((piece.userData.color==='white'&&(z===8||y===8))||(piece.userData.color==='black'&&(z===1||y===1)))){
-    if(gameMode==='ai'&&piece.userData.color==='black'){const newPiece=promotePawn(piece,'queen'); finishMove(newPiece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece); moveAnimationLock = false; return;}
+    if(gameMode==='ai'&&piece.userData.color==='black'){const newPiece=promotePawn(piece,'queen'); finishMove(newPiece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece,'queen'); moveAnimationLock = false; return;}
     else{pendingPromotion={piece,z,y,x,fromZ,fromY,fromX,wasCapture:wasCapture||(enPassant&&!!enPassantVictim),capturedPiece}; document.getElementById('promotion-modal').style.display='flex'; moveAnimationLock = false; return;}
   }
   finishMove(piece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece);
   moveAnimationLock = false;
 }
 
-function promoteTo(type){if(pendingPromotion){const newPiece=promotePawn(pendingPromotion.piece,type); document.getElementById('promotion-modal').style.display='none'; finishMove(newPiece,pendingPromotion.fromZ,pendingPromotion.fromY,pendingPromotion.fromX,pendingPromotion.z,pendingPromotion.y,pendingPromotion.x,pendingPromotion.wasCapture,pendingPromotion.capturedPiece); pendingPromotion=null;}}
+function promoteTo(type){if(pendingPromotion){const newPiece=promotePawn(pendingPromotion.piece,type); document.getElementById('promotion-modal').style.display='none'; finishMove(newPiece,pendingPromotion.fromZ,pendingPromotion.fromY,pendingPromotion.fromX,pendingPromotion.z,pendingPromotion.y,pendingPromotion.x,pendingPromotion.wasCapture,pendingPromotion.capturedPiece,type); pendingPromotion=null;}}
 
-function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece=null){
+function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece=null,promotedTo=null){
   lastMoveCoords={fromZ,fromY,fromX,toZ,toY,toX};
   playClick();
   if(piece.userData.type==='pawn'&&(Math.abs(toZ-fromZ)===2||Math.abs(toY-fromY)===2||(Math.abs(toZ-fromZ)===2&&Math.abs(toY-fromY)===2))){enPassantTarget={z:(fromZ+toZ)/2,y:(fromY+toY)/2,x:(fromX+toX)/2}; enPassantVictim=piece;}
@@ -2779,9 +2800,9 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   const opponentKing = getKing(opponentColor);
   const isCheck = !!(opponentKing && isSquareAttacked(opponentKing.userData.z,opponentKing.userData.y,opponentKing.userData.x,opponentColor));
   const isMate = isCheck && isCheckmate(opponentColor);
-  const letter = pieceLetters[piece.userData.type] || '';
+  const recordType = promotedTo ? 'pawn' : piece.userData.type;
   const icon = getPieceIcon(piece.userData.type, piece.userData.color);
-  const notation = `${letter}${wasCapture?'x':''}${formatCoord(toZ,toY,toX)}${isMate?'#':(isCheck?'+':'')}`;
+  const notation = formatAlgebraicMove(recordType, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck, isMate, promotedTo);
   const moveText={html: `<span class="move-piece">${icon}</span> ${notation}`, text: notation};
   if (wasCapture && capturedPiece) {
     registerCapture(piece.userData.color, capturedPiece);
@@ -2811,7 +2832,6 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
     trackEvent('first_move_done', { by: turn, mode: gameMode });
   }
   completeQuickOnboarding();
-  saveState();
   turn=turn==='white'?'black':'white';
   updateTurnDisplay();
   updateThreatHighlights();
@@ -2820,6 +2840,7 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   if(isCheckmate(turn)){openGameOverMate();}
   else if(isStalemate(turn)){openGameOverStalemate();}
   clearHL(); selected=null;
+  saveState();
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
 }
 
@@ -2880,13 +2901,18 @@ function saveState(){
     moveNumber,
     moveHistory: JSON.parse(JSON.stringify(moveHistory)),
     capturedByWhite: [...capturedByWhite],
-    capturedByBlack: [...capturedByBlack]
+    capturedByBlack: [...capturedByBlack],
+    enPassantTarget: enPassantTarget ? { z: enPassantTarget.z, y: enPassantTarget.y, x: enPassantTarget.x } : null,
+    enPassantVictim: enPassantVictim ? { z: enPassantVictim.userData.z, y: enPassantVictim.userData.y, x: enPassantVictim.userData.x } : null,
+    lastMoveCoords: lastMoveCoords ? { ...lastMoveCoords } : null,
+    gameEnded: !!gameEnded
   };
   if(historyIndex < gameHistory.length - 1) gameHistory = gameHistory.slice(0, historyIndex + 1);
   gameHistory.push(state);
   historyIndex++;
   isUndoMode=false;
   updateContinueButton();
+  updateUndoButton();
 }
 
 function restoreState(state){
@@ -2913,11 +2939,46 @@ function restoreState(state){
     else if(mv.black) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-black">${mv.black}</span></div>`;
   });
   updateTurnDisplay();
-  enPassantTarget = null;
-  enPassantVictim = null;
+  if (state.enPassantTarget) {
+    enPassantTarget = { z: state.enPassantTarget.z, y: state.enPassantTarget.y, x: state.enPassantTarget.x };
+    enPassantVictim = state.enPassantVictim ? find(state.enPassantVictim.z, state.enPassantVictim.y, state.enPassantVictim.x) : null;
+  } else {
+    enPassantTarget = null;
+    enPassantVictim = null;
+  }
+  lastMoveCoords = state.lastMoveCoords ? { ...state.lastMoveCoords } : null;
+  gameEnded = !!state.gameEnded;
   updateThreatHighlights();
+  updateUndoButton();
 }
-function undoMove(){if(spaceIntroActive) return; if(!canUndo()){alert('❌ Отмена ходов доступна только на уровнях НОВИЧОК, ЛЮБИТЕЛЬ, 4 РАЗРЯД, 3 РАЗРЯД и 2 РАЗРЯД.'); return;} if(historyIndex>0){if(aiTimeoutId) clearTimeout(aiTimeoutId); aiThinking=false; historyIndex--; restoreState(gameHistory[historyIndex]); isUndoMode=true; clearHL(); selected=null; updateContinueButton(); document.getElementById('info').textContent='↩️ Ход отменён. Нажмите "Продолжить"';}}
+function undoMove(){
+  if (spaceIntroActive) return;
+  if (onlineMatchActive) {
+    alert('В сетевой партии ходы откатывать нельзя.');
+    return;
+  }
+  if (gameMode !== 'ai') {
+    alert('Откат ходов — только в партии с компьютером, чтобы разобрать позицию.');
+    return;
+  }
+  if (historyIndex <= 0) {
+    document.getElementById('info').textContent = '↩️ Это уже начало партии.';
+    return;
+  }
+  if (aiTimeoutId) clearTimeout(aiTimeoutId);
+  aiThinking = false;
+  historyIndex--;
+  restoreState(gameHistory[historyIndex]);
+  gameEnded = false;
+  const resultModal = document.getElementById('result-modal');
+  if (resultModal) resultModal.style.display = 'none';
+  isUndoMode = true;
+  clearHL();
+  selected = null;
+  updateContinueButton();
+  updateUndoButton();
+  document.getElementById('info').textContent = '↩️ Ход отменён. Ещё «Отменить» — раньше. «Продолжить» — играть с этой позиции.';
+}
 function continueGame(){isUndoMode=false; updateContinueButton(); if(gameMode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
 function updateContinueButton(){document.getElementById('continue-btn').style.display=isUndoMode?'block':'none';}
 
@@ -3149,14 +3210,14 @@ if(isInteractiveTouchTarget(e.target)) return;
 e.preventDefault();
 }
 
-function setMode(mode){gameMode=mode; document.getElementById('mode-pvp').classList.toggle('active',mode==='pvp'); document.getElementById('mode-ai').classList.toggle('active',mode==='ai'); document.getElementById('ai-status').textContent=mode==='pvp'?'👥 PvP':`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`; if(mode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
+function setMode(mode){gameMode=mode; document.getElementById('mode-pvp').classList.toggle('active',mode==='pvp'); document.getElementById('mode-ai').classList.toggle('active',mode==='ai'); document.getElementById('ai-status').textContent=mode==='pvp'?'👥 PvP':`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`; updateUndoButton(); if(mode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
 function updateLevel(){aiLevel=parseInt(document.getElementById('difficulty-slider').value); document.getElementById('difficulty-value').textContent=levelNames[aiLevel]; if(isPremiumLevel()&&!hasSubscription){alert(`⚠️ Уровень ${levelNames[aiLevel]} доступен только по подписке!\nДоступный максимум без подписки: 1 РАЗРЯД.`); aiLevel=6; document.getElementById('difficulty-slider').value=6; document.getElementById('difficulty-value').textContent=levelNames[6];} persistAiLevel(); updateUndoButton(); layoutRightPanels(); if(gameMode==='ai') document.getElementById('ai-status').textContent=`🤖 AI: ЧЁРНЫЕ (${levelNames[aiLevel]})`;}
 function updateTurnDisplay(){document.getElementById('turn').textContent=turn==='white'?'⚪ ХОД БЕЛЫХ':'⚫ ХОД ЧЁРНЫХ';}
 
 function savePGN() {
   const d = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const fullMoves = countPlayedMoves();
-  let pgn = `[Event "BEZDNA 3D CHESS"]\n[Variant "3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку)"]\n[Date "${d}"]\n[White "Player"]\n[Black "AI (${levelNames[aiLevel]})"]\n[Result "*"]\n[FullMoves "${fullMoves}"]\n\n`;
+  let pgn = `[Event "BEZDNA 3D CHESS"]\n[Variant "3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку; запись: откуда-куда)"]\n[Date "${d}"]\n[White "Player"]\n[Black "AI (${levelNames[aiLevel]})"]\n[Result "*"]\n[FullMoves "${fullMoves}"]\n\n`;
   let moves = '';
   moveHistory.forEach(mv => {
     if (mv.white !== '-') moves += `${mv.number}. ${mv.white} `;
@@ -3174,7 +3235,7 @@ function savePGN() {
 function saveTXT() {
   const d = new Date().toISOString().slice(0, 19).replace('T', ' ');
   const fullMoves = countPlayedMoves();
-  let txt = `BEZDNA 3D CHESS\nVariant: 3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку)\nDate: ${d}\nWhite: Player\nBlack: AI (${levelNames[aiLevel]})\nFull moves: ${fullMoves}\n\nMoves:\n`;
+  let txt = `BEZDNA 3D CHESS\nVariant: 3D Chess 8x8x8 (этаж, буква у белых, цифра сбоку; запись: откуда-куда)\nDate: ${d}\nWhite: Player\nBlack: AI (${levelNames[aiLevel]})\nFull moves: ${fullMoves}\n\nMoves:\n`;
   moveHistory.forEach(mv => {
     if (mv.white !== '-') txt += `${mv.number}. ${mv.white} `;
     if (mv.black) txt += `${mv.black}\n`;
@@ -3208,12 +3269,9 @@ function tutorialAddToHistory(fmt, isWhite) {
 }
 
 function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck) {
-    const sym = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: '' };
-    const letter = sym[piece.userData.type] || '';
-    const toCoord = formatCoord(toZ, toY, toX);
-    let move = letter + (wasCapture ? 'x' : '') + toCoord;
-    if (isCheck) move += '+';
-    return { html: `<span class="move-piece">${piece.userData.type === 'pawn' ? '♙' : letter}</span> ${move}`, text: move };
+    const move = formatAlgebraicMove(piece.userData.type, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck, false, null);
+    const icon = getPieceIcon(piece.userData.type, piece.userData.color);
+    return { html: `<span class="move-piece">${icon}</span> ${move}`, text: move };
 }
 
 // ========== ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР ==========
