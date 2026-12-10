@@ -309,7 +309,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .tutorial-arena-btn{background:#222;color:#0f0;border:1px solid #0f0;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:monospace;font-size:12px;transition:all 0.2s}
 .tutorial-arena-btn:hover{background:#0f0;color:#000}
 #tutorial-status{color:#0f0;font-size:12px;margin-left:auto;padding:8px}
-#tutorial-message{position:absolute;bottom:90px;left:20px;background:rgba(0,0,0,0.85);border:1px solid #0f0;padding:10px 15px;border-radius:8px;font-size:12px;z-index:10;pointer-events:none}
+#tutorial-hud{position:absolute;top:16px;left:16px;z-index:10;width:300px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#tutorial-message,#tutorial-moves-box,#tutorial-status,#tutorial-camera{background:rgba(0,0,0,0.88);border:1px solid #0f0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45;text-transform:none}
+#tutorial-moves-title{color:#9ad79a;font-size:11px;margin-bottom:6px}
+#tutorial-moves{max-height:140px;overflow:auto;font-family:monospace;font-size:13px}
+#tutorial-camera{position:absolute;right:16px;bottom:78px;z-index:10;background:rgba(0,0,0,0.82);border:1px solid #0f0;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.4;max-width:240px}
+#tutorial-undo-btn:disabled{opacity:0.4;cursor:default}
+#tutorial-undo-btn:disabled:hover{background:#222;color:#0f0}
 .rec-indicator{background:#ff0000; color:#fff; padding:2px 6px; border-radius:4px; font-size:9px; margin-left:5px; display:none;}
 
 #tictactoe-page{background:radial-gradient(circle at 50% 45%,rgba(0,255,120,0.12),rgba(0,0,0,0) 34%),radial-gradient(circle at 20% 15%,rgba(80,140,255,0.18),rgba(0,0,0,0) 30%),#000;overflow:hidden}
@@ -373,6 +379,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="menu-drawer">
   <button class="menu-btn active" onclick="showPage('game'); closeMainMenu();">🎮 ГЛАВНАЯ</button>
   <button class="menu-btn" onclick="showPage('tutorial'); closeMainMenu();">📖 ОБУЧЕНИЕ</button>
+  <button class="menu-btn" onclick="startInteractiveTutorial(); closeMainMenu();">❓ ДЕМО</button>
   <button class="menu-btn" onclick="showPage('rules'); closeMainMenu();">🧩 ЗАДАЧИ</button>
   <button class="menu-btn" onclick="showPage('about'); closeMainMenu();">ℹ️ О ПРОЕКТЕ</button>
   <button class="menu-btn" onclick="showPage('rating'); closeMainMenu();">⭐ РЕЙТИНГ И ЗВАНИЯ</button>
@@ -447,7 +454,6 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <button class="control-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
   <button class="control-btn" id="undo-btn" onclick="undoMove()" title="Отменить ход. Только против компьютера.">↩️ ОТМЕНИТЬ</button>
   <button class="control-btn" onclick="highlightLastMove()">🔦 ПОДСВЕТИТЬ</button>
-  <button class="control-btn" onclick="startInteractiveTutorial()">❓ ДЕМО</button>
   <button class="control-btn" id="continue-btn" onclick="continueGame()">▶️ ПРОДОЛЖИТЬ</button>
   <button class="control-btn" id="more-actions-btn" onclick="toggleMoreActions()">⋯ ЕЩЁ</button>
   <div id="secondary-actions" class="secondary-actions">
@@ -616,6 +622,14 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <!-- ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР -->
 <div id="tutorial-arena">
   <div id="tutorial-canvas-container"></div>
+  <div id="tutorial-hud">
+    <div id="tutorial-message">Нажмите фигуру. Потом зелёный шар — это ход.</div>
+    <div id="tutorial-moves-box">
+      <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
+      <div id="tutorial-moves">Пока пусто. После хода запись появится здесь.</div>
+    </div>
+  </div>
+  <div id="tutorial-camera">Левая кнопка мыши крутит куб. Колесо приближает.</div>
   <div id="tutorial-controls">
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('pawn')">♟ ПЕШКА</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('knight')">♞ КОНЬ</button>
@@ -623,11 +637,11 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('rook')">♜ ЛАДЬЯ</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('queen')">♛ ФЕРЗЬ</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('king')">♚ КОРОЛЬ</button>
+    <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Убрать последний ход и его запись">↩️ ОТМЕНИТЬ ХОД</button>
     <button class="tutorial-arena-btn" onclick="tutorialReset()">🔄 СБРОС</button>
     <button class="tutorial-arena-btn" onclick="closeTutorialArena()">✖ ВЫХОД</button>
     <div id="tutorial-status">ВЫБЕРИТЕ ФИГУРУ</div>
   </div>
-  <div id="tutorial-message">⚡ КЛИКНИТЕ ПО ФИГУРЕ, ЗАТЕМ ПО ЗЕЛЁНОЙ СФЕРЕ ДЛЯ ХОДА</div>
 </div>
 
 </div>
@@ -669,7 +683,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
       <h3 style="color:#0f0;font-size:15px;margin:0 0 6px;">2) Как сделать первый ход</h3>
-      <p style="font-size:13px;margin:0 0 8px;">Выберите фигуру → выберите подсвеченную сферу. Если не уверены, включите демо-режим прямо в HUD.</p>
+      <p style="font-size:13px;margin:0 0 8px;">Выберите фигуру → выберите зелёный шар. Демо с осями, записью хода и отменой — в левом меню, сразу после «Обучение».</p>
       <button class="menu-btn" onclick="goToGameWithTip('Сделайте один ход для закрепления шага 2')">▶ ПРОВЕРИТЬ В ПАРТИИ</button>
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
@@ -689,7 +703,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </div>
 
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:12px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
-    <button class="menu-btn" onclick="startInteractiveTutorial()" style="margin-top:12px;margin-left:10px;">🎮 ЗАПУСТИТЬ ТРЕНАЖЁР</button>
+    <button class="menu-btn" onclick="startInteractiveTutorial()" style="margin-top:12px;margin-left:10px;">❓ ОТКРЫТЬ ДЕМО</button>
     <button class="menu-btn" onclick="openSpaceIntro()" style="margin-top:12px;margin-left:10px;">🚪 ВХОД В КУБ</button>
   </div>
 </div>
@@ -758,7 +772,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:16px auto 8px;text-transform:none;color:#c8ffc8;">
       Поставщик: Савельев Иван Геннадьевич, ИНН 505005427014.<br>
       Игра бесплатная. Поддержка проекта — 1000 ₽.<br>
-      Подписка — 10 000 ₽ в год, без автосписания. Через год возвращается разряд, который был до покупки.
+      Подписка — 10 000 ₽ в год, без автосписания. Через год, если вы не продлите подписку, вернется разряд, который был до покупки.
     </p>
     <p style="font-size:12px;color:#888;margin-top:16px;">THREE.JS · WEBGL · JAVASCRIPT · © 2026</p>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
@@ -3249,23 +3263,46 @@ function saveTXT() {
 }
 
 // ========== ФУНКЦИИ ЗАПИСИ ХОДОВ ДЛЯ ТРЕНАЖЁРА ==========
-function tutorialAddToHistory(fmt, isWhite) {
-    const div = document.getElementById('history-list');
-    if (isWhite) {
-        div.innerHTML += `<div><span style="color:#888">${tutorialMoveNumber}.</span> <span class="history-white">${fmt.html}</span></div>`;
-        tutorialMoveHistory.push({ number: tutorialMoveNumber, white: fmt.text, black: null });
-    } else {
-        const last = tutorialMoveHistory[tutorialMoveHistory.length - 1];
-        if (last && last.black === null) {
-            div.lastChild.innerHTML += ` <span class="history-black">${fmt.html}</span>`;
-            last.black = fmt.text;
-        } else {
-            div.innerHTML += `<div><span style="color:#888">${tutorialMoveNumber}.</span> <span class="history-white">-</span> <span class="history-black">${fmt.html}</span></div>`;
-            tutorialMoveHistory.push({ number: tutorialMoveNumber, white: '-', black: fmt.text });
-        }
-        tutorialMoveNumber++;
-    }
-    div.scrollTop = div.scrollHeight;
+const TUTORIAL_HINT_START = 'Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар — взятие. Белая цифра у куба — этаж, жёлтая буква и зелёная цифра — как на главной.';
+const TUTORIAL_HINT_AIM = 'Шары на месте. Нажмите зелёный шар — фигура пойдёт туда. Красный шар — она возьмёт чужую фигуру.';
+let tutorialUndoStack = [];
+
+function setTutorialHint(text) {
+  const el = document.getElementById('tutorial-message');
+  if (el) el.textContent = text;
+}
+
+function renderTutorialMoves() {
+  const box = document.getElementById('tutorial-moves');
+  if (!box) return;
+  if (!tutorialUndoStack.length) {
+    box.textContent = 'Пока пусто. После хода запись появится здесь.';
+    return;
+  }
+  box.innerHTML = tutorialUndoStack.map((item, i) =>
+    `<div><span style="color:#888">${i + 1}.</span> <span class="history-white">${item.moveText.html}</span></div>`
+  ).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+function updateTutorialUndoButton() {
+  const btn = document.getElementById('tutorial-undo-btn');
+  if (btn) btn.disabled = tutorialUndoStack.length === 0;
+}
+
+function tutorialClearBoardState() {
+  tutorialUndoStack = [];
+  tutorialMoveHistory = [];
+  tutorialMoveNumber = 1;
+  renderTutorialMoves();
+  updateTutorialUndoButton();
+}
+
+function startInteractiveTutorial(){
+  showPage('game');
+  document.getElementById('tutorial-arena').classList.add('active');
+  tutorialClearBoardState();
+  initTutorialArena();
 }
 
 function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck) {
@@ -3275,15 +3312,6 @@ function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, wasCaptur
 }
 
 // ========== ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР ==========
-function startInteractiveTutorial(){
-  showPage('game');
-  document.getElementById('tutorial-arena').classList.add('active');
-  tutorialMoveHistory = [];
-  tutorialMoveNumber = 1;
-  document.getElementById('history-list').innerHTML = '';
-  initTutorialArena();
-}
-
 function closeTutorialArena(){
   document.getElementById('tutorial-arena').classList.remove('active');
   if(tutorialRenderer){
@@ -3298,14 +3326,18 @@ function closeTutorialArena(){
 function initTutorialArena(){
   const container = document.getElementById('tutorial-canvas-container');
   if(!container) return;
+  if (tutorialRenderer) {
+    tutorialRenderer.dispose();
+    tutorialRenderer = null;
+  }
   while(container.firstChild) container.removeChild(container.firstChild);
   
   tutorialScene = new THREE.Scene();
   tutorialScene.background = new THREE.Color(0x000010);
-  tutorialScene.fog = new THREE.FogExp2(0x000010, 0.03);
+  tutorialScene.fog = new THREE.FogExp2(0x000010, 0.012);
   
   tutorialCamera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-  tutorialCamera.position.set(8, 8, 12);
+  tutorialCamera.position.set(11, 9, 14);
   tutorialCamera.lookAt(0, 0, 0);
   
   tutorialRenderer = new THREE.WebGLRenderer({ antialias: true });
@@ -3337,14 +3369,16 @@ function initTutorialArena(){
   
   tutorialHl = new THREE.Group();
   tutorialScene.add(tutorialHl);
+  addCubeLabels(tutorialScene);
   
   tutorialPieces = [];
   tutorialSelected = null;
   currentTutorialPiece = 'queen';
   
   createTutorialPiece('queen', 'white', 4, 4, 4);
-  
-  document.getElementById('tutorial-status').innerHTML = 'ФЕРЗЬ | КЛИКНИТЕ ПО ФИГУРЕ';
+  placeTutorialRival();
+  setTutorialHint(TUTORIAL_HINT_START);
+  document.getElementById('tutorial-status').innerHTML = 'ФЕРЗЬ | НАЖМИТЕ ФИГУРУ';
   
   animateTutorial();
 }
@@ -3392,8 +3426,14 @@ function tutorialGetRawMoves(p){
 
 function tutorialGetAllMoves(p){ return tutorialGetRawMoves(p); }
 
-function tutorialAddHL(m){
-  const s=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16),new THREE.MeshStandardMaterial({color:0x44ff44,emissive:0x44ff44,emissiveIntensity:0.5,transparent:true,opacity:0.8}));
+function placeTutorialRival() {
+  if (tutorialFind(4, 6, 4)) return;
+  createTutorialPiece('pawn', 'black', 4, 6, 4);
+}
+
+function tutorialAddHL(m, isCapture){
+  const color = isCapture ? 0xff3333 : 0x44ff44;
+  const s=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.5,transparent:true,opacity:0.8}));
   s.position.copy(tutorialPos(m.z,m.y,m.x));
   s.userData=m;
   tutorialHl.add(s);
@@ -3404,19 +3444,48 @@ function tutorialClearHL(){ while(tutorialHl.children.length) tutorialHl.remove(
 function tutorialMakeMove(piece, move){
   const {z,y,x}=move;
   const fromZ=piece.userData.z, fromY=piece.userData.y, fromX=piece.userData.x;
-  const wasCapture = !!tutorialFind(z,y,x);
+  const captured = tutorialFind(z,y,x);
+  const wasCapture = !!(captured && captured !== piece);
+  if (wasCapture) {
+    tutorialScene.remove(captured);
+    tutorialPieces = tutorialPieces.filter(p => p !== captured);
+  }
   piece.position.copy(tutorialPos(z,y,x));
   piece.userData.z=z; piece.userData.y=y; piece.userData.x=x;
   piece.userData.hasMoved=true;
   
   const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, wasCapture, false);
-  const isWhite = piece.userData.color === 'white';
-  tutorialAddToHistory(moveText, isWhite);
+  tutorialUndoStack.push({ piece, fromZ, fromY, fromX, captured: wasCapture ? captured : null, moveText });
+  renderTutorialMoves();
+  updateTutorialUndoButton();
   
   tutorialClearHL();
   tutorialSelected=null;
-  document.getElementById('tutorial-status').innerHTML=`ХОД СДЕЛАН! МОЖЕТЕ ПРОДОЛЖИТЬ`;
-  setTimeout(()=>{document.getElementById('tutorial-status').innerHTML=`${currentTutorialPiece.toUpperCase()} | КЛИКНИТЕ ПО ФИГУРЕ`;},1500);
+  document.getElementById('tutorial-status').innerHTML = `ХОД: ${moveText.text}`;
+  setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» внизу вернёт фигуру и уберёт эту запись.`);
+}
+
+function tutorialUndo(){
+  const last = tutorialUndoStack.pop();
+  if (!last) {
+    setTutorialHint('Отменять пока нечего. Сначала ход: нажмите фигуру, потом зелёный шар.');
+    updateTutorialUndoButton();
+    return;
+  }
+  last.piece.position.copy(tutorialPos(last.fromZ, last.fromY, last.fromX));
+  last.piece.userData.z = last.fromZ;
+  last.piece.userData.y = last.fromY;
+  last.piece.userData.x = last.fromX;
+  if (last.captured) {
+    tutorialScene.add(last.captured);
+    if (!tutorialPieces.includes(last.captured)) tutorialPieces.push(last.captured);
+  }
+  renderTutorialMoves();
+  updateTutorialUndoButton();
+  tutorialClearHL();
+  tutorialSelected = null;
+  document.getElementById('tutorial-status').innerHTML = 'ХОД ОТМЕНЁН';
+  setTutorialHint('Ход отменён. Фигура снова на старой клетке, запись убрана. Можно ходить заново: фигура, потом шар.');
 }
 
 function onTutorialClick(event){
@@ -3444,25 +3513,31 @@ function onTutorialClick(event){
     tutorialSelected = obj;
     tutorialClearHL();
     const moves = tutorialGetAllMoves(obj);
-    moves.forEach(m => tutorialAddHL(m));
-    document.getElementById('tutorial-status').innerHTML=`${currentTutorialPiece.toUpperCase()} | ${moves.length} ВОЗМОЖНЫХ ХОДОВ`;
+    moves.forEach(m => tutorialAddHL(m, !!tutorialFind(m.z, m.y, m.x)));
+    const pieceNames = {pawn:'ПЕШКА',rook:'ЛАДЬЯ',knight:'КОНЬ',bishop:'СЛОН',queen:'ФЕРЗЬ',king:'КОРОЛЬ'};
+    document.getElementById('tutorial-status').innerHTML=`${pieceNames[obj.userData.type] || ''} | ${moves.length} ХОДОВ`;
+    setTutorialHint(TUTORIAL_HINT_AIM);
     if(audioEnabled) playClick();
   }else{
     tutorialSelected = null;
     tutorialClearHL();
-    document.getElementById('tutorial-status').innerHTML=`${currentTutorialPiece.toUpperCase()} | КЛИКНИТЕ ПО ФИГУРЕ`;
+    document.getElementById('tutorial-status').innerHTML='НАЖМИТЕ ФИГУРУ';
+    setTutorialHint(TUTORIAL_HINT_START);
   }
 }
 
 function tutorialSelectPiece(type){
   currentTutorialPiece = type;
+  tutorialClearBoardState();
   tutorialPieces.forEach(p => tutorialScene.remove(p));
   tutorialPieces = [];
   tutorialSelected = null;
   tutorialClearHL();
   createTutorialPiece(type, 'white', 4, 4, 4);
+  placeTutorialRival();
   const names = {pawn:'ПЕШКА',rook:'ЛАДЬЯ',knight:'КОНЬ',bishop:'СЛОН',queen:'ФЕРЗЬ',king:'КОРОЛЬ'};
-  document.getElementById('tutorial-status').innerHTML=`${names[type]} | КЛИКНИТЕ ПО ФИГУРЕ`;
+  document.getElementById('tutorial-status').innerHTML=`${names[type]} | НАЖМИТЕ ФИГУРУ`;
+  setTutorialHint(TUTORIAL_HINT_START);
 }
 
 function tutorialReset(){
@@ -3576,7 +3651,8 @@ function recordShortClip() {
 }
 
 // ========== МЕТКИ КООРДИНАТ КУБА ==========
-function addCubeLabels() {
+function addCubeLabels(targetScene) {
+    const board = targetScene || scene;
     function makeLabel(text, color) {
         const size = 256;
         const canvas = document.createElement('canvas');
@@ -3624,38 +3700,38 @@ function addCubeLabels() {
     for (let level = 1; level <= 8; level++) {
         const label = makeLabel(level.toString(), '#ffffff');
         label.position.set(4.5 + out, level - 4.5, -4.5 - out);
-        scene.add(label);
+        board.add(label);
     }
 
     // Жёлтые буквы: линия сзади белых фигур, слева направо a..h
     for (let file = 1; file <= 8; file++) {
         const label = makeLabel(letters[file - 1], '#ffaa44');
         label.position.set(4.5 - file, -4.5 - out, -4.5 - out);
-        scene.add(label);
+        board.add(label);
     }
 
     // Зелёные цифры: от белых к чёрным на левом нижнем ребре
     for (let rank = 1; rank <= 8; rank++) {
         const label = makeLabel(rank.toString(), '#00ff00');
         label.position.set(4.5 + out, -4.5 - out, rank - 4.5);
-        scene.add(label);
+        board.add(label);
     }
 
     // Вторая кромка каждой оси — чтобы буквы и цифры были видны и с другой стороны куба
     for (let level = 1; level <= 8; level++) {
         const label = makeLabel(level.toString(), '#ffffff');
         label.position.set(-4.5 - out, level - 4.5, 4.5 + out);
-        scene.add(label);
+        board.add(label);
     }
     for (let file = 1; file <= 8; file++) {
         const label = makeLabel(letters[file - 1], '#ffaa44');
         label.position.set(4.5 - file, -4.5 - out, 4.5 + out);
-        scene.add(label);
+        board.add(label);
     }
     for (let rank = 1; rank <= 8; rank++) {
         const label = makeLabel(rank.toString(), '#00ff00');
         label.position.set(-4.5 - out, -4.5 - out, rank - 4.5);
-        scene.add(label);
+        board.add(label);
     }
 }
 
