@@ -314,6 +314,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #tutorial-moves-title{color:#9ad79a;font-size:11px;margin-bottom:4px}
 #tutorial-moves-note{color:#c8ffc8;font-size:12px;margin-bottom:6px}
 #tutorial-moves{max-height:140px;overflow:auto;font-family:monospace;font-size:15px}
+#tutorial-warn{display:none;background:rgba(40,0,0,0.92);border:1px solid #ff5555;color:#ffb4b4;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.4;text-transform:none}
+#tutorial-warn.show{display:block}
 #tutorial-undo-btn{pointer-events:auto;display:block;width:100%;margin-top:10px;box-sizing:border-box;font-size:14px}
 #tutorial-undo-btn:not(:disabled){background:#143314;border-width:2px;font-weight:bold}
 #tutorial-camera{position:static;right:auto;bottom:auto;max-width:none}
@@ -627,6 +629,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div id="tutorial-canvas-container"></div>
   <div id="tutorial-hud">
     <div id="tutorial-message">Нажмите фигуру. Потом зелёный шар — это ход.</div>
+    <div id="tutorial-warn"></div>
     <div id="tutorial-moves-box">
       <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
       <div id="tutorial-moves-note">Кто, откуда и куда. x — взятие.</div>
@@ -3276,6 +3279,18 @@ function setTutorialHint(text) {
   if (el) el.textContent = text;
 }
 
+function setTutorialWarn(text) {
+  const el = document.getElementById('tutorial-warn');
+  if (!el) return;
+  if (!text) {
+    el.textContent = '';
+    el.classList.remove('show');
+    return;
+  }
+  el.textContent = text;
+  el.classList.add('show');
+}
+
 function renderTutorialMoves() {
   const box = document.getElementById('tutorial-moves');
   if (!box) return;
@@ -3300,6 +3315,7 @@ function tutorialClearBoardState() {
   tutorialMoveNumber = 1;
   renderTutorialMoves();
   updateTutorialUndoButton();
+  setTutorialWarn('');
 }
 
 function startInteractiveTutorial(){
@@ -3433,7 +3449,45 @@ function tutorialGetRawMoves(p){
   return res;
 }
 
-function tutorialGetAllMoves(p){ return tutorialGetRawMoves(p); }
+function tutorialGetKing(color) {
+  return tutorialPieces.find(p => p.userData && p.userData.type === 'king' && p.userData.color === color);
+}
+
+function tutorialIsSquareAttacked(z, y, x, color) {
+  for (const p of tutorialPieces) {
+    if (!p.userData || p.userData.color === color) continue;
+    if (tutorialGetRawMoves(p).some(m => m.z === z && m.y === y && m.x === x)) return true;
+  }
+  return false;
+}
+
+function tutorialLegalMoves(p) {
+  const raw = tutorialGetRawMoves(p);
+  const valid = [];
+  const color = p.userData.color;
+  for (const move of raw) {
+    const t = tutorialFind(move.z, move.y, move.x);
+    const old = { z: p.userData.z, y: p.userData.y, x: p.userData.x };
+    let removed = null;
+    if (t && t.userData.color !== color) {
+      removed = t;
+      tutorialPieces = tutorialPieces.filter(pc => pc !== t);
+    }
+    p.userData.z = move.z;
+    p.userData.y = move.y;
+    p.userData.x = move.x;
+    const king = tutorialGetKing(color);
+    const safe = !king || !tutorialIsSquareAttacked(king.userData.z, king.userData.y, king.userData.x, color);
+    if (safe) valid.push(move);
+    p.userData.z = old.z;
+    p.userData.y = old.y;
+    p.userData.x = old.x;
+    if (removed) tutorialPieces.push(removed);
+  }
+  return { valid, blocked: raw.length - valid.length };
+}
+
+function tutorialGetAllMoves(p){ return tutorialLegalMoves(p).valid; }
 
 function placeTutorialRival() {
   if (tutorialFind(4, 6, 4)) return;
@@ -3453,6 +3507,12 @@ function tutorialClearHL(){ while(tutorialHl.children.length) tutorialHl.remove(
 function tutorialMakeMove(piece, move){
   const {z,y,x}=move;
   const fromZ=piece.userData.z, fromY=piece.userData.y, fromX=piece.userData.x;
+  const allowed = tutorialLegalMoves(piece).valid.some(m => m.z === z && m.y === y && m.x === x);
+  if (!allowed) {
+    setTutorialWarn('Так нельзя. Король встанет под удар. Выберите другую клетку.');
+    return;
+  }
+  setTutorialWarn('');
   const captured = tutorialFind(z,y,x);
   const wasCapture = !!(captured && captured !== piece);
   if (wasCapture) {
@@ -3462,7 +3522,7 @@ function tutorialMakeMove(piece, move){
   piece.position.copy(tutorialPos(z,y,x));
   piece.userData.z=z; piece.userData.y=y; piece.userData.x=x;
   piece.userData.hasMoved=true;
-  
+
   const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, wasCapture, false);
   tutorialUndoStack.push({ piece, fromZ, fromY, fromX, captured: wasCapture ? captured : null, moveText });
   renderTutorialMoves();
@@ -3494,6 +3554,7 @@ function tutorialUndo(){
   tutorialClearHL();
   tutorialSelected = null;
   document.getElementById('tutorial-status').innerHTML = 'ХОД ОТМЕНЁН';
+  setTutorialWarn('');
   setTutorialHint('Ход отменён. Фигура снова на старой клетке, запись убрана. Можно ходить заново: фигура, потом шар.');
 }
 
@@ -3521,16 +3582,23 @@ function onTutorialClick(event){
     while(obj.parent && !obj.userData.type) obj = obj.parent;
     tutorialSelected = obj;
     tutorialClearHL();
-    const moves = tutorialGetAllMoves(obj);
+    const legal = tutorialLegalMoves(obj);
+    const moves = legal.valid;
     moves.forEach(m => tutorialAddHL(m, !!tutorialFind(m.z, m.y, m.x)));
     const pieceNames = {pawn:'ПЕШКА',rook:'ЛАДЬЯ',knight:'КОНЬ',bishop:'СЛОН',queen:'ФЕРЗЬ',king:'КОРОЛЬ'};
     document.getElementById('tutorial-status').innerHTML=`${pieceNames[obj.userData.type] || ''} | ${moves.length} ХОДОВ`;
+    if (legal.blocked > 0) {
+      setTutorialWarn('Под удар ходить нельзя: король останется под боем. Такие клетки не загораются.');
+    } else {
+      setTutorialWarn('');
+    }
     setTutorialHint(TUTORIAL_HINT_AIM);
     if(audioEnabled) playClick();
   }else{
     tutorialSelected = null;
     tutorialClearHL();
     document.getElementById('tutorial-status').innerHTML='НАЖМИТЕ ФИГУРУ';
+    setTutorialWarn('');
     setTutorialHint(TUTORIAL_HINT_START);
   }
 }
