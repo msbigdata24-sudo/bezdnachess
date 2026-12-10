@@ -304,16 +304,19 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 /* Tutorial Arena Styles */
 #tutorial-arena{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.98);z-index:8000;display:none;flex-direction:column}
 #tutorial-arena.active{display:flex}
-#tutorial-canvas-container{flex:1;position:relative}
-#tutorial-controls{background:#111;border-top:2px solid #0f0;padding:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#tutorial-canvas-container{flex:1;position:relative;min-height:0;overflow:hidden}
+#tutorial-controls{background:#111;border-top:2px solid #0f0;padding:10px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;flex-shrink:0}
 .tutorial-arena-btn{background:#222;color:#0f0;border:1px solid #0f0;padding:8px 16px;border-radius:6px;cursor:pointer;font-family:monospace;font-size:12px;transition:all 0.2s}
 .tutorial-arena-btn:hover{background:#0f0;color:#000}
 #tutorial-status{color:#0f0;font-size:12px;margin-left:auto;padding:8px}
-#tutorial-hud{position:absolute;top:16px;left:16px;z-index:10;width:300px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#tutorial-hud{position:absolute;top:16px;left:16px;z-index:10;width:360px;max-width:calc(100% - 32px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #tutorial-message,#tutorial-moves-box,#tutorial-status,#tutorial-camera{background:rgba(0,0,0,0.88);border:1px solid #0f0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45;text-transform:none}
-#tutorial-moves-title{color:#9ad79a;font-size:11px;margin-bottom:6px}
-#tutorial-moves{max-height:140px;overflow:auto;font-family:monospace;font-size:13px}
-#tutorial-camera{position:absolute;right:16px;bottom:78px;z-index:10;background:rgba(0,0,0,0.82);border:1px solid #0f0;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.4;max-width:240px}
+#tutorial-moves-title{color:#9ad79a;font-size:11px;margin-bottom:4px}
+#tutorial-moves-note{color:#c8ffc8;font-size:12px;margin-bottom:6px}
+#tutorial-moves{max-height:140px;overflow:auto;font-family:monospace;font-size:15px}
+#tutorial-undo-btn{pointer-events:auto;display:block;width:100%;margin-top:10px;box-sizing:border-box;font-size:14px}
+#tutorial-undo-btn:not(:disabled){background:#143314;border-width:2px;font-weight:bold}
+#tutorial-camera{position:static;right:auto;bottom:auto;max-width:none}
 #tutorial-undo-btn:disabled{opacity:0.4;cursor:default}
 #tutorial-undo-btn:disabled:hover{background:#222;color:#0f0}
 .rec-indicator{background:#ff0000; color:#fff; padding:2px 6px; border-radius:4px; font-size:9px; margin-left:5px; display:none;}
@@ -626,10 +629,12 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="tutorial-message">Нажмите фигуру. Потом зелёный шар — это ход.</div>
     <div id="tutorial-moves-box">
       <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
+      <div id="tutorial-moves-note">Кто, откуда и куда. x — взятие.</div>
       <div id="tutorial-moves">Пока пусто. После хода запись появится здесь.</div>
+      <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Вернуть фигуру и убрать последнюю строку">↩️ ОТМЕНИТЬ ХОД</button>
     </div>
+    <div id="tutorial-camera">Левая кнопка мыши крутит куб. Колесо приближает.</div>
   </div>
-  <div id="tutorial-camera">Левая кнопка мыши крутит куб. Колесо приближает.</div>
   <div id="tutorial-controls">
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('pawn')">♟ ПЕШКА</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('knight')">♞ КОНЬ</button>
@@ -637,7 +642,6 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('rook')">♜ ЛАДЬЯ</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('queen')">♛ ФЕРЗЬ</button>
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('king')">♚ КОРОЛЬ</button>
-    <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Убрать последний ход и его запись">↩️ ОТМЕНИТЬ ХОД</button>
     <button class="tutorial-arena-btn" onclick="tutorialReset()">🔄 СБРОС</button>
     <button class="tutorial-arena-btn" onclick="closeTutorialArena()">✖ ВЫХОД</button>
     <div id="tutorial-status">ВЫБЕРИТЕ ФИГУРУ</div>
@@ -3276,7 +3280,7 @@ function renderTutorialMoves() {
   const box = document.getElementById('tutorial-moves');
   if (!box) return;
   if (!tutorialUndoStack.length) {
-    box.textContent = 'Пока пусто. После хода запись появится здесь.';
+    box.textContent = 'Пока пусто. После хода будет видно, кто откуда пошёл и куда.';
     return;
   }
   box.innerHTML = tutorialUndoStack.map((item, i) =>
@@ -3306,7 +3310,11 @@ function startInteractiveTutorial(){
 }
 
 function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck) {
-    const move = formatAlgebraicMove(piece.userData.type, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck, false, null);
+    const names = {pawn:'Пешка', rook:'Ладья', knight:'Конь', bishop:'Слон', queen:'Ферзь', king:'Король'};
+    const who = names[piece.userData.type] || 'Фигура';
+    const from = formatCoord(fromZ, fromY, fromX);
+    const to = formatCoord(toZ, toY, toX);
+    const move = wasCapture ? `${who} с ${from} x ${to}` : `${who} с ${from} на ${to}`;
     const icon = getPieceIcon(piece.userData.type, piece.userData.color);
     return { html: `<span class="move-piece">${icon}</span> ${move}`, text: move };
 }
@@ -3342,6 +3350,7 @@ function initTutorialArena(){
   
   tutorialRenderer = new THREE.WebGLRenderer({ antialias: true });
   tutorialRenderer.setSize(container.clientWidth, container.clientHeight);
+  requestAnimationFrame(fitTutorialView);
   tutorialRenderer.shadowMap.enabled = true;
   container.appendChild(tutorialRenderer.domElement);
   
@@ -3462,7 +3471,7 @@ function tutorialMakeMove(piece, move){
   tutorialClearHL();
   tutorialSelected=null;
   document.getElementById('tutorial-status').innerHTML = `ХОД: ${moveText.text}`;
-  setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» внизу вернёт фигуру и уберёт эту запись.`);
+  setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» под записью вернёт фигуру и уберёт эту строку.`);
 }
 
 function tutorialUndo(){
@@ -3542,6 +3551,16 @@ function tutorialSelectPiece(type){
 
 function tutorialReset(){
   tutorialSelectPiece(currentTutorialPiece);
+}
+
+function fitTutorialView(){
+  const container = document.getElementById('tutorial-canvas-container');
+  if(!container || !tutorialRenderer || !tutorialCamera) return;
+  const w = container.clientWidth, h = container.clientHeight;
+  if(w < 2 || h < 2) return;
+  tutorialCamera.aspect = w / h;
+  tutorialCamera.updateProjectionMatrix();
+  tutorialRenderer.setSize(w, h);
 }
 
 function animateTutorial(){
@@ -3807,7 +3826,7 @@ window.addEventListener('load',()=>{
         }
     }, 100);
 });
-window.addEventListener('resize',()=>{layoutRightPanels(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);}});
+window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);}});
 document.addEventListener('click',onMouseClick);
 window.addEventListener('touchstart',onTouchStart,{passive:false});
 window.addEventListener('touchmove',onTouchMove,{passive:false});
