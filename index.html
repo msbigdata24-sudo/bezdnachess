@@ -632,7 +632,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="tutorial-warn"></div>
     <div id="tutorial-moves-box">
       <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
-      <div id="tutorial-moves-note">Кто, откуда и куда. x — взятие.</div>
+      <div id="tutorial-moves-note">Кто, откуда и куда. x — кого взяли.</div>
       <div id="tutorial-moves">Пока пусто. После хода запись появится здесь.</div>
       <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Вернуть фигуру и убрать последнюю строку">↩️ ОТМЕНИТЬ ХОД</button>
     </div>
@@ -3325,12 +3325,33 @@ function startInteractiveTutorial(){
   initTutorialArena();
 }
 
-function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, wasCapture, isCheck) {
-    const names = {pawn:'Пешка', rook:'Ладья', knight:'Конь', bishop:'Слон', queen:'Ферзь', king:'Король'};
-    const who = names[piece.userData.type] || 'Фигура';
+function tutorialPieceWords(type, color, accusative) {
+    const nouns = {
+        pawn: ['пешка', 'пешку'],
+        rook: ['ладья', 'ладью'],
+        knight: ['конь', 'коня'],
+        bishop: ['слон', 'слона'],
+        queen: ['ферзь', 'ферзя'],
+        king: ['король', 'короля']
+    };
+    const pair = nouns[type] || ['фигура', 'фигуру'];
+    const feminine = type === 'pawn' || type === 'rook' || !nouns[type];
+    let adj = '';
+    if (color === 'white') adj = accusative ? (feminine ? 'белую' : 'белого') : (feminine ? 'белая' : 'белый');
+    if (color === 'black') adj = accusative ? (feminine ? 'чёрную' : 'чёрного') : (feminine ? 'чёрная' : 'чёрный');
+    return (adj ? adj + ' ' : '') + pair[accusative ? 1 : 0];
+}
+
+function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, captured) {
+    const who = tutorialPieceWords(piece.userData.type, null, false);
+    const whoCap = who.charAt(0).toUpperCase() + who.slice(1);
     const from = formatCoord(fromZ, fromY, fromX);
     const to = formatCoord(toZ, toY, toX);
-    const move = wasCapture ? `${who} с ${from} x ${to}` : `${who} с ${from} на ${to}`;
+    let move = `${whoCap} с ${from} на ${to}`;
+    if (captured && captured.userData) {
+        const taken = tutorialPieceWords(captured.userData.type, captured.userData.color, true);
+        move = `${whoCap} с ${from} x ${taken} на ${to}`;
+    }
     const icon = getPieceIcon(piece.userData.type, piece.userData.color);
     return { html: `<span class="move-piece">${icon}</span> ${move}`, text: move };
 }
@@ -3523,7 +3544,7 @@ function tutorialMakeMove(piece, move){
   piece.userData.z=z; piece.userData.y=y; piece.userData.x=x;
   piece.userData.hasMoved=true;
 
-  const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, wasCapture, false);
+  const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, wasCapture ? captured : null);
   tutorialUndoStack.push({ piece, fromZ, fromY, fromX, captured: wasCapture ? captured : null, moveText });
   renderTutorialMoves();
   updateTutorialUndoButton();
