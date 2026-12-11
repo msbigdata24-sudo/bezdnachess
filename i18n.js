@@ -123,6 +123,7 @@
     'ХОД ОТМЕНЁН': 'MOVE UNDONE',
     'МАТ!': 'CHECKMATE!',
     'НИЧЬЯ': 'DRAW',
+    'НИЧЬЯ!': 'DRAW!',
     'ПОБЕДА!': 'VICTORY!',
     'ПОРАЖЕНИЕ!': 'DEFEAT!',
     'ПОБЕДИЛИ БЕЛЫЕ': 'WHITE WINS',
@@ -172,11 +173,20 @@
     'Когда сеть?': 'When is online play?',
     '🎁 ПОДАРИТЬ ПОДПИСКУ': '🎁 GIFT A SUBSCRIPTION',
     'ФУНКЦИЯ ПОДАРКОВ ВРЕМЕННО ОТКЛЮЧЕНА.<br>\n      ПОДКЛЮЧИМ ПОСЛЕ ИНТЕГРАЦИИ ОФИЦИАЛЬНОГО ПЛАТЕЖНОГО СЕРВИСА.': 'GIFTING IS TEMPORARILY DISABLED.<br>\n      WE WILL ENABLE IT AFTER THE PAYMENT SERVICE IS CONNECTED.',
+    'Подписка на год (10 000 ₽) для друга.<br>\n      Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.':
+      'A one-year subscription (10,000 ₽) for a friend.<br>\n      Pay — get a link. Your friend opens it, and the subscription unlocks on their device.',
+    'Подписка на год (10 000 ₽) для друга.': 'A one-year subscription (10,000 ₽) for a friend.',
+    'Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.':
+      'Pay — get a link. Your friend opens it, and the subscription unlocks on their device.',
+    'ОПЛАТИТЬ И ПОДАРИТЬ': 'PAY & GIFT',
+    'СКОПИРОВАТЬ ССЫЛКУ': 'COPY LINK',
     'НИКНЕЙМ ДРУГА': "FRIEND'S NICKNAME",
     'НИКНЕЙМ': 'NICKNAME',
     'СКОРО ДОСТУПНО': 'COMING SOON',
     '❤️ ПОДДЕРЖАТЬ ПРОЕКТ': '❤️ SUPPORT THE PROJECT',
     'Игра бесплатная. Поддержка проекта — 1000 ₽.<br>\n      Разовый платёж, без подписки и без автосписания.': 'The game is free. Support the project — 1000 ₽.<br>\n      One-time payment, no subscription, no auto-renewal.',
+    'Игра бесплатная. Поддержка проекта — 1000 ₽.': 'The game is free. Support the project — 1000 ₽.',
+    'Разовый платёж, без подписки и без автосписания.': 'One-time payment, no subscription, no auto-renewal.',
     'ОПЛАТИТЬ 1000 ₽': 'PAY 1000 ₽',
 
     // network
@@ -282,6 +292,17 @@
     'Миссия 2: контроль осей': 'Quest 2: control the axes',
     'Миссия 3: диагонали в объеме': 'Quest 3: diagonals in space',
     'Миссия 4: не зевнуть мат': 'Quest 4: do not hang mate',
+    'Миссия 5: дебют без перегруза': 'Quest 5: opening without overload',
+    'Соберите матовую сеть из двух сильных фигур и короля поддержки.':
+      'Build a mating net with two strong pieces and a supporting king.',
+    'Удерживайте линии X/Y/Z, не зацикливайтесь только на одной плоскости.':
+      'Hold the X/Y/Z lines; do not get stuck on only one plane.',
+    'Потренируйте длинные диагонали на разных уровнях.':
+      'Practice long diagonals across different levels.',
+    'Перед ходом проверяйте отходы короля соперника и свои уязвимые клетки.':
+      'Before you move, check the opponent king’s escapes and your weak squares.',
+    'Развивайте разные фигуры, а не одну и ту же подряд.':
+      'Develop different pieces, not the same one over and over.',
     '5 коротких миссий. Отмечайте прогресс и сразу проверяйте идею в партии.': '5 short quests. Mark progress and try the idea in a game right away.',
 
     // feedback
@@ -443,6 +464,256 @@
       'Real three-dimensional chess on an 8×8×8 board. Play vs AI, invite friends, review game history. Free, no ads.',
     'БЕЗДНА — 3D шахматы 8×8×8 | Играть онлайн бесплатно':
       'BEZDNA — 3D chess 8×8×8 | Play online free',
+
+    // rating page
+    'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ.\n      PvAI И ЛОКАЛЬНЫЕ ПАРТИИ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
+      'RATING IS AWARDED ONLY IN ONLINE PvP GAMES.\n      PvAI AND LOCAL GAMES DO NOT CHANGE RATING.',
+    'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ. PvAI И ЛОКАЛЬНЫЕ ПАРТИИ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
+      'RATING IS AWARDED ONLY IN ONLINE PvP GAMES. PvAI AND LOCAL GAMES DO NOT CHANGE RATING.',
+    'БАЗОВЫЙ СТАРТ ДЛЯ НОВОГО ИГРОКА: 1200.\n      РАСЧЕТ ИДЕТ ПО СИСТЕМЕ ELO.':
+      'BASE START FOR A NEW PLAYER: 1200.\n      CALCULATION USES THE ELO SYSTEM.',
+    'БАЗОВЫЙ СТАРТ ДЛЯ НОВОГО ИГРОКА: 1200. РАСЧЕТ ИДЕТ ПО СИСТЕМЕ ELO.':
+      'BASE START FOR A NEW PLAYER: 1200. CALCULATION USES THE ELO SYSTEM.',
+
+    // network rating how-to
+    '⭐ Рейтинг в сети (как работает)': '⭐ Online rating (how it works)',
+    '• Рейтинг считается только в онлайн PvP.': '• Rating counts only in online PvP.',
+    '• Калибровка: 3 первые онлайн PvP-партии, K=60.': '• Calibration: first 3 online PvP games, K=60.',
+    '• После калибровки: до 30 партий K=40, затем K=20, для 2000+ K=10.':
+      '• After calibration: up to 30 games K=40, then K=20, for 2000+ K=10.',
+    '• Антинакрутка: не более 3 рейтинговых игр в день с одним соперником.':
+      '• Anti-boosting: at most 3 rated games per day with the same opponent.',
+    '• Матчмейкинг: подбор в диапазоне около ±200 рейтинга.':
+      '• Matchmaking: pairing within about ±200 rating.',
+    'СЕТЕВОЙ РЕЖИМ УЖЕ ДОСТУПЕН: ИЩИТЕ СВОБОДНОГО СОПЕРНИКА ИЛИ ПРИГЛАСИТЕ ПО НИКУ.':
+      'ONLINE MODE IS AVAILABLE: FIND A FREE OPPONENT OR INVITE BY NICKNAME.',
+    'ПОЛЕ КОНТАКТА НИЖЕ — ДЛЯ НОВОСТЕЙ О ТУРНИРАХ И РЕЙТИНГОВЫХ СЕЗОНАХ.':
+      'THE CONTACT FIELD BELOW IS FOR TOURNAMENT AND RATING-SEASON NEWS.',
+
+    // subscription FAQ fragments
+    '1) Что получаю сразу? — Расширенные уровни AI и ранний доступ к тестам.':
+      '1) What do I get right away? — Extra AI levels and early access to tests.',
+    '2) Как долго? — Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.':
+      '2) How long? — One year from payment, no auto-renewal. Then the previous AI level returns. Renew by paying again.',
+    '3) Когда сеть? — Сначала ранний доступ по waitlist, затем публичная бета.':
+      '3) When is online play? — Early access via waitlist first, then public beta.',
+    '— Расширенные уровни AI и ранний доступ к тестам.': '— Extra AI levels and early access to tests.',
+    '— Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.':
+      '— One year from payment, no auto-renewal. Then the previous AI level returns. Renew by paying again.',
+    '— Сначала ранний доступ по waitlist, затем публичная бета.':
+      '— Early access via waitlist first, then public beta.',
+
+    // about page
+    'БЕЗДНА — ТРЁХМЕРНЫЕ ШАХМАТЫ 8×8×8 С ИСКУССТВЕННЫМ ИНТЕЛЛЕКТОМ.\n      ПРОЕКТ СОЗДАН КАК НОВЫЙ ФОРМАТ ШАХМАТ: БОЛЬШЕ ПРОСТРАНСТВА, БОЛЬШЕ ТАКТИКИ, БОЛЬШЕ ВАРИАНТОВ.':
+      'BEZDNA — THREE-DIMENSIONAL CHESS 8×8×8 WITH ARTIFICIAL INTELLIGENCE.\n      THE PROJECT IS A NEW CHESS FORMAT: MORE SPACE, MORE TACTICS, MORE VARIATIONS.',
+    'БЕЗДНА — ТРЁХМЕРНЫЕ ШАХМАТЫ 8×8×8 С ИСКУССТВЕННЫМ ИНТЕЛЛЕКТОМ. ПРОЕКТ СОЗДАН КАК НОВЫЙ ФОРМАТ ШАХМАТ: БОЛЬШЕ ПРОСТРАНСТВА, БОЛЬШЕ ТАКТИКИ, БОЛЬШЕ ВАРИАНТОВ.':
+      'BEZDNA — THREE-DIMENSIONAL CHESS 8×8×8 WITH ARTIFICIAL INTELLIGENCE. THE PROJECT IS A NEW CHESS FORMAT: MORE SPACE, MORE TACTICS, MORE VARIATIONS.',
+    '— ТРЁХМЕРНЫЕ ШАХМАТЫ 8×8×8 С ИСКУССТВЕННЫМ ИНТЕЛЛЕКТОМ.\n      ПРОЕКТ СОЗДАН КАК НОВЫЙ ФОРМАТ ШАХМАТ: БОЛЬШЕ ПРОСТРАНСТВА, БОЛЬШЕ ТАКТИКИ, БОЛЬШЕ ВАРИАНТОВ.':
+      '— THREE-DIMENSIONAL CHESS 8×8×8 WITH ARTIFICIAL INTELLIGENCE.\n      THE PROJECT IS A NEW CHESS FORMAT: MORE SPACE, MORE TACTICS, MORE VARIATIONS.',
+    'В ИГРЕ ДОСТУПНЫ РЕЖИМЫ PvP И PvAI, ИСТОРИЯ ХОДОВ, ЭКСПОРТ ПАРТИИ, ПОДСВЕТКА ХОДОВ,\n      ЗАПИСЬ ВИДЕО ПАРТИИ (ПОЛНАЯ И КОРОТКИЙ КЛИП), РАЗНЫЕ УРОВНИ СИЛЫ AI И ОБУЧАЮЩИЙ РАЗДЕЛ.\n      ЗАПИСЬ КЛЕТКИ: ЭТАЖ, ЖЁЛТАЯ БУКВА, ЗЕЛЁНАЯ ЦИФРА. КЛЕТКА КОРОЛЯ НА СТАРТЕ — 1e1, ФЕРЗЯ — 1d1.':
+      'THE GAME HAS PvP AND PvAI MODES, MOVE HISTORY, GAME EXPORT, MOVE HIGHLIGHTS,\n      VIDEO RECORDING (FULL AND SHORT CLIP), DIFFERENT AI LEVELS AND A LEARN SECTION.\n      SQUARE NOTATION: LEVEL, YELLOW LETTER, GREEN DIGIT. KING STARTS ON 1e1, QUEEN ON 1d1.',
+    'В ИГРЕ ДОСТУПНЫ РЕЖИМЫ PvP И PvAI, ИСТОРИЯ ХОДОВ, ЭКСПОРТ ПАРТИИ, ПОДСВЕТКА ХОДОВ, ЗАПИСЬ ВИДЕО ПАРТИИ (ПОЛНАЯ И КОРОТКИЙ КЛИП), РАЗНЫЕ УРОВНИ СИЛЫ AI И ОБУЧАЮЩИЙ РАЗДЕЛ. ЗАПИСЬ КЛЕТКИ: ЭТАЖ, ЖЁЛТАЯ БУКВА, ЗЕЛЁНАЯ ЦИФРА. КЛЕТКА КОРОЛЯ НА СТАРТЕ — 1e1, ФЕРЗЯ — 1d1.':
+      'THE GAME HAS PvP AND PvAI MODES, MOVE HISTORY, GAME EXPORT, MOVE HIGHLIGHTS, VIDEO RECORDING (FULL AND SHORT CLIP), DIFFERENT AI LEVELS AND A LEARN SECTION. SQUARE NOTATION: LEVEL, YELLOW LETTER, GREEN DIGIT. KING STARTS ON 1e1, QUEEN ON 1d1.',
+    'СЕТЕВАЯ ИГРА УЖЕ ДОСТУПНА: МОЖНО ИСКАТЬ СВОБОДНОГО СОПЕРНИКА И ПРИГЛАШАТЬ ИГРОКА ПО НИКУ.\n      СЕРВЕРНЫЙ РЕЖИМ РАБОТАЕТ В РЕАЛЬНОМ ВРЕМЕНИ.':
+      'ONLINE PLAY IS AVAILABLE: YOU CAN FIND A FREE OPPONENT OR INVITE A PLAYER BY NICKNAME.\n      THE SERVER MODE WORKS IN REAL TIME.',
+    'СЕТЕВАЯ ИГРА УЖЕ ДОСТУПНА: МОЖНО ИСКАТЬ СВОБОДНОГО СОПЕРНИКА И ПРИГЛАШАТЬ ИГРОКА ПО НИКУ. СЕРВЕРНЫЙ РЕЖИМ РАБОТАЕТ В РЕАЛЬНОМ ВРЕМЕНИ.':
+      'ONLINE PLAY IS AVAILABLE: YOU CAN FIND A FREE OPPONENT OR INVITE A PLAYER BY NICKNAME. THE SERVER MODE WORKS IN REAL TIME.',
+    'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ).\n      СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
+      'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP (NOT PvAI AND NOT LOCAL).\n      START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
+    'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ). СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
+      'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP (NOT PvAI AND NOT LOCAL). START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
+    'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ,\n      СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
+      'PLANNED NEXT: FULL REGISTRATION (EMAIL + UNIQUE NICK + CONFIRMATION), TOURNAMENT MODE,\n      SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
+    'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ, СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
+      'PLANNED NEXT: FULL REGISTRATION (EMAIL + UNIQUE NICK + CONFIRMATION), TOURNAMENT MODE, SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
+    'ОБРАТНАЯ СВЯЗЬ И СООБЩЕСТВО:': 'FEEDBACK AND COMMUNITY:',
+    'ПРИНЦИП ПРОЕКТА: БЕЗ НАВЯЗЧИВОЙ РЕКЛАМЫ. В ИГРЕ НЕТ И НЕ ПЛАНИРУЕТСЯ РЕКЛАМНЫХ БАННЕРОВ.':
+      'PROJECT PRINCIPLE: NO INTRUSIVE ADS. THERE ARE NO AD BANNERS AND NONE ARE PLANNED.',
+    'Поставщик: Савельев Иван Геннадьевич, ИНН 505005427014.':
+      'Provider: Ivan Gennadyevich Savelyev, TIN 505005427014.',
+    'Подписка — 10 000 ₽ в год, без автосписания. Через год, если вы не продлите подписку, вернется разряд, который был до покупки.':
+      'Subscription — 10,000 ₽ per year, no auto-renewal. After a year, if you do not renew, the AI level returns to what it was before purchase.',
+
+    // gift / pay status
+    'Введите ник друга, оплатите 10 000 ₽ и отправьте ему ссылку.':
+      'Enter your friend’s nick, pay 10,000 ₽ and send them the link.',
+    'Введите ник получателя.': 'Enter the recipient nickname.',
+    'Оплата открыта. Скопируйте ссылку и отправьте другу: ':
+      'Payment opened. Copy the link and send it to: ',
+    'Ссылка скопирована. Отправьте её другу.': 'Link copied. Send it to your friend.',
+    'Скопируйте ссылку вручную из поля выше.': 'Copy the link manually from the box above.',
+    'Сначала нажмите «Оплатить и подарить».': 'Press “Pay & Gift” first.',
+    'Подарочная подписка для ': 'Gift subscription for ',
+    ' включена до ': ' is active until ',
+    'Введите ник получателя. После подключения платежей отправка заработает.':
+      'Enter the recipient nickname.',
+    'Пока работает только заглушка: подарок будет доступен после подключения платежей.':
+      'Enter a nickname, pay, then send the redeem link to your friend.',
+
+    // battleship (morskoy-boy.html)
+    'Морской бой | БЕЗДНА — играть онлайн бесплатно': 'Battleship | BEZDNA — play online free',
+    'БЕЗДНА — МОРСКОЙ БОЙ': 'BEZDNA — BATTLESHIP',
+    'Сонар · поле 10–16 · ночь и волны · bezdnachess.com': 'Sonar · board 10–16 · night & waves · bezdnachess.com',
+    '🌙 Ночь': '🌙 Night',
+    'Ночной режим': 'Night mode',
+    '↻ Поворот': '↻ Rotate',
+    'Повернуть корабль': 'Rotate ship',
+    'Авто-расстановка': 'Auto-place',
+    'К бою!': 'To battle!',
+    'Новая игра': 'New game',
+    '🔊 Звук': '🔊 Sound',
+    'Звук вкл/выкл': 'Sound on/off',
+    'Загрузка…': 'Loading…',
+    'Корабли: —': 'Ships: —',
+    'Выстрелы: 0': 'Shots: 0',
+    'Звание командира': 'Commander rank',
+    'Рейтинг сохраняется в браузере и на сервере Бездны.': 'Rank is saved in the browser and on the Bezdna server.',
+    '▸ Все звания': '▸ All ranks',
+    '▾ Скрыть звания': '▾ Hide ranks',
+    'Режим': 'Mode',
+    'Против компьютера': 'Vs computer',
+    'Два игрока': 'Two players',
+    'Онлайн': 'Online',
+    'Онлайн — комната': 'Online — room',
+    'Ваш позывной': 'Your callsign',
+    'Создать комнату': 'Create room',
+    'Код комнаты (6 знаков)': 'Room code (6 chars)',
+    'Войти по коду': 'Join by code',
+    '📋 Скопировать ссылку': '📋 Copy link',
+    'Подключение к серверу…': 'Connecting to server…',
+    'Размер поля': 'Board size',
+    'Флот — выберите корабль': 'Fleet — pick a ship',
+    'Легенда': 'Legend',
+    'Корабли — силуэты (видны только на своём поле)': 'Ships are silhouettes (visible only on your board)',
+    'попадание': 'hit',
+    'промах': 'miss',
+    'потоплен — оранжевый след': 'sunk — orange mark',
+    'Кнопка «🌙 Ночь» — море, луна, волны.': '“🌙 Night” — sea, moon, waves.',
+    'Звания растут за победы (сохраняются в браузере).': 'Ranks grow with wins (saved in the browser).',
+    '«Онлайн» — создайте комнату и отправьте ссылку другу.': '“Online” — create a room and send the link to a friend.',
+    'Корабли не соприкасаются, даже углами.': 'Ships may not touch, even by corners.',
+    'МОЁ ПОЛЕ': 'MY BOARD',
+    'ПОЛЕ ПРОТИВНИКА': 'ENEMY BOARD',
+    'Победа!': 'Victory!',
+    'Посмотреть поле': 'Review board',
+    'Юнга': 'Cabin boy',
+    'Матрос': 'Sailor',
+    'Старшина': 'Petty officer',
+    'Боцман': 'Boatswain',
+    'Мичман': 'Midshipman',
+    'Лейтенант': 'Lieutenant',
+    'Капитан 3 ранга': 'Captain 3rd rank',
+    'Капитан 2 ранга': 'Captain 2nd rank',
+    'Капитан 1 ранга': 'Captain 1st rank',
+    'Контр-адмирал': 'Rear admiral',
+    'Адмирал флота': 'Fleet admiral',
+    'катер': 'boat',
+    'сторож': 'patrol',
+    'эсминец': 'destroyer',
+    'крейсер': 'cruiser',
+    'линкор': 'battleship',
+    'авианосец': 'carrier',
+    'Командир': 'Commander',
+    'Игрок 1': 'Player 1',
+    'Игрок 2': 'Player 2',
+    'Расстановка — игрок 1': 'Placement — player 1',
+    'ИГРОК 1 - РАССТАНОВКА': 'PLAYER 1 — PLACEMENT',
+    'Клик по полю — поставить корабль. «Авто» — случайно. «К бою!» — когда флот готов.':
+      'Click the board to place a ship. “Auto” — random. “To battle!” — when the fleet is ready.',
+    'пал.': 'deck',
+    'корабль': 'ship',
+    'Все корабли на воде ✓': 'All ships afloat ✓',
+    'ЖДЁМ СОПЕРНИКА': 'WAITING FOR OPPONENT',
+    'ПОЛЕ СОПЕРНИКА': "OPPONENT'S BOARD",
+    'ИГРОК 1 — РАССТАНОВКА': 'PLAYER 1 — PLACEMENT',
+    'ИГРОК 2 — РАССТАНОВКА': 'PLAYER 2 — PLACEMENT',
+    'ИГРОК 1': 'PLAYER 1',
+    'ИГРОК 2': 'PLAYER 2',
+    'ФЛОТ КОМПЬЮТЕРА (открыто)': 'COMPUTER FLEET (revealed)',
+    'ВРАГ:': 'ENEMY:',
+    'ПОЛЕ КОМПЬЮТЕРА': 'COMPUTER BOARD',
+    'Комната': 'Room',
+    'Онлайн — лобби': 'Online — lobby',
+    'Скопируйте ссылку и отправьте другу. Он откроет её в браузере.':
+      'Copy the link and send it to a friend. They open it in the browser.',
+    'Создайте комнату или введите код от друга.': 'Create a room or enter a friend’s code.',
+    'против': 'vs',
+    'ждём соперника': 'waiting for opponent',
+    'Расстановка': 'Placement',
+    'Флот отправлен. Ждём соперника…': 'Fleet sent. Waiting for opponent…',
+    'Расставьте корабли и нажмите «К бою!».': 'Place your ships and press “To battle!”.',
+    'Выберите корабль слева, клик — поставить. «Поворот» — направление.':
+      'Pick a ship on the left, click to place. “Rotate” — direction.',
+    'Ваш ход — стреляйте!': 'Your turn — fire!',
+    'Ход соперника…': "Opponent's turn…",
+    'Кликните по правому полю. Попал — стреляете снова.':
+      'Click the right board. Hit — you shoot again.',
+    'Подождите, соперник целится…': 'Wait, the opponent is aiming…',
+    'Ход компьютера…': "Computer's turn…",
+    'Кликните по полю компьютера. Попал — стреляете снова.':
+      'Click the computer board. Hit — you shoot again.',
+    'Подождите, сонар обрабатывает…': 'Wait, sonar is processing…',
+    'Бой — ход игрока': 'Battle — player turn',
+    'Игрок 1 стреляет по правому полю.': 'Player 1 shoots at the right board.',
+    'Игрок 2 стреляет по левому полю.': 'Player 2 shoots at the left board.',
+    'Партия окончена': 'Match over',
+    'Видны все корабли — можно изучить расстановку. «Новая игра» слева.':
+      'All ships are visible — review the placement. “New game” on the left.',
+    'Нажмите «Посмотреть поле» в окне результата.': 'Press “Review board” in the result window.',
+    'Враг:': 'Enemy:',
+    'клеток': 'cells',
+    'Корабли:': 'Ships:',
+    'Выстрелы:': 'Shots:',
+    'максимальное звание': 'max rank',
+    '☀️ День': '☀️ Day',
+    '🔇 Тихо': '🔇 Mute',
+    'Рейтинг сохранён в браузере и на сервере Бездны.': 'Rank saved in the browser and on the Bezdna server.',
+    'Рейтинг сохранён в браузере. Сервер временно недоступен.':
+      'Rank saved in the browser. Server temporarily unavailable.',
+
+    // tic-tac-toe
+    'Крестики-нолики 3D | БЕЗДНА — играть онлайн бесплатно': '3D Tic-Tac-Toe | BEZDNA — play online free',
+    '❌ КРЕСТИКИ-НОЛИКИ БЕЗДНЫ': '❌ BEZDNA TIC-TAC-TOE',
+    'Свернуть панель': 'Collapse panel',
+    '▲ Развернуть панель': '▲ Expand panel',
+    '3D поле в космосе | Один тап — выбор сферы, двойной тап — красный крест':
+      '3D field in space | One tap — select a sphere, double tap — red cross',
+    '🎮 Новая игра! Твой ход (КРАСНЫЙ КРЕСТ)': '🎮 New game! Your move (RED CROSS)',
+    '🔄 Сброс': '🔄 Reset',
+    '🤖 Ход AI': '🤖 AI move',
+    'Правила и управление (нажми, чтобы развернуть)': 'Rules & controls (tap to expand)',
+    '❌ КРАСНЫЙ КРЕСТ': '❌ RED CROSS',
+    '— объёмный, три оси': '— volumetric, three axes',
+    '⭕ СИНИЙ НОЛИК': '⭕ BLUE NOUGHT',
+    '— объёмный, с бликом': '— volumetric, with a highlight',
+    '✨ ЗЕЛЁНОЕ СИЯНИЕ': '✨ GREEN GLOW',
+    '— победная линия': '— winning line',
+    '🏆 Победа:': '🏆 Win:',
+    '3 в ряд': '3 in a row',
+    '5 в ряд': '5 in a row',
+    '🖱️ Один клик / тап по пустой сфере →': '🖱️ One click / tap on an empty sphere →',
+    'выбор': 'select',
+    '(золотая подсветка)': '(gold highlight)',
+    '🖱️ Двойной клик / двойной тап по': '🖱️ Double click / double tap on',
+    'той же': 'the same',
+    'выбранной сфере → поставить': 'selected sphere → place a',
+    'крестик': 'cross',
+    '📱 Палец — вращение · два пальца — зум · мышь: ЛКМ+drag / колёсико / ПКМ панорама':
+      '📱 Finger — rotate · two fingers — zoom · mouse: LMB+drag / wheel / RMB pan',
+    '🤖 AI ходит автоматически после твоего хода (ставит': '🤖 AI moves automatically after your turn (places a',
+    'нолик': 'nought',
+    '⚫ 3×3×3 | цель: 3 в ряд': '⚫ 3×3×3 | goal: 3 in a row',
+    '🔴 ТВОЙ ХОД! Поставь КРАСНЫЙ КРЕСТИК': '🔴 YOUR MOVE! Place a RED CROSS',
+    '🔵 AI думает ... (ставит синий нолик)': '🔵 AI thinking ... (places a blue nought)',
+    'Один тап / клик — выбор сферы · двойной тап / двойной ЛКМ — крестик':
+      'One tap / click — select a sphere · double tap / double LMB — cross',
+    'Палец / ЛКМ+drag — вращение  ·  два пальца / колёсико — зум':
+      'Finger / LMB+drag — rotate  ·  two fingers / wheel — zoom',
+    'КРАСНЫЙ КРЕСТ': 'RED CROSS',
+    'СИНИЙ НОЛИК': 'BLUE NOUGHT',
+    'выиграл!': 'wins!',
+    'в ряд': 'in a row',
+    'цель:': 'goal:',
   });
 
   function detect() {
@@ -463,11 +734,28 @@
 
   let lang = detect();
 
+  function normKey(s) {
+    return String(s || '')
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/\u00a0/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  const EN_NORM = Object.create(null);
+  Object.keys(EN).forEach((k) => {
+    EN_NORM[normKey(k)] = EN[k];
+  });
+
   function t(s) {
     if (s == null) return s;
     const str = String(s);
     if (lang !== 'en') return str;
     if (Object.prototype.hasOwnProperty.call(EN, str)) return EN[str];
+    const n = normKey(str);
+    if (Object.prototype.hasOwnProperty.call(EN_NORM, n)) {
+      return String(EN_NORM[n]).replace(/<br\s*\/?>/gi, '\n');
+    }
     return str;
   }
 
@@ -497,6 +785,21 @@
     });
   }
 
+  function translateBlocks(root) {
+    const nodes = root.querySelectorAll(
+      'p, h1, h2, h3, summary, #subscription-message, #network-auth-summary, #gift-content #subscription-message, #donation-content #subscription-message, #network-content > #subscription-message'
+    );
+    nodes.forEach((el) => {
+      if (el.querySelector('button, input, textarea, select, a[href]')) return;
+      const n = normKey(el.textContent);
+      if (!n || !/[А-Яа-яЁё]/.test(n)) return;
+      const tr = EN_NORM[n];
+      if (!tr) return;
+      if (/<[a-z]/i.test(tr)) el.innerHTML = tr;
+      else el.textContent = String(tr).replace(/<br\s*\/?>/gi, '\n');
+    });
+  }
+
   function applyMeta() {
     if (lang !== 'en') return;
     document.documentElement.lang = 'en';
@@ -515,6 +818,7 @@
     document.documentElement.lang = lang === 'en' ? 'en' : 'ru';
     if (lang !== 'en') return;
     applyMeta();
+    translateBlocks(document.body);
     translateTextNodes(document.body);
     translateAttributes(document.body);
     // Жёстко проставляем ключевые кнопки интро — чтобы не откатывались на русский

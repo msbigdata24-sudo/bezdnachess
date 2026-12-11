@@ -1009,9 +1009,12 @@
   </div>
 
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="i18n.js"></script>
   <script>
 (function () {
   'use strict';
+
+  const t = (s) => (typeof window.t === 'function' ? window.t(s) : s);
 
   const ALL_COLS = 'АБВГДЕЖЗИКЛМНОПРС'.split('');
   const FLEETS = {
@@ -1284,11 +1287,11 @@
         body: JSON.stringify({ profiles })
       });
       if (els.rankHint) {
-        els.rankHint.textContent = 'Рейтинг сохранён в браузере и на сервере Бездны.';
+        els.rankHint.textContent = t('Рейтинг сохранён в браузере и на сервере Бездны.');
       }
     } catch (e) {
       if (els.rankHint) {
-        els.rankHint.textContent = 'Рейтинг сохранён в браузере. Сервер временно недоступен.';
+        els.rankHint.textContent = t('Рейтинг сохранён в браузере. Сервер временно недоступен.');
       }
     }
   }
@@ -1336,35 +1339,39 @@
 
   function buildRankCardHtml(prof, label, extraClass) {
     const info = getRankInfo(prof.rp);
+    const en = window.bezdnaLang === 'en';
     const nextText = info.next
-      ? `до «${info.next.name}»: ${info.next.rp - prof.rp} очк.`
-      : 'максимальное звание';
+      ? (en
+        ? `to “${t(info.next.name)}”: ${info.next.rp - prof.rp} pts`
+        : `до «${info.next.name}»: ${info.next.rp - prof.rp} очк.`)
+      : t('максимальное звание');
     return `
       <div class="rank-card${extraClass ? ' ' + extraClass : ''}">
         <div class="rank-head">
           <span class="rank-icon">${info.rank.icon}</span>
           <div>
-            <div class="rank-name">${info.rank.name}</div>
-            <div class="rank-player">${label} · ${prof.rp} очков</div>
+            <div class="rank-name">${t(info.rank.name)}</div>
+            <div class="rank-player">${t(label)} · ${prof.rp} ${en ? 'points' : 'очков'}</div>
           </div>
         </div>
         <div class="rank-bar-wrap"><div class="rank-bar" style="width:${info.progress}%"></div></div>
         <div class="rank-meta">
           <span>${nextText}</span>
-          <span>П ${prof.wins} / ПР ${prof.losses}</span>
+          <span>${en ? 'W' : 'П'} ${prof.wins} / ${en ? 'L' : 'ПР'} ${prof.losses}</span>
         </div>
       </div>`;
   }
 
   function renderRankLadder(activeIndexes) {
     const activeSet = new Set(activeIndexes);
+    const pts = window.bezdnaLang === 'en' ? 'pts' : 'очк.';
     els.rankLadder.innerHTML = RANKS.map((r, i) => {
       const cls = [
         'rank-ladder-item',
         activeSet.has(i) ? 'current' : '',
         i > Math.max(...activeIndexes) ? 'locked' : ''
       ].filter(Boolean).join(' ');
-      return `<div class="${cls}"><span>${r.icon}</span><span>${r.name}</span><span style="margin-left:auto">${r.rp} очк.</span></div>`;
+      return `<div class="${cls}"><span>${r.icon}</span><span>${t(r.name)}</span><span style="margin-left:auto">${r.rp} ${pts}</span></div>`;
     }).join('');
   }
 
@@ -1382,7 +1389,7 @@
         getRankInfo(profiles.local2.rp).index
       ]);
     }
-    els.btnRankLadder.textContent = ladderOpen ? '▾ Скрыть звания' : '▸ Все звания';
+    els.btnRankLadder.textContent = ladderOpen ? t('▾ Скрыть звания') : t('▸ Все звания');
     els.rankLadder.classList.toggle('open', ladderOpen);
   }
 
@@ -1754,7 +1761,7 @@
   }
 
   function updateNightButton() {
-    els.btnNight.textContent = nightMode ? '☀️ День' : '🌙 Ночь';
+    els.btnNight.textContent = nightMode ? t('☀️ День') : t('🌙 Ночь');
     els.btnNight.classList.toggle('active', nightMode);
     document.body.classList.toggle('night-mode', nightMode);
   }
@@ -1919,7 +1926,7 @@
   }
 
   function updateSoundButton() {
-    els.btnSound.textContent = soundOn ? '🔊 Звук' : '🔇 Тихо';
+    els.btnSound.textContent = soundOn ? t('🔊 Звук') : t('🔇 Тихо');
     els.btnSound.classList.toggle('active', soundOn);
   }
 
@@ -1929,7 +1936,7 @@
   }
 
   function shipTypeName(len) {
-    return SHIP_NAMES[Math.min(len, 6)] || 'корабль';
+    return t(SHIP_NAMES[Math.min(len, 6)] || 'корабль');
   }
 
   function buildShipSvg(len, horiz, opts) {
@@ -2128,7 +2135,7 @@
       previewWrap.innerHTML = buildShipSvg(len, true, { preview: true });
       const label = document.createElement('span');
       label.className = 'ship-label';
-      label.textContent = `${shipTypeName(len)} · ${len} пал.`;
+      label.textContent = `${shipTypeName(len)} · ${len} ${t('пал.')}`;
       item.appendChild(previewWrap);
       item.appendChild(label);
       item.addEventListener('click', () => {
@@ -2139,7 +2146,7 @@
       els.shipsDock.appendChild(item);
     });
     if (remaining.length === 0) {
-      els.shipsDock.innerHTML = '<div class="ship-label">Все корабли на воде ✓</div>';
+      els.shipsDock.innerHTML = '<div class="ship-label">' + t('Все корабли на воде ✓') + '</div>';
     }
   }
 
@@ -2346,26 +2353,26 @@
     if (setup) {
       els.blockEnemy.classList.toggle('hidden-board', mode === 'ai' || isOnline);
       if (isOnline) {
-        els.titleP1.textContent = 'МОЁ ПОЛЕ';
-        els.titleEnemy.textContent = onlineWaitingOpponent ? 'ЖДЁМ СОПЕРНИКА' : 'ПОЛЕ СОПЕРНИКА';
+        els.titleP1.textContent = t('МОЁ ПОЛЕ');
+        els.titleEnemy.textContent = onlineWaitingOpponent ? t('ЖДЁМ СОПЕРНИКА') : t('ПОЛЕ СОПЕРНИКА');
       } else {
-        els.titleEnemy.textContent = mode === 'ai' ? 'ПОЛЕ ПРОТИВНИКА' : (setupPlayer === 2 ? 'ИГРОК 2 — РАССТАНОВКА' : 'ИГРОК 2');
-        els.titleP1.textContent = setupPlayer === 1 ? 'ИГРОК 1 — РАССТАНОВКА' : 'ИГРОК 1';
+        els.titleEnemy.textContent = mode === 'ai' ? t('ПОЛЕ ПРОТИВНИКА') : (setupPlayer === 2 ? t('ИГРОК 2 — РАССТАНОВКА') : t('ИГРОК 2'));
+        els.titleP1.textContent = setupPlayer === 1 ? t('ИГРОК 1 — РАССТАНОВКА') : t('ИГРОК 1');
       }
     } else {
       els.blockEnemy.classList.remove('hidden-board');
       document.querySelector('.app')?.classList.toggle('ended-review', phase === 'ended' && battleReview);
       if (phase === 'ended') {
-        els.titleP1.textContent = mode === 'ai' ? 'МОЁ ПОЛЕ' : 'ИГРОК 1';
-        els.titleEnemy.textContent = mode === 'ai' ? 'ФЛОТ КОМПЬЮТЕРА (открыто)' : 'ИГРОК 2';
+        els.titleP1.textContent = mode === 'ai' ? t('МОЁ ПОЛЕ') : t('ИГРОК 1');
+        els.titleEnemy.textContent = mode === 'ai' ? t('ФЛОТ КОМПЬЮТЕРА (открыто)') : t('ИГРОК 2');
         els.titleEnemy.classList.remove('active-turn');
       } else if (isOnline) {
-        els.titleP1.textContent = 'МОЁ ПОЛЕ';
-        els.titleEnemy.textContent = onlineOpponentName ? `ВРАГ: ${onlineOpponentName}` : 'ПОЛЕ СОПЕРНИКА';
+        els.titleP1.textContent = t('МОЁ ПОЛЕ');
+        els.titleEnemy.textContent = onlineOpponentName ? (t('ВРАГ:') + ' ' + onlineOpponentName) : t('ПОЛЕ СОПЕРНИКА');
         els.titleEnemy.classList.toggle('active-turn', phase === 'battle' && currentPlayer !== onlineMyPlayer());
       } else {
-        els.titleP1.textContent = mode === 'ai' ? 'МОЁ ПОЛЕ' : 'ИГРОК 1';
-        els.titleEnemy.textContent = mode === 'ai' ? 'ПОЛЕ КОМПЬЮТЕРА' : 'ИГРОК 2';
+        els.titleP1.textContent = mode === 'ai' ? t('МОЁ ПОЛЕ') : t('ИГРОК 1');
+        els.titleEnemy.textContent = mode === 'ai' ? t('ПОЛЕ КОМПЬЮТЕРА') : t('ИГРОК 2');
         els.titleEnemy.classList.toggle('active-turn',
           (mode === 'ai' && currentPlayer === 1) ||
           (mode === 'local' && currentPlayer === 2)
@@ -2387,49 +2394,49 @@
 
   function updateStatus() {
     if (phase === 'lobby' && mode === 'online') {
-      els.statusPhase.textContent = onlineRoomCode ? `Комната ${onlineRoomCode}` : 'Онлайн — лобби';
+      els.statusPhase.textContent = onlineRoomCode ? (t('Комната') + ' ' + onlineRoomCode) : t('Онлайн — лобби');
       els.statusHint.textContent = onlineWaitingOpponent
-        ? 'Скопируйте ссылку и отправьте другу. Он откроет её в браузере.'
-        : 'Создайте комнату или введите код от друга.';
+        ? t('Скопируйте ссылку и отправьте другу. Он откроет её в браузере.')
+        : t('Создайте комнату или введите код от друга.');
     } else if (phase === 'setup') {
       const name = mode === 'online'
-        ? (onlineOpponentName ? `против ${onlineOpponentName}` : 'ждём соперника')
-        : (setupPlayer === 1 ? 'Игрок 1' : 'Игрок 2');
-      els.statusPhase.textContent = `Расстановка — ${name} · ${boardSize}×${boardSize}`;
+        ? (onlineOpponentName ? (t('против') + ' ' + onlineOpponentName) : t('ждём соперника'))
+        : (setupPlayer === 1 ? t('Игрок 1') : t('Игрок 2'));
+      els.statusPhase.textContent = `${t('Расстановка')} — ${name} · ${boardSize}×${boardSize}`;
       els.statusHint.textContent = mode === 'online'
-        ? (onlineSubmitted ? 'Флот отправлен. Ждём соперника…' : 'Расставьте корабли и нажмите «К бою!».')
+        ? (onlineSubmitted ? t('Флот отправлен. Ждём соперника…') : t('Расставьте корабли и нажмите «К бою!».'))
         : (mode === 'ai' && setupPlayer === 1
-          ? 'Клик по полю — поставить корабль. «Авто» — случайно. «К бою!» — когда флот готов.'
-          : 'Выберите корабль слева, клик — поставить. «Поворот» — направление.');
+          ? t('Клик по полю — поставить корабль. «Авто» — случайно. «К бою!» — когда флот готов.')
+          : t('Выберите корабль слева, клик — поставить. «Поворот» — направление.'));
     } else if (phase === 'battle') {
       if (mode === 'online') {
         const mine = currentPlayer === onlineMyPlayer();
-        els.statusPhase.textContent = mine ? 'Ваш ход — стреляйте!' : 'Ход соперника…';
+        els.statusPhase.textContent = mine ? t('Ваш ход — стреляйте!') : t('Ход соперника…');
         els.statusHint.textContent = mine
-          ? 'Кликните по правому полю. Попал — стреляете снова.'
-          : 'Подождите, соперник целится…';
+          ? t('Кликните по правому полю. Попал — стреляете снова.')
+          : t('Подождите, соперник целится…');
       } else if (mode === 'ai') {
-        els.statusPhase.textContent = currentPlayer === 1 ? 'Ваш ход — стреляйте!' : 'Ход компьютера…';
+        els.statusPhase.textContent = currentPlayer === 1 ? t('Ваш ход — стреляйте!') : t('Ход компьютера…');
         els.statusHint.textContent = currentPlayer === 1
-          ? 'Кликните по полю компьютера. Попал — стреляете снова.'
-          : 'Подождите, сонар обрабатывает…';
+          ? t('Кликните по полю компьютера. Попал — стреляете снова.')
+          : t('Подождите, сонар обрабатывает…');
       } else {
-        els.statusPhase.textContent = `Бой — ход игрока ${currentPlayer}`;
+        els.statusPhase.textContent = `${t('Бой — ход игрока')} ${currentPlayer}`;
         els.statusHint.textContent = currentPlayer === 1
-          ? 'Игрок 1 стреляет по правому полю.'
-          : 'Игрок 2 стреляет по левому полю.';
+          ? t('Игрок 1 стреляет по правому полю.')
+          : t('Игрок 2 стреляет по левому полю.');
       }
     } else if (phase === 'ended') {
-      els.statusPhase.textContent = 'Партия окончена';
+      els.statusPhase.textContent = t('Партия окончена');
       els.statusHint.textContent = battleReview
-        ? 'Видны все корабли — можно изучить расстановку. «Новая игра» слева.'
-        : 'Нажмите «Посмотреть поле» в окне результата.';
+        ? t('Видны все корабли — можно изучить расстановку. «Новая игра» слева.')
+        : t('Нажмите «Посмотреть поле» в окне результата.');
     }
     const dockKey = mode === 'online' ? myBoardKey() : (setupPlayer === 1 ? 'p1' : 'p2');
     els.statShips.textContent = phase === 'battle'
-      ? `Враг: ~${Math.max(0, totalFleetCells() - countHits(mode === 'online' ? boards[myShotsKey()] : getShotsBoard(currentPlayer)))} клеток`
-      : `Корабли: ${dockRemaining[dockKey].length} / ${fleet.length}`;
-    els.statShots.textContent = `Выстрелы: ${shots}`;
+      ? `${t('Враг:')} ~${Math.max(0, totalFleetCells() - countHits(mode === 'online' ? boards[myShotsKey()] : getShotsBoard(currentPlayer)))} ${t('клеток')}`
+      : `${t('Корабли:')} ${dockRemaining[dockKey].length} / ${fleet.length}`;
+    els.statShots.textContent = `${t('Выстрелы:')} ${shots}`;
     const showDock = phase === 'setup' && (mode !== 'online' || (!onlineSubmitted && !onlineWaitingOpponent));
     const showSize = (phase === 'setup' || (phase === 'lobby' && mode === 'online')) && !onlineRoomCode;
     els.dockPanel.style.display = showDock ? 'block' : 'none';
@@ -2929,6 +2936,7 @@
     grid.addEventListener('mouseleave', () => { hoverCell = null; if (phase === 'setup') renderBoards(); });
   });
 
+  if (typeof window.applyDomI18n === 'function') window.applyDomI18n();
   initLabels();
   buildGrid(els.gridP1);
   buildGrid(els.gridEnemy);

@@ -379,6 +379,7 @@
   </div>
 </div>
 
+<script src="i18n.js"></script>
 <script>
   (function(){
     // ---------- DOM ----------
@@ -391,12 +392,13 @@
     const sidebarPanelBar = document.getElementById('sidebarPanelBar');
     const sidebarPanelTitle = document.getElementById('sidebarPanelTitle');
     const sidebarCollapseBtn = document.getElementById('sidebarCollapseBtn');
+    const t = (s) => (typeof window.t === 'function' ? window.t(s) : s);
     const SIDEBAR_TITLE_EXPANDED = '❌ КРЕСТИКИ-НОЛИКИ БЕЗДНЫ';
     const SIDEBAR_TITLE_COLLAPSED = '▲ Развернуть панель';
     function setSidebarCollapsed(collapsed) {
       if (!sidebarRoot) return;
       sidebarRoot.classList.toggle('sidebar-collapsed', collapsed);
-      if (sidebarPanelTitle) sidebarPanelTitle.textContent = collapsed ? SIDEBAR_TITLE_COLLAPSED : SIDEBAR_TITLE_EXPANDED;
+      if (sidebarPanelTitle) sidebarPanelTitle.textContent = collapsed ? t(SIDEBAR_TITLE_COLLAPSED) : t(SIDEBAR_TITLE_EXPANDED);
       if (sidebarPanelBar) sidebarPanelBar.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     }
     if (sidebarCollapseBtn && sidebarRoot) {
@@ -513,12 +515,16 @@
     
     function updateUI(){
       if(gameOver){
-        statusDiv.innerHTML = winSet.size ? `🏆 ПОБЕДА! ${turn === 'X' ? 'КРАСНЫЙ КРЕСТ' : 'СИНИЙ НОЛИК'} выиграл!` : `🤝 НИЧЬЯ!`;
+        statusDiv.innerHTML = winSet.size
+          ? `🏆 ${t('ПОБЕДА!')} ${turn === 'X' ? t('КРАСНЫЙ КРЕСТ') : t('СИНИЙ НОЛИК')} ${t('выиграл!')}`
+          : `🤝 ${t('НИЧЬЯ!')}`;
       } else {
-        statusDiv.innerHTML = turn === 'X' ? '🔴 ТВОЙ ХОД! Поставь КРАСНЫЙ КРЕСТИК' : '🔵 AI думает ... (ставит синий нолик)';
+        statusDiv.innerHTML = turn === 'X'
+          ? t('🔴 ТВОЙ ХОД! Поставь КРАСНЫЙ КРЕСТИК')
+          : t('🔵 AI думает ... (ставит синий нолик)');
       }
       if(turn !== 'X' || gameOver) selectedCellK = null;
-      infoBadge.innerText = `📐 ${size}×${size}×${size}  |  цель: ${targetLen} в ряд`;
+      infoBadge.innerText = `📐 ${size}×${size}×${size}  |  ${t('цель:')} ${targetLen} ${t('в ряд')}`;
     }
     
     function initGame(newSize){
@@ -796,8 +802,8 @@
       ctx.font = '11px "Segoe UI",system-ui,sans-serif';
       ctx.fillStyle = '#afcbff';
       const hintY = W < 420 ? 16 : 18;
-      ctx.fillText('Один тап / клик — выбор сферы · двойной тап / двойной ЛКМ — крестик', 10, hintY);
-      ctx.fillText('Палец / ЛКМ+drag — вращение  ·  два пальца / колёсико — зум', 10, hintY + (W < 420 ? 14 : 16));
+      ctx.fillText(t('Один тап / клик — выбор сферы · двойной тап / двойной ЛКМ — крестик'), 10, hintY);
+      ctx.fillText(t('Палец / ЛКМ+drag — вращение  ·  два пальца / колёсико — зум'), 10, hintY + (W < 420 ? 14 : 16));
     }
     
     function resizeAndDraw(){
@@ -1360,6 +1366,8 @@
       else if(!gameOver && turn === 'X') statusDiv.innerHTML = "Сейчас твой ход! Поставь красный крестик.";
     });
     
+    if (typeof window.applyDomI18n === 'function') window.applyDomI18n();
+    if (sidebarPanelTitle) sidebarPanelTitle.textContent = t(SIDEBAR_TITLE_EXPANDED);
     initGame(3);
   })();
 </script>
