@@ -1,0 +1,535 @@
+/* Bezdna i18n: Russian source strings → English. Switch reloads the page. */
+(function () {
+  const KEY = 'bezdna_lang_v1';
+  const EN = {
+    // levels
+    'НОВИЧОК': 'BEGINNER',
+    'ЛЮБИТЕЛЬ': 'AMATEUR',
+    '4 РАЗРЯД': '4TH CAT.',
+    '3 РАЗРЯД': '3RD CAT.',
+    '2 РАЗРЯД': '2ND CAT.',
+    '1 РАЗРЯД': '1ST CAT.',
+    'КМС': 'CM',
+    'МС': 'IM',
+    'ГРОССМЕЙСТЕР': 'GRANDMASTER',
+    'БОГ': 'GOD',
+    'КМС·МС·ГМ·БОГ': 'CM·IM·GM·GOD',
+
+    // pieces
+    'ПЕШКА': 'PAWN', 'пешка': 'pawn', 'пешку': 'pawn', 'Пешка': 'Pawn',
+    'КОНЬ': 'KNIGHT', 'конь': 'knight', 'коня': 'knight', 'Конь': 'Knight',
+    'СЛОН': 'BISHOP', 'слон': 'bishop', 'слона': 'bishop', 'Слон': 'Bishop',
+    'ЛАДЬЯ': 'ROOK', 'ладья': 'rook', 'ладью': 'rook', 'Ладья': 'Rook',
+    'ФЕРЗЬ': 'QUEEN', 'ферзь': 'queen', 'ферзя': 'queen', 'Ферзь': 'Queen',
+    'КОРОЛЬ': 'KING', 'король': 'king', 'короля': 'king',
+    '♟ ПЕШКА': '♟ PAWN', '♞ КОНЬ': '♞ KNIGHT', '♝ СЛОН': '♝ BISHOP',
+    '♜ ЛАДЬЯ': '♜ ROOK', '♛ ФЕРЗЬ': '♛ QUEEN', '♚ КОРОЛЬ': '♚ KING',
+    'фигура': 'piece', 'фигуру': 'piece',
+
+    // colors
+    'БЕЛЫЕ': 'WHITE', 'БЕЛЫМ': 'WHITE', 'белые': 'white', 'белый': 'white', 'белая': 'white', 'белую': 'white', 'белого': 'white',
+    'ЧЁРНЫЕ': 'BLACK', 'ЧЁРНЫМ': 'BLACK', 'чёрные': 'black', 'чёрный': 'black', 'чёрная': 'black', 'чёрную': 'black', 'чёрного': 'black',
+    'БЕЛЫЕ:': 'WHITE:', 'ЧЁРНЫЕ:': 'BLACK:',
+    'черные': 'black',
+
+    // menu
+    'БЕЗДНА': 'BEZDNA',
+    'БЕЗДНА // МЕНЮ': 'BEZDNA // MENU',
+    '🎮 ГЛАВНАЯ': '🎮 HOME',
+    '📖 ОБУЧЕНИЕ': '📖 LEARN',
+    '📖 Обучение': '📖 Learn',
+    '❓ ДЕМО': '❓ DEMO',
+    '🧩 ЗАДАЧИ': '🧩 QUESTS',
+    '🧩 Задачи': '🧩 Quests',
+    'ℹ️ О ПРОЕКТЕ': 'ℹ️ ABOUT',
+    '⭐ РЕЙТИНГ И ЗВАНИЯ': '⭐ RATING & TITLES',
+    '💬 ОТЗЫВ': '💬 FEEDBACK',
+    '🌐 СЕТЕВАЯ ИГРА': '🌐 ONLINE PLAY',
+    '💎 ПОДПИСКА': '💎 SUBSCRIPTION',
+    '❤️ ПОДДЕРЖАТЬ ПРОЕКТ': '❤️ SUPPORT THE PROJECT',
+    '🎁 ПОДАРИТЬ': '🎁 GIFT',
+    '❌ КРЕСТИКИ-НОЛИКИ': '❌ TIC-TAC-TOE',
+    '🚢 МОРСКОЙ БОЙ': '🚢 BATTLESHIP',
+    'Открыть/закрыть меню': 'Open/close menu',
+    '👤 ИГРОК': '👤 PLAYER',
+    'ИГРОК': 'PLAYER',
+    'Гость': 'Guest',
+    'Инстаграм': 'Instagram',
+
+    // game controls
+    '🔄 НОВАЯ ПАРТИЯ': '🔄 NEW GAME',
+    '↩️ ОТМЕНИТЬ': '↩️ UNDO',
+    '↩️ ОТМЕНИТЬ ХОД': '↩️ UNDO MOVE',
+    '🔦 ПОДСВЕТИТЬ': '🔦 HIGHLIGHT',
+    '▶️ ПРОДОЛЖИТЬ': '▶️ CONTINUE',
+    '⋯ ЕЩЁ': '⋯ MORE',
+    '💾 СОХРАНИТЬ PGN': '💾 SAVE PGN',
+    '📄 СОХРАНИТЬ TXT': '📄 SAVE TXT',
+    '🎥 ЗАПИСЬ ВИДЕО': '🎥 RECORD VIDEO',
+    '⏱️ 5 СЕК КЛИП': '⏱️ 5 SEC CLIP',
+    '🧭 КРАТКАЯ СПРАВКА': '🧭 QUICK TIP',
+    '🚪 ВХОД В КУБ': '🚪 ENTER THE CUBE',
+    '○ ПАНЕЛЬ': '○ PANEL',
+    '✖ ПАНЕЛЬ': '✖ PANEL',
+    '📜 ХОДЫ': '📜 MOVES',
+    '⚔️ ТРОФЕИ': '⚔️ TROPHIES',
+    '🏆 РАЗРЯД AI': '🏆 AI LEVEL',
+    '🔒 ПРЕМИУМ': '🔒 PREMIUM',
+    '💎 ОТКРЫТЬ': '💎 UNLOCK',
+    'ЕЩЁ 4 УРОВНЯ В ПОДПИСКЕ': '4 MORE LEVELS IN SUBSCRIPTION',
+    'Открыть подписку': 'Open subscription',
+    'Свернуть историю': 'Collapse history',
+    'Развернуть историю': 'Expand history',
+    'Показать/скрыть правую панель': 'Show/hide right panel',
+    'Отменить ход. Только против компьютера.': 'Undo move. AI games only.',
+    'Отменить последний ход': 'Undo last move',
+    'Очистить историю ходов': 'Clear move history',
+    'Сохранить историю в формате PGN': 'Save history as PGN',
+    'Сохранить историю в TXT': 'Save history as TXT',
+    'В сетевой партии откат нельзя': 'No undo in online games',
+    'Откат только в партии с компьютером': 'Undo only vs computer',
+
+    // status
+    '⚪ ХОД БЕЛЫХ': '⚪ WHITE TO MOVE',
+    '⚫ ХОД ЧЁРНЫХ': '⚫ BLACK TO MOVE',
+    '⚠️ ШАХ! ⚠️': '⚠️ CHECK! ⚠️',
+    '🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ': '🎯 CLICK A PIECE → GREEN/RED ORBS → CLICK AN ORB',
+    '🤖 AI: ЧЁРНЫЕ (ЖДЁТ ХОДА)': '🤖 AI: BLACK (WAITING)',
+    '🔄 ПКМ + DRAG: КАМЕРА': '🔄 RMB + DRAG: CAMERA',
+    '🖱️ ЛКМ + DRAG: ВРАЩЕНИЕ': '🖱️ LMB + DRAG: ROTATE',
+    'ХОД ОТМЕНЁН': 'MOVE UNDONE',
+    'МАТ!': 'CHECKMATE!',
+    'НИЧЬЯ': 'DRAW',
+    'ПОБЕДА!': 'VICTORY!',
+    'ПОРАЖЕНИЕ!': 'DEFEAT!',
+    'ПОБЕДИЛИ БЕЛЫЕ': 'WHITE WINS',
+    'ВЗЯЛ': 'TOOK',
+    'Подсветка': 'Highlight',
+
+    // intro
+    'ВХОД': 'ENTER',
+    '[ ДА ]': '[ YES ]',
+    '[ НЕТ ]': '[ NO ]',
+    'НАЖМИТЕ ПРОБЕЛ ИЛИ КЛИКНИТЕ ЧТОБЫ ПРОПУСТИТЬ': 'PRESS SPACE OR CLICK TO SKIP',
+    'СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово.': 'SYSTEM: Initializing BEZDNA module...\nLoading spatial coordinates...\nReady.',
+    'ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?': 'ARE YOU READY TO ENTER BEZDNA AND PLAY A GAME?',
+    'ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ.': 'YOU MADE YOUR CHOICE.\nTHE GATES ARE OPEN.',
+    'ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс...': 'ACCESS DENIED.\nEnding session...',
+
+    // onboarding / space intro
+    'Быстрый старт (30 сек)': 'Quick start (30 sec)',
+    'Пропустить': 'Skip',
+    'Повторить': 'Again',
+    'Вход в куб': 'Enter the cube',
+    'Сразу к партии': 'Skip to game',
+    'К партии': 'To the game',
+    '1/3: выберите фигуру.': '1/3: select a piece.',
+    '2/3: выберите доступный ход.': '2/3: pick a legal move.',
+    '3/3: сделайте ещё один ход.': '3/3: make one more move.',
+
+    // promotion / result
+    'ВЫБЕРИТЕ ФИГУРУ': 'CHOOSE A PIECE',
+    'НАЖМИТЕ ФИГУРУ': 'TAP A PIECE',
+    'ФЕРЗЬ | НАЖМИТЕ ФИГУРУ': 'QUEEN | TAP A PIECE',
+    '📣 ПОДЕЛИТЬСЯ': '📣 SHARE',
+    'Отправить друзьям или опубликовать': 'Share with friends or post',
+    'ПАТ!<br>Ничья': 'STALEMATE!<br>Draw',
+    '🌌 ПАТ! НИЧЬЯ! 🌌': '🌌 STALEMATE! DRAW! 🌌',
+
+    // subscription / donate / gift
+    '💎 ПРЕМИУМ ПОДПИСКА': '💎 PREMIUM SUBSCRIPTION',
+    'Доступно сейчас:': 'Available now:',
+    'Планируется (roadmap):': 'Planned (roadmap):',
+    '10 000 ₽ / ГОД': '10,000 ₽ / YEAR',
+    'КУПИТЬ': 'BUY',
+    'ОТМЕНА': 'CANCEL',
+    'ЗАКРЫТЬ': 'CLOSE',
+    'Что получаю сразу?': 'What do I get right away?',
+    'Как долго?': 'How long?',
+    'Когда сеть?': 'When is online play?',
+    '🎁 ПОДАРИТЬ ПОДПИСКУ': '🎁 GIFT A SUBSCRIPTION',
+    'ФУНКЦИЯ ПОДАРКОВ ВРЕМЕННО ОТКЛЮЧЕНА.<br>\n      ПОДКЛЮЧИМ ПОСЛЕ ИНТЕГРАЦИИ ОФИЦИАЛЬНОГО ПЛАТЕЖНОГО СЕРВИСА.': 'GIFTING IS TEMPORARILY DISABLED.<br>\n      WE WILL ENABLE IT AFTER THE PAYMENT SERVICE IS CONNECTED.',
+    'НИКНЕЙМ ДРУГА': "FRIEND'S NICKNAME",
+    'НИКНЕЙМ': 'NICKNAME',
+    'СКОРО ДОСТУПНО': 'COMING SOON',
+    '❤️ ПОДДЕРЖАТЬ ПРОЕКТ': '❤️ SUPPORT THE PROJECT',
+    'Игра бесплатная. Поддержка проекта — 1000 ₽.<br>\n      Разовый платёж, без подписки и без автосписания.': 'The game is free. Support the project — 1000 ₽.<br>\n      One-time payment, no subscription, no auto-renewal.',
+    'ОПЛАТИТЬ 1000 ₽': 'PAY 1000 ₽',
+
+    // network
+    '🌐 СЕТЕВАЯ ИГРА': '🌐 ONLINE PLAY',
+    '🔐 АККАУНТ ИГРОКА': '🔐 PLAYER ACCOUNT',
+    'ЗАРЕГИСТРИРОВАТЬСЯ': 'SIGN UP',
+    'ВОЙТИ': 'LOG IN',
+    'ВЫЙТИ': 'LOG OUT',
+    'ВЫСЛАТЬ ССЫЛКУ': 'RESEND LINK',
+    '▶ ИГРАТЬ': '▶ PLAY',
+    '⛔ ОТМЕНИТЬ ПОИСК': '⛔ CANCEL SEARCH',
+    '📨 ПРИГЛАСИТЬ ПО НИКУ': '📨 INVITE BY NICK',
+    '🎮 ИСКАТЬ СВОБОДНОГО СОПЕРНИКА': '🎮 FIND AN OPPONENT',
+    '🟢 Онлайн игроки': '🟢 Online players',
+    'Список загружается...': 'Loading list...',
+    'Пока никого онлайн.': 'Nobody online yet.',
+    'Поиск не запущен.': 'Search is not running.',
+    'Поиск остановлен.': 'Search stopped.',
+    'Поиск уже идет...': 'Search already running...',
+    'Входим...': 'Signing in...',
+    'EMAIL': 'EMAIL',
+    'НИК ДЛЯ РЕГИСТРАЦИИ': 'NICKNAME FOR SIGN-UP',
+    'ПАРОЛЬ ОТ 8 СИМВОЛОВ': 'PASSWORD (8+ CHARS)',
+    'ПАРОЛЬ ДЛЯ ВХОДА': 'LOGIN PASSWORD',
+    'КОНТАКТ (TELEGRAM ИЛИ EMAIL)': 'CONTACT (TELEGRAM OR EMAIL)',
+    'НИК СОПЕРНИКА ДЛЯ ПРИГЛАШЕНИЯ': "OPPONENT'S NICKNAME",
+    'Некорректный email.': 'Invalid email.',
+    'Этот ник уже занят.': 'This nickname is taken.',
+    'Неверный email или пароль.': 'Wrong email or password.',
+    'Заполните email и пароль.': 'Enter email and password.',
+    'Укажите ник и контакт.': 'Enter nickname and contact.',
+    'Сетевая игра онлайн': 'Online multiplayer',
+    'Ошибка:': 'Error:',
+    'не указан': 'not set',
+    'пригласить': 'invite',
+    '(рейтинговая)': '(rated)',
+    '(без рейтинга)': '(unrated)',
+    'партий(и) осталось': 'games left',
+    '🧪 КАЛИБРОВКА:': '🧪 CALIBRATION:',
+    'ВАШ ТЕКУЩИЙ РЕЙТИНГ:': 'YOUR CURRENT RATING:',
+    '🏆 ЛУЧШИЙ РЕЙТИНГ:': '🏆 PEAK RATING:',
+    'СЛЕДУЮЩЕЕ ЗВАНИЕ:': 'NEXT TITLE:',
+    '📊 ПОСЛЕДНЕЕ ИЗМЕНЕНИЕ:': '📊 LAST CHANGE:',
+
+    // rating titles
+    'ТЬМА': 'DARKNESS',
+    'СУМЕРКИ': 'TWILIGHT',
+    'ПОЛУМРАК': 'DUSK',
+    'СВЕТ': 'LIGHT',
+    'СТРАННИК': 'WANDERER',
+    'МАСТЕР': 'MASTER',
+    'ХРАНИТЕЛЬ': 'KEEPER',
+    'АРХИТЕКТОР': 'ARCHITECT',
+    'ВЛАСТЕЛИН': 'OVERLORD',
+    '0-799 — 🌑 ТЬМА': '0-799 — 🌑 DARKNESS',
+    '800-999 — 🌒 СУМЕРКИ': '800-999 — 🌒 TWILIGHT',
+    '1000-1199 — 🌓 ПОЛУМРАК': '1000-1199 — 🌓 DUSK',
+    '1200-1399 — 🌕 СВЕТ': '1200-1399 — 🌕 LIGHT',
+    '1400-1599 — 🚶 СТРАННИК': '1400-1599 — 🚶 WANDERER',
+    '1600-1799 — ⚔️ МАСТЕР': '1600-1799 — ⚔️ MASTER',
+    '1800-1999 — 🛡️ ХРАНИТЕЛЬ': '1800-1999 — 🛡️ KEEPER',
+    '2000-2199 — 🜁 АРХИТЕКТОР': '2000-2199 — 🜁 ARCHITECT',
+    '2200-2399 — 👑 ВЛАСТЕЛИН': '2200-2399 — 👑 OVERLORD',
+    '2400+ — 🕳️ БЕЗДНА': '2400+ — 🕳️ BEZDNA',
+    'СУМЕРКИ (800)': 'TWILIGHT (800)',
+    'ПОЛУМРАК (1000)': 'DUSK (1000)',
+    'СВЕТ (1200)': 'LIGHT (1200)',
+    'СТРАННИК (1400)': 'WANDERER (1400)',
+    'МАСТЕР (1600)': 'MASTER (1600)',
+    'ХРАНИТЕЛЬ (1800)': 'KEEPER (1800)',
+    'АРХИТЕКТОР (2000)': 'ARCHITECT (2000)',
+    'ВЛАСТЕЛИН (2200)': 'OVERLORD (2200)',
+    'БЕЗДНА (2400)': 'BEZDNA (2400)',
+
+    // tutorial arena
+    'ЗАПИСЬ ХОДА': 'MOVE LOG',
+    'Кто, откуда и куда. x — кого взяли.': 'Who, from, to. x — what was captured.',
+    'Пока пусто. После хода запись появится здесь.': 'Empty for now. After a move, the line appears here.',
+    'Левая кнопка мыши крутит куб. Колесо приближает.': 'Left mouse button rotates the cube. Wheel zooms.',
+    'Нажмите фигуру. Потом зелёный шар — это ход.': 'Click a piece. Then a green orb — that is the move.',
+    '🔄 СБРОС': '🔄 RESET',
+    '✖ ВЫХОД': '✖ EXIT',
+    'Вернуть фигуру и убрать последнюю строку': 'Put the piece back and remove the last line',
+    'Ход отменён. Фигура снова на старой клетке, запись убрана. Можно ходить заново: фигура, потом шар.': 'Move undone. Piece back on the old square, log line removed. Try again: piece, then orb.',
+
+    // learning page
+    'Быстрый старт за 60 секунд': 'Quick start in 60 seconds',
+    'Прогресс: 0/5': 'Progress: 0/5',
+    '1) Цель партии': '1) Goal of the game',
+    '2) Как сделать первый ход': '2) How to make the first move',
+    '3) Как пишется клетка': '3) How a square is written',
+    '4) Камера': '4) Camera',
+    '5) Закрепление': '5) Practice',
+    '✅ ПОНЯТНО': '✅ GOT IT',
+    '▶ ПРОВЕРИТЬ В ПАРТИИ': '▶ TRY IN A GAME',
+    '▶ Проверить в партии': '▶ Try in a game',
+    '🎮 СЫГРАТЬ С AI': '🎮 PLAY VS AI',
+    '← ВЕРНУТЬСЯ К ИГРЕ': '← BACK TO GAME',
+    '❓ ОТКРЫТЬ ДЕМО': '❓ OPEN DEMO',
+    'Прогресс миссий: 0/5': 'Quest progress: 0/5',
+    '✅ Выполнено': '✅ Done',
+    'Миссия 1: быстрый мат-сетап': 'Quest 1: quick mate setup',
+    'Миссия 2: контроль осей': 'Quest 2: control the axes',
+    'Миссия 3: диагонали в объеме': 'Quest 3: diagonals in space',
+    'Миссия 4: не зевнуть мат': 'Quest 4: do not hang mate',
+    '5 коротких миссий. Отмечайте прогресс и сразу проверяйте идею в партии.': '5 short quests. Mark progress and try the idea in a game right away.',
+
+    // feedback
+    '💬 ОТЗЫВ / БАГ-РЕПОРТ (БЕТА)': '💬 FEEDBACK / BUG REPORT (BETA)',
+    '🐞 БАГ': '🐞 BUG',
+    '💡 ИДЕЯ': '💡 IDEA',
+    '⚖️ БАЛАНС/AI': '⚖️ BALANCE/AI',
+    '✉️ ДРУГОЕ': '✉️ OTHER',
+    'ОТПРАВИТЬ': 'SEND',
+    'Отправляем отзыв...': 'Sending feedback...',
+    'Добавьте описание проблемы.': 'Please describe the issue.',
+    'Сообщение:': 'Message:',
+    'Контакт (email / tg, не обязательно)': 'Contact (email / tg, optional)',
+    'Опишите, что случилось: шаги, что ожидали, что получилось, устройство/браузер': 'Describe what happened: steps, what you expected, what you got, device/browser',
+
+    // video
+    '🔴 ИДЁТ ЗАПИСЬ ВИДЕО!': '🔴 RECORDING!',
+    '⏹️ ОСТАНОВИТЬ (🔴 REC)': '⏹️ STOP (🔴 REC)',
+    'Видео сохранено': 'Video saved',
+    '✅ Видео сохранено!': '✅ Video saved!',
+    'Ошибка записи:': 'Recording error:',
+
+    // misc common dynamics
+    'на': 'to',
+    'с': 'from',
+    'Действует до': 'Valid until',
+    'Игра против AI': 'Play vs AI',
+    'Кооператив против AI': 'Co-op vs AI',
+    'Морской бой в Бездне': 'Battleship in Bezdna',
+    'Крестики-нолики в Бездне': 'Tic-tac-toe in Bezdna',
+    'БЕЗДНА — 3D шахматы': 'BEZDNA — 3D chess',
+    'Three.js не загружен.': 'Three.js failed to load.',
+    'Неизвестный': 'Unknown',
+    'Игрок_Бездны': 'Bezdna_Player',
+    '© 2026 Иван Савельев. Все права защищены.': '© 2026 Ivan Savelyev. All rights reserved.',
+    '- пишите что нужно улучшить.': '- tell us what to improve.',
+    'Инстаграм @vibekobo - пишите что нужно улучшить.': 'Instagram @vibekobo — tell us what to improve.',
+
+    // auto-added missing strings
+    'Ошибка: ': 'Error: ',
+    'Действует до ': 'Valid until ',
+    ' (рейтинговая)': ' (rated)',
+    'Ошибка записи: ': 'Recording error: ',
+    ' (без рейтинга)': ' (unrated)',
+    'Регистрируем аккаунт...': 'Creating account...',
+    '🟢 Сервер сети подключен.': '🟢 Network server connected.',
+    '❌ Приглашение отклонено.': '❌ Invite declined.',
+    'Инвайт-текст скопирован.': 'Invite text copied.',
+    '↩️ Это уже начало партии.': '↩️ This is already the start of the game.',
+    'Скопируй текст вручную:\n\n': 'Copy the text manually:\n\n',
+    '3/3: подтвердите первый ход.': '3/3: confirm the first move.',
+    'МАКСИМАЛЬНОЕ ЗВАНИЕ ДОСТИГНУТО': 'MAX TITLE REACHED',
+    '🔎 Ищем свободного соперника...': '🔎 Looking for a free opponent...',
+    'Этот email уже зарегистрирован.': 'This email is already registered.',
+    'Сначала дождитесь подбора матча.': 'Wait for matchmaking to finish first.',
+    'Введите email и пароль для входа.': 'Enter email and password to sign in.',
+    'Отправляем ссылку подтверждения...': 'Sending confirmation link...',
+    '✅ Вход выполнен. Email подтвержден.': '✅ Signed in. Email verified.',
+    'Укажите email, куда выслать ссылку.': 'Enter the email for the confirmation link.',
+    'Ошибка: 3D сцена не инициализирована': 'Error: 3D scene is not initialized',
+    '✅ Ссылка отправлена. Проверьте почту.': '✅ Link sent. Check your email.',
+    'Ник должен быть не короче 2 символов.': 'Nickname must be at least 2 characters.',
+    'Укажите ник соперника для приглашения.': 'Enter the opponent nickname to invite.',
+    '✅ Вы в списке раннего доступа. Спасибо!': '✅ You are on the early-access list. Thanks!',
+    '❌ Игрок с таким ником не найден онлайн.': '❌ No online player with that nickname.',
+    'В сетевой партии ходы откатывать нельзя.': 'You cannot undo moves in an online game.',
+    'Пароль должен быть не короче 8 символов.': 'Password must be at least 8 characters.',
+    'Вход в куб открывается до сетевой партии.': 'Enter the cube opens before an online game.',
+    '🌐 СЕТЕВАЯ ИГРА: ВЫ БЕЛЫЕ, ВАШ ПЕРВЫЙ ХОД.': '🌐 ONLINE: YOU ARE WHITE, YOUR MOVE FIRST.',
+    'Ссылка подтверждения устарела или неверна.': 'Confirmation link expired or is invalid.',
+    '⚠ Ход с патом отменён. Выберите другой ход.': '⚠ Stalemate move cancelled. Choose another move.',
+    '⚠ Ход с патом отменён. Выберите другой шар.': '⚠ Stalemate move cancelled. Choose another orb.',
+    'ℹ️ Подсветка: сначала сделайте хотя бы 1 ход': 'ℹ️ Highlight: make at least 1 move first',
+    'Вы вышли из аккаунта. Можно играть как гость.': 'You signed out. You can play as a guest.',
+    '❌ Ход соперника не прошел локальную проверку.': '❌ Opponent move failed local validation.',
+    '🌐 СЕТЕВАЯ ИГРА: ВЫ ЧЕРНЫЕ, ОЖИДАЙТЕ ХОД БЕЛЫХ.': '🌐 ONLINE: YOU ARE BLACK, WAIT FOR WHITE.',
+    'Заполните ник, email и пароль для регистрации.': 'Fill in nickname, email and password to sign up.',
+    '✅ Текст скопирован — вставь в чат или соцсеть!': '✅ Text copied — paste it into a chat or social post!',
+    '⚠ Этот ход ведёт к ПАТУ (ничья). Выполнить его?': '⚠ This move leads to STALEMATE (draw). Play it anyway?',
+    '🌐 Ход соперника. Подождите, пока придет его ход.': "🌐 Opponent's turn. Wait for their move.",
+    '. Потом вернётся разряд, который был до покупки.': '. Then the AI level returns to what it was before purchase.',
+    '🔴 ЗАПИСЬ АКТИВНА... Нажмите кнопку для остановки.': '🔴 RECORDING... Press the button to stop.',
+    '✅ Ваше приглашение принято. Подключаем к партии...': '✅ Your invite was accepted. Joining the game...',
+    '❌ Не найдена фигура соперника для применения хода.': '❌ Opponent piece not found to apply the move.',
+    '⚠️ Соединение потеряно. Пытаемся переподключиться...': '⚠️ Connection lost. Trying to reconnect...',
+    '✅ Email подтвержден. Можно играть рейтинговые партии.': '✅ Email verified. You can play rated games.',
+    '✅ Аккаунт создан. Проверьте почту и подтвердите email.': '✅ Account created. Check email and confirm it.',
+    'Без автосписания: год от оплаты, потом прежняя сила AI.': 'No auto-renewal: one year from payment, then previous AI strength.',
+    'Опишите баг или идею. Это отправится разработчику на почту.': 'Describe a bug or idea. It will be emailed to the developer.',
+    'Для бага опишите шаги воспроизведения (хотя бы 20 символов).': 'For a bug, describe the steps to reproduce (at least 20 characters).',
+    'Пока пусто. После хода будет видно, кто откуда пошёл и куда.': 'Empty for now. After a move you will see who went from where to where.',
+    'Подключаемся к серверу... нажмите еще раз через 1-2 секунды.': 'Connecting to server... press again in 1-2 seconds.',
+    '✅ Вход выполнен. Подтвердите email для рейтингового подбора.': '✅ Signed in. Confirm email for rated matchmaking.',
+    'Так нельзя. Король встанет под удар. Выберите другую клетку.': 'Not allowed. The king would be in check. Choose another square.',
+    'Подключаемся к серверу... попробуйте снова через 1-2 секунды.': 'Connecting to server... try again in 1-2 seconds.',
+    'Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ': 'Payment of 10,000 ₽ will open. On this device the subscription is on until ',
+    'Откат ходов — только в партии с компьютером, чтобы разобрать позицию.': 'Undo is only vs the computer, so you can review the position.',
+    'Отменять пока нечего. Сначала ход: нажмите фигуру, потом зелёный шар.': 'Nothing to undo yet. First make a move: click a piece, then a green orb.',
+    'Введите ник получателя. После подключения платежей отправка заработает.': 'Enter the recipient nickname. Sending will work after payments are connected.',
+    'Под удар ходить нельзя: король останется под боем. Такие клетки не загораются.': 'You cannot move into check: the king would stay under attack. Those squares do not light up.',
+    '↩️ Ход отменён. Ещё «Отменить» — раньше. «Продолжить» — играть с этой позиции.': '↩️ Move undone. Undo again — earlier. Continue — play from this position.',
+    'Пока работает только заглушка: подарок будет доступен после подключения платежей.': 'Stub only for now: gifting will work after payments are connected.',
+    'Я записался в ранний доступ сетевой игры БЕЗДНА 3D. Залетай тоже: https://bezdnachess.com/': 'I joined early access for BEZDNA 3D online play. Join too: https://bezdnachess.com/',
+    'Шары на месте. Нажмите зелёный шар — фигура пойдёт туда. Красный шар — она возьмёт чужую фигуру.': 'Orbs are ready. Click a green orb — the piece moves there. A red orb — it captures.',
+    'Шаг 1 из 3. Найди клетку 2e2. Белая цифра 2 — этаж, жёлтая буква e, зелёная цифра 2. Клетка светится. Кликни по ней.': 'Step 1 of 3. Find square 2e2. White digit 2 is the level, yellow letter e, green side digit 2. The square glows. Click it.',
+    'Готово. Ты нашёл клетку, сходил пешкой и поднял ладью на другой этаж. Дальше полная партия: все фигуры на своих местах.': 'Done. You found the square, moved a pawn and lifted a rook to another level. Next is a full game: all pieces in place.',
+    'Шаг 3 из 3. Ладья на 2e2. Эти шары ведут на другой этаж: буква e и зелёная 2 те же, меняется только белая цифра. Кликни шар.': 'Step 3 of 3. Rook on 2e2. These orbs go to another level: letter e and green 2 stay, only the white digit changes. Click an orb.',
+    'Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар — взятие. Белая цифра у куба — этаж, жёлтая буква и зелёная цифра — как на главной.': 'Click a piece. Green orbs show where it can go. Then click an orb. Red orb — capture. White digit on the cube is the level; yellow letter and green digit match the main board.',
+    'Шаг 2 из 3. Пешка на 1e1. Зелёные шары — её ходы: вверх на другой этаж, вглубь к чёрным или сразу в обе стороны. Ближний шар — один шаг, дальний — два. Кликни один шар.': 'Step 2 of 3. Pawn on 1e1. Green orbs are its moves: up a level, deeper toward Black, or both. Near orb — one step, far orb — two. Click one orb.',
+    'Ход отменён. Фигура снова на старой клетке, запись убрана. Можно ходить заново: фигура, потом шар.': 'Move undone. Piece back on the old square, log line removed. Try again: piece, then orb.',
+
+    // language toggle
+    '🌐 EN': '🌐 RU',
+    'Language': 'Language',
+
+    // template fragments
+    'ДУМАЕТ...': 'THINKING...',
+    'ШАХ': 'CHECK',
+    'Пат в партии с AI': 'Stalemate vs AI',
+    'Прогресс:': 'Progress:',
+    'Прогресс миссий:': 'Quest progress:',
+    'Уровень AI:': 'AI level:',
+    'Уровень': 'Level',
+    'доступен только по подписке!': 'is available with a subscription only!',
+    'Доступный максимум без подписки:': 'Max without subscription:',
+    'ошибка сети': 'network error',
+    'ПОДТВЕРЖДЕН': 'VERIFIED',
+    'НЕ ПОДТВЕРЖДЕН': 'NOT VERIFIED',
+    'сервер не ответил': 'server did not respond',
+  };
+
+  // Longer learning / about / network paragraphs
+  Object.assign(EN, {
+    'Поставьте мат королю соперника. В 3D у короля больше путей отхода, поэтому контролируйте несколько уровней сразу.':
+      'Checkmate the opponent’s king. In 3D the king has more escape routes, so control several levels at once.',
+    'Выберите фигуру → выберите зелёный шар. Демо с осями, записью хода и отменой — в левом меню, сразу после «Обучение».':
+      'Select a piece → select a green orb. Demo with axes, move log and undo is in the left menu, right after Learn.',
+    'Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка ферзя на старте: 1e1.':
+      'First the level (white digit), then the yellow letter from White’s side, then the green side digit. Queen starts on 1e1.',
+    'ЛКМ+drag — вращение, ПКМ+drag — камера, колесо — зум.':
+      'LMB+drag — rotate, RMB+drag — camera, wheel — zoom.',
+    'Сыграйте короткую партию с AI и сделайте минимум 5 ходов.':
+      'Play a short game vs AI and make at least 5 moves.',
+    'СЕТЕВОЙ РЕЖИМ УЖЕ ДОСТУПЕН: ИЩИТЕ СВОБОДНОГО СОПЕРНИКА ИЛИ ПРИГЛАСИТЕ ПО НИКУ.<br>\n      ПОЛЕ КОНТАКТА НИЖЕ — ДЛЯ НОВОСТЕЙ О ТУРНИРАХ И РЕЙТИНГОВЫХ СЕЗОНАХ.':
+      'ONLINE MODE IS AVAILABLE: FIND A FREE OPPONENT OR INVITE BY NICKNAME.<br>\n      THE CONTACT FIELD BELOW IS FOR TOURNAMENT AND RATING-SEASON NEWS.',
+    'МОЖНО ИГРАТЬ ГОСТЕМ, НО ДЛЯ ЗАКРЕПЛЕННОГО НИКА И РЕЙТИНГА ЛУЧШЕ ЗАРЕГИСТРИРОВАТЬСЯ.':
+      'YOU CAN PLAY AS A GUEST, BUT FOR A FIXED NICKNAME AND RATING IT IS BETTER TO SIGN UP.',
+    '• Дополнительные уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ':
+      '• Extra AI levels: CM, IM, GRANDMASTER, GOD',
+    '• Приоритетный доступ к новым тестовым функциям':
+      '• Priority access to new test features',
+    '• Сетевая игра (ранний доступ — по заявкам)':
+      '• Online play (early access — by request)',
+    '• Сезонные турниры и рейтинговые матчи':
+      '• Seasonal tournaments and rated matches',
+    'Настоящие трехмерные шахматы на доске 8×8×8. Играйте против AI, приглашайте друзей, смотрите историю партий. Бесплатно, без рекламы.':
+      'Real three-dimensional chess on an 8×8×8 board. Play vs AI, invite friends, review game history. Free, no ads.',
+    'БЕЗДНА — 3D шахматы 8×8×8 | Играть онлайн бесплатно':
+      'BEZDNA — 3D chess 8×8×8 | Play online free',
+  });
+
+  function detect() {
+    try {
+      const q = new URLSearchParams(location.search).get('lang');
+      if (q === 'ru' || q === 'en') {
+        try { localStorage.setItem(KEY, q); } catch (e) {}
+        return q;
+      }
+    } catch (e) {}
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved === 'ru' || saved === 'en') return saved;
+    } catch (e) {}
+    const nav = String(navigator.language || navigator.userLanguage || 'ru').toLowerCase();
+    return nav.startsWith('ru') ? 'ru' : 'en';
+  }
+
+  let lang = detect();
+
+  function t(s) {
+    if (s == null) return s;
+    const str = String(s);
+    if (lang !== 'en') return str;
+    if (Object.prototype.hasOwnProperty.call(EN, str)) return EN[str];
+    return str;
+  }
+
+  function translateAttributes(root) {
+    root.querySelectorAll('[title], [placeholder], [aria-label]').forEach((el) => {
+      ['title', 'placeholder', 'aria-label'].forEach((attr) => {
+        if (!el.hasAttribute(attr)) return;
+        const raw = el.getAttribute(attr);
+        const tr = t(raw);
+        if (tr !== raw) el.setAttribute(attr, tr);
+      });
+    });
+  }
+
+  function translateTextNodes(root) {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach((node) => {
+      const raw = node.nodeValue;
+      if (!raw || !/[А-Яа-яЁё]/.test(raw)) return;
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      const tr = t(trimmed);
+      if (tr === trimmed) return;
+      node.nodeValue = raw.replace(trimmed, tr);
+    });
+  }
+
+  function applyMeta() {
+    if (lang !== 'en') return;
+    document.documentElement.lang = 'en';
+    const title = t('БЕЗДНА — 3D шахматы 8×8×8 | Играть онлайн бесплатно');
+    if (title) document.title = title;
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) {
+      const d = t(desc.getAttribute('content') || '');
+      if (d) desc.setAttribute('content', d);
+    }
+    const ogLocale = document.querySelector('meta[property="og:locale"]');
+    if (ogLocale) ogLocale.setAttribute('content', 'en_US');
+  }
+
+  function applyDomI18n() {
+    if (lang !== 'en') {
+      document.documentElement.lang = 'ru';
+      return;
+    }
+    applyMeta();
+    translateTextNodes(document.body);
+    translateAttributes(document.body);
+  }
+
+  function setLang(next) {
+    const n = next === 'en' ? 'en' : 'ru';
+    try { localStorage.setItem(KEY, n); } catch (e) {}
+    location.reload();
+  }
+
+  function mountToggle() {
+    const drawer = document.getElementById('menu-drawer');
+    if (!drawer || document.getElementById('lang-toggle-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'lang-toggle-btn';
+    btn.className = 'menu-btn';
+    btn.type = 'button';
+    btn.textContent = lang === 'en' ? '🇷🇺 Русский' : '🇬🇧 English';
+    btn.title = lang === 'en' ? 'Switch to Russian' : 'Switch to English';
+    btn.onclick = function () {
+      setLang(lang === 'en' ? 'ru' : 'en');
+    };
+    drawer.appendChild(btn);
+  }
+
+  window.bezdnaLang = lang;
+  window.t = t;
+  window.setBezdnaLang = setLang;
+  window.applyDomI18n = applyDomI18n;
+  window.BEZDNA_I18N_EN = EN;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      mountToggle();
+      applyDomI18n();
+    });
+  } else {
+    mountToggle();
+    applyDomI18n();
+  }
+})();
