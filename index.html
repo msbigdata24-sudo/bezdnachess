@@ -1953,7 +1953,7 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; const wantSpace = !!window.__wantSpaceIntro; startSpaceIntro(wantSpace); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} if (!wantSpace) maybeShowDemoFirstTip(); }, 500); }
+function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; if (!spaceIntroActive) setPlayCameraBehindWhite(); const wantSpace = !!window.__wantSpaceIntro; startSpaceIntro(wantSpace); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} if (!wantSpace) maybeShowDemoFirstTip(); if (typeof applyDomI18n === 'function') applyDomI18n(); }, 500); }
 function addDonationQR() {
   if (!scene || donationQrMesh) return;
   try {
@@ -1977,7 +1977,7 @@ function tryOpenDonationQr() {
   openDonationLink();
   return true;
 }
-function initIntro() { const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = [t("СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово."), t("ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?"), t("ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ.")]; const btn = document.createElement('button'); btn.textContent = t('ВХОД'); btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; }, 900); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, t("ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс..."), () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
+function initIntro() { if (typeof applyDomI18n === 'function') applyDomI18n(); const skipHint0 = document.getElementById('skip-hint'); if (skipHint0) skipHint0.textContent = t('НАЖМИТЕ ПРОБЕЛ ИЛИ КЛИКНИТЕ ЧТОБЫ ПРОПУСТИТЬ'); const by = document.getElementById('btn-yes'); if (by) by.textContent = t('[ ДА ]'); const bn = document.getElementById('btn-no'); if (bn) bn.textContent = t('[ НЕТ ]'); const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = [t("СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово."), t("ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?"), t("ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ.")]; const btn = document.createElement('button'); btn.textContent = t('ВХОД'); btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').textContent = t('[ ДА ]'); document.getElementById('btn-no').textContent = t('[ НЕТ ]'); const skipHint = document.getElementById('skip-hint'); if (skipHint) skipHint.textContent = t('НАЖМИТЕ ПРОБЕЛ ИЛИ КЛИКНИТЕ ЧТОБЫ ПРОПУСТИТЬ'); if (typeof applyDomI18n === 'function') applyDomI18n(); document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; }, 900); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, t("ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс..."), () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
 const GAME_SHARE_URL = 'https://bezdnachess.com';
 let lastResultForShare = '';
 
@@ -2105,38 +2105,51 @@ let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber =
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
 const CINEMATIC_DURATION = 12;
-const CINEMATIC_END = new THREE.Vector3(9.8, 7.2, -13.2);
-const CINEMATIC_LOOK = new THREE.Vector3(0, -1.1, -0.4);
+// Белые на y=1 → world Z≈-3.5. Камера за ними (ещё более отрицательный Z), смотрит к чёрным (+Z) — видны спины белых.
+const CINEMATIC_END = new THREE.Vector3(0, 8, -15.5);
+const CINEMATIC_LOOK = new THREE.Vector3(0, -0.6, 1.2);
 let cinematicCurve = null, cinematicLookCurve = null;
+
+function setPlayCameraBehindWhite() {
+  if (!camera) return;
+  camera.position.copy(CINEMATIC_END);
+  camera.lookAt(CINEMATIC_LOOK);
+  if (controls) {
+    controls.target.copy(CINEMATIC_LOOK);
+    controls.update();
+  }
+}
 
 function ensureCinematicPath() {
   if (cinematicCurve) return;
   cinematicCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 9, 38),
-    new THREE.Vector3(3, 4, 16),
-    new THREE.Vector3(1.2, 1.2, 5.5),
-    new THREE.Vector3(0.2, 0.3, 0.2),
-    new THREE.Vector3(-1.4, -0.6, -5.5),
-    new THREE.Vector3(-11, 1.5, -11),
-    new THREE.Vector3(-15, 8.5, 1),
-    new THREE.Vector3(-4, 11, 14),
-    new THREE.Vector3(8, 10, 10),
-    new THREE.Vector3(13, 8.5, -2),
+    new THREE.Vector3(0, 10, 36),
+    new THREE.Vector3(4, 5, 18),
+    new THREE.Vector3(1.5, 1.5, 6),
+    new THREE.Vector3(0.2, 0.4, 0.2),
+    new THREE.Vector3(-1.2, -0.4, -5),
+    new THREE.Vector3(-10, 3, -10),
+    new THREE.Vector3(-12, 9, 4),
+    new THREE.Vector3(0, 12, 14),
+    new THREE.Vector3(10, 9, 6),
+    new THREE.Vector3(6, 8, -6),
+    new THREE.Vector3(2, 8, -12),
     CINEMATIC_END.clone()
-  ], false, 'catmullrom', 0.4);
+  ], false, 'catmullrom', 0.35);
   cinematicLookCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0, 8),
+    new THREE.Vector3(0, 0, 6),
     new THREE.Vector3(0, 0, 2),
     new THREE.Vector3(0, 0, -2),
-    new THREE.Vector3(0, 0, -4),
+    new THREE.Vector3(0, 0, -3),
     new THREE.Vector3(0, 0, 0),
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(0, -0.5, 0),
-    new THREE.Vector3(0, -1, 0),
-    new THREE.Vector3(0, -1, -0.2),
+    new THREE.Vector3(0, -0.4, 0),
+    new THREE.Vector3(0, -0.6, 0.5),
+    new THREE.Vector3(0, -0.6, 1),
+    new THREE.Vector3(0, -0.6, 1.2),
     CINEMATIC_LOOK.clone(),
     CINEMATIC_LOOK.clone()
-  ], false, 'catmullrom', 0.4);
+  ], false, 'catmullrom', 0.35);
 }
 
 function updateCinematicCamera() {
@@ -2152,11 +2165,7 @@ function updateCinematicCamera() {
   }
   if (raw < 1) return;
   cinematicMode = false;
-  camera.position.copy(CINEMATIC_END);
-  if (controls) {
-    controls.target.copy(CINEMATIC_LOOK);
-    controls.update();
-  }
+  setPlayCameraBehindWhite();
   forceSkipIntro();
 }
 let spaceIntroActive = false, spaceIntroStep = 0, spaceIntroPiece = null, spaceIntroMarks = null, parkedPieces = null;
@@ -2349,10 +2358,7 @@ function setSpaceIntroText(text) {
 }
 
 function lookAtWhiteCorner() {
-  if (!camera || !controls) return;
-  camera.position.set(2.2, -0.8, -10.2);
-  controls.target.set(-0.5, -2.4, -1.6);
-  controls.update();
+  setPlayCameraBehindWhite();
 }
 
 function parkBoardForIntro() {

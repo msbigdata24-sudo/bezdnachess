@@ -512,19 +512,30 @@
   }
 
   function applyDomI18n() {
-    if (lang !== 'en') {
-      document.documentElement.lang = 'ru';
-      return;
-    }
+    document.documentElement.lang = lang === 'en' ? 'en' : 'ru';
+    if (lang !== 'en') return;
     applyMeta();
     translateTextNodes(document.body);
     translateAttributes(document.body);
+    // Жёстко проставляем ключевые кнопки интро — чтобы не откатывались на русский
+    const yes = document.getElementById('btn-yes');
+    const no = document.getElementById('btn-no');
+    const skip = document.getElementById('skip-hint');
+    if (yes) yes.textContent = t('[ ДА ]');
+    if (no) no.textContent = t('[ НЕТ ]');
+    if (skip) skip.textContent = t('НАЖМИТЕ ПРОБЕЛ ИЛИ КЛИКНИТЕ ЧТОБЫ ПРОПУСТИТЬ');
   }
 
   function setLang(next) {
     const n = next === 'en' ? 'en' : 'ru';
     try { localStorage.setItem(KEY, n); } catch (e) {}
-    location.reload();
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', n);
+      location.assign(url.toString());
+    } catch (e) {
+      location.reload();
+    }
   }
 
   function mountToggle() {
