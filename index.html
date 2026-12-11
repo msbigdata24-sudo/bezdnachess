@@ -1888,7 +1888,7 @@ function buySubscription() {
   const until = activateSubscriptionYear();
   window.open(SUB_PAY_URL, '_blank', 'noopener');
   closeSubscription();
-  alert('Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ') + formatSubUntil(until) + '.');
+  alert(t('Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ') + formatSubUntil(until) + '.');
 }
 function canUndo() { return !onlineMatchActive && gameMode === 'ai'; }
 function updateUndoButton() {
@@ -1940,7 +1940,7 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible'); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} }, 500); }
+function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} }, 500); }
 function addDonationQR() {
   if (!scene || donationQrMesh) return;
   try {
@@ -2020,7 +2020,7 @@ function shareGameResult() {
 function copyShareFallback(text) {
   const t = text.includes(GAME_SHARE_URL) ? text : `${text} ${GAME_SHARE_URL}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(t).then(() => alert('✅ Текст скопирован — вставь в чат или соцсеть!')).catch(() => alert('Скопируй текст вручную:\n\n') + t));
+    navigator.clipboard.writeText(t).then(() => alert(window.t ? window.t('✅ Текст скопирован — вставь в чат или соцсеть!') : '✅ Текст скопирован — вставь в чат или соцсеть!')).catch(() => alert((window.t ? window.t('Скопируй текст вручную:\n\n') : 'Скопируй текст вручную:\n\n') + t));
   } else {
     alert(t);
   }
@@ -2164,7 +2164,7 @@ function showBattleFeed(text) {
 }
 
 function showPage(pageName) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
   document.getElementById(pageName + '-page').classList.add('active');
   const buttons = document.querySelectorAll('.menu-btn');
@@ -3777,7 +3777,7 @@ async function startVideoRecording() {
         
     } catch(e) {
         console.error("Video capture error:", e);
-        alert("Ошибка записи: ") + e.message);
+        alert(t("Ошибка записи: ") + e.message);
         isRecording = false;
     }
 }
@@ -3892,7 +3892,7 @@ function addCubeLabels(targetScene) {
 // ========== ОСНОВНАЯ СЦЕНА ==========
 function init(){
   try{
-    if(typeof THREE==='undefined') throw new Error(t("Three.js не загружен.");
+    if(typeof THREE==='undefined') throw new Error(t("Three.js не загружен."));
     scene=new THREE.Scene(); scene.background=new THREE.Color(0x000010); scene.fog=new THREE.FogExp2(0x000010,0.02);
     camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,1000); camera.position.set(0,0,30);
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); renderer.setSize(window.innerWidth,window.innerHeight); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
