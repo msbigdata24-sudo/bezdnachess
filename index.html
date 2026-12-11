@@ -186,9 +186,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #quick-onboarding.hidden{display:none}
 #quick-onboarding-title{color:#0f0;font-size:11px;margin-bottom:5px}
 #quick-onboarding-text{font-size:10px;color:#c8f5c8;line-height:1.35}
-.quick-onboarding-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.quick-onboarding-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 .quick-onboarding-btn{background:#111;color:#0f0;border:1px solid #0f0;border-radius:5px;padding:4px 8px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px}
 .quick-onboarding-btn:hover{background:#0f0;color:#000}
+#demo-first-tip{position:fixed;left:50%;top:56px;transform:translateX(-50%);max-width:520px;width:min(94vw,520px);z-index:7400;border:1px solid #f5d246;background:rgba(8,12,4,0.96);border-radius:8px;padding:12px 14px;font-family:'Courier New',monospace}
+#demo-first-tip.hidden{display:none}
+#demo-first-tip-title{color:#f5d246;font-size:13px;margin-bottom:6px}
+#demo-first-tip-text{font-size:12px;color:#e8ffc8;line-height:1.45}
 #space-intro{position:fixed;left:50%;top:52px;transform:translateX(-50%);max-width:540px;width:min(94vw,540px);z-index:7300;border:1px solid #7ec8ff;background:rgba(2,10,18,0.94);border-radius:8px;padding:10px 12px;font-family:'Courier New',monospace}
 #space-intro.hidden{display:none}
 #space-intro-title{color:#9fd4ff;font-size:12px;margin-bottom:6px}
@@ -282,7 +286,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .history-btn{background:#111;color:#0f0;border:1px solid #0f0;padding:3px 5px;border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;font-size:8px;transition:0.2s;touch-action:manipulation}
 .history-btn:hover{background:#0f0;color:#000}
 
-#promotion-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;z-index:4000}
+#promotion-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;z-index:8500}
 #promotion-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid #0f0;border-radius:12px;padding:25px;text-align:center;box-shadow:0 0 30px rgba(0,255,0,0.4)}
 #promotion-title{font-size:18px;color:#0f0;margin-bottom:20px;text-shadow:0 0 5px #0f0}
 .promotion-pieces{display:flex;gap:15px;justify-content:center}
@@ -385,7 +389,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="menu-drawer">
   <button class="menu-btn active" onclick="showPage('game'); closeMainMenu();">🎮 ГЛАВНАЯ</button>
   <button class="menu-btn" onclick="showPage('tutorial'); closeMainMenu();">📖 ОБУЧЕНИЕ</button>
-  <button class="menu-btn" onclick="startInteractiveTutorial(); closeMainMenu();">❓ ДЕМО</button>
+  <button class="menu-btn" onclick="startInteractiveTutorial(); closeMainMenu();">❓ ДЕМО — начни с этого</button>
   <button class="menu-btn" onclick="showPage('rules'); closeMainMenu();">🧩 ЗАДАЧИ</button>
   <button class="menu-btn" onclick="showPage('about'); closeMainMenu();">ℹ️ О ПРОЕКТЕ</button>
   <button class="menu-btn" onclick="showPage('rating'); closeMainMenu();">⭐ РЕЙТИНГ И ЗВАНИЯ</button>
@@ -477,6 +481,14 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div class="quick-onboarding-actions">
     <button class="quick-onboarding-btn" type="button" onclick="skipQuickOnboarding()">Пропустить</button>
     <button class="quick-onboarding-btn" type="button" onclick="restartQuickOnboarding()">Повторить</button>
+  </div>
+</div>
+<div id="demo-first-tip" class="hidden">
+  <div id="demo-first-tip-title">Первую игру лучше начать с Демо</div>
+  <div id="demo-first-tip-text">В Демо видно оси, запись хода, отмену, жёлтый пунктир взятия пешкой и превращение пешки на краю. Полная партия — после этого.</div>
+  <div class="quick-onboarding-actions">
+    <button class="quick-onboarding-btn" type="button" onclick="dismissDemoFirstTip()">Понятно</button>
+    <button class="quick-onboarding-btn" type="button" onclick="openDemoFromTip()">Открыть Демо</button>
   </div>
 </div>
 <div id="space-intro" class="hidden">
@@ -691,7 +703,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
       <h3 style="color:#0f0;font-size:15px;margin:0 0 6px;">2) Как сделать первый ход</h3>
-      <p style="font-size:13px;margin:0 0 8px;">Выберите фигуру → выберите зелёный шар. Демо с осями, записью хода и отменой — в левом меню, сразу после «Обучение».</p>
+      <p style="font-size:13px;margin:0 0 8px;">Первую игру лучше начать с <b>Демо</b> (меню ☰ → «Демо — начни с этого»). Там оси, запись, отмена, жёлтый пунктир взятия и выбор фигуры при превращении пешки. В партии: фигура → зелёный шар.</p>
+      <button class="menu-btn" onclick="startInteractiveTutorial()">❓ ОТКРЫТЬ ДЕМО</button>
       <button class="menu-btn" onclick="goToGameWithTip('Сделайте один ход для закрепления шага 2')">▶ ПРОВЕРИТЬ В ПАРТИИ</button>
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
@@ -1940,7 +1953,7 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; startSpaceIntro(!!window.__wantSpaceIntro); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} }, 500); }
+function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; const wantSpace = !!window.__wantSpaceIntro; startSpaceIntro(wantSpace); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} if (!wantSpace) maybeShowDemoFirstTip(); }, 500); }
 function addDonationQR() {
   if (!scene || donationQrMesh) return;
   try {
@@ -2162,7 +2175,29 @@ let tutorialMoveHistory = [], tutorialMoveNumber = 1;
 let quickOnboardingActive = false, quickOnboardingStep = 0;
 let firstMoveTracked = false;
 const QUICK_ONBOARDING_KEY = 'bezdna_quick_onboarding_done_v1';
+const DEMO_FIRST_TIP_KEY = 'bezdna_demo_first_tip_v1';
 const ANALYTICS_LOG_KEY = 'bezdna_analytics_events_v1';
+
+function maybeShowDemoFirstTip() {
+  try {
+    if (localStorage.getItem(DEMO_FIRST_TIP_KEY) === '1') return;
+  } catch (e) {}
+  const tip = document.getElementById('demo-first-tip');
+  if (!tip) return;
+  tip.classList.remove('hidden');
+  const info = document.getElementById('info');
+  if (info) info.textContent = t('Первую игру лучше начать с Демо: меню ☰ → «Демо — начни с этого».');
+}
+
+function dismissDemoFirstTip() {
+  try { localStorage.setItem(DEMO_FIRST_TIP_KEY, '1'); } catch (e) {}
+  document.getElementById('demo-first-tip')?.classList.add('hidden');
+}
+
+function openDemoFromTip() {
+  dismissDemoFirstTip();
+  startInteractiveTutorial();
+}
 
 const levelNames = { 1: t("НОВИЧОК"), 2: t("ЛЮБИТЕЛЬ"), 3: t("4 РАЗРЯД"), 4: t("3 РАЗРЯД"), 5: t("2 РАЗРЯД"), 6: t("1 РАЗРЯД"), 7: t("КМС"), 8: t("МС"), 9: t("ГРОССМЕЙСТЕР"), 10: t("БОГ") };
 const pieceValues = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
@@ -2893,7 +2928,18 @@ async function makeMove(piece, move) {
   moveAnimationLock = false;
 }
 
-function promoteTo(type){if(pendingPromotion){const newPiece=promotePawn(pendingPromotion.piece,type); document.getElementById('promotion-modal').style.display='none'; finishMove(newPiece,pendingPromotion.fromZ,pendingPromotion.fromY,pendingPromotion.fromX,pendingPromotion.z,pendingPromotion.y,pendingPromotion.x,pendingPromotion.wasCapture,pendingPromotion.capturedPiece,type); pendingPromotion=null;}}
+function promoteTo(type){
+  if (pendingTutorialPromotion) {
+    const p = pendingTutorialPromotion;
+    const color = p.piece.userData.color;
+    const newPiece = tutorialPromotePawn(p.piece, type);
+    document.getElementById('promotion-modal').style.display = 'none';
+    pendingTutorialPromotion = null;
+    finishTutorialMoveRecord(newPiece, p.fromZ, p.fromY, p.fromX, p.z, p.y, p.x, p.captured, type, color);
+    return;
+  }
+  if(pendingPromotion){const newPiece=promotePawn(pendingPromotion.piece,type); document.getElementById('promotion-modal').style.display='none'; finishMove(newPiece,pendingPromotion.fromZ,pendingPromotion.fromY,pendingPromotion.fromX,pendingPromotion.z,pendingPromotion.y,pendingPromotion.x,pendingPromotion.wasCapture,pendingPromotion.capturedPiece,type); pendingPromotion=null;}
+}
 
 function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece=null,promotedTo=null){
   lastMoveCoords={fromZ,fromY,fromX,toZ,toY,toX};
@@ -3154,11 +3200,11 @@ function addPawnCaptureDash(fromPiece, move){
   const to = pos(move.z, move.y, move.x);
   const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
   const material = new THREE.LineDashedMaterial({
-    color: 0xf5d246,
-    dashSize: 0.2,
-    gapSize: 0.12,
+    color: 0xffe066,
+    dashSize: 0.32,
+    gapSize: 0.1,
     transparent: true,
-    opacity: 0.95
+    opacity: 1
   });
   const line = new THREE.Line(geometry, material);
   line.computeLineDistances();
@@ -3374,9 +3420,10 @@ function saveTXT() {
 }
 
 // ========== ФУНКЦИИ ЗАПИСИ ХОДОВ ДЛЯ ТРЕНАЖЁРА ==========
-const TUTORIAL_HINT_START = t('Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар — взятие. Белая цифра у куба — этаж, жёлтая буква и зелёная цифра — как на главной.');
-const TUTORIAL_HINT_AIM = t('Шары на месте. Нажмите зелёный шар — фигура пойдёт туда. Красный шар — она возьмёт чужую фигуру.');
+const TUTORIAL_HINT_START = t('Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.');
+const TUTORIAL_HINT_AIM = t('Шары на месте. Зелёный — обычный ход. Красный шар и жёлтый пунктир — взятие. Нажмите шар.');
 let tutorialUndoStack = [];
+let pendingTutorialPromotion = null;
 
 function setTutorialHint(text) {
   const el = document.getElementById('tutorial-message');
@@ -3417,6 +3464,9 @@ function tutorialClearBoardState() {
   tutorialUndoStack = [];
   tutorialMoveHistory = [];
   tutorialMoveNumber = 1;
+  pendingTutorialPromotion = null;
+  const promo = document.getElementById('promotion-modal');
+  if (promo) promo.style.display = 'none';
   renderTutorialMoves();
   updateTutorialUndoButton();
   setTutorialWarn('');
@@ -3446,8 +3496,9 @@ function tutorialPieceWords(type, color, accusative) {
     return (adj ? adj + ' ' : '') + pair[accusative ? 1 : 0];
 }
 
-function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, captured) {
-    const who = tutorialPieceWords(piece.userData.type, null, false);
+function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, captured, promotedTo) {
+    const recordType = promotedTo ? 'pawn' : piece.userData.type;
+    const who = tutorialPieceWords(recordType, null, false);
     const whoCap = who.charAt(0).toUpperCase() + who.slice(1);
     const from = formatCoord(fromZ, fromY, fromX);
     const to = formatCoord(toZ, toY, toX);
@@ -3456,13 +3507,20 @@ function tutorialFormatMove(piece, fromZ, fromY, fromX, toZ, toY, toX, captured)
         const taken = tutorialPieceWords(captured.userData.type, captured.userData.color, true);
         move = `${whoCap} ${t('с')} ${from} x ${taken} ${t('на')} ${to}`;
     }
-    const icon = getPieceIcon(piece.userData.type, piece.userData.color);
+    if (promotedTo) {
+      const names = { queen: t('ферзь'), rook: t('ладья'), bishop: t('слон'), knight: t('конь') };
+      move += ` (=${names[promotedTo] || promotedTo})`;
+    }
+    const icon = getPieceIcon(promotedTo || piece.userData.type, piece.userData.color);
     return { html: `<span class="move-piece">${icon}</span> ${move}`, text: move };
 }
 
 // ========== ИНТЕРАКТИВНЫЙ ТРЕНАЖЁР ==========
 function closeTutorialArena(){
   document.getElementById('tutorial-arena').classList.remove('active');
+  pendingTutorialPromotion = null;
+  const promo = document.getElementById('promotion-modal');
+  if (promo && !pendingPromotion) promo.style.display = 'none';
   if(tutorialRenderer){
     tutorialRenderer.dispose();
     tutorialScene = null;
@@ -3619,6 +3677,12 @@ function tutorialLegalMoves(p) {
 function tutorialGetAllMoves(p){ return tutorialLegalMoves(p).valid; }
 
 function placeTutorialRival() {
+  if (currentTutorialPiece === 'pawn') {
+    // Клетки взятия белой пешки с 4,4,4 — чтобы сразу был красный шар и жёлтый пунктир
+    if (!tutorialFind(5, 5, 5)) createTutorialPiece('pawn', 'black', 5, 5, 5);
+    if (!tutorialFind(5, 4, 3)) createTutorialPiece('knight', 'black', 5, 4, 3);
+    return;
+  }
   if (tutorialFind(4, 6, 4)) return;
   createTutorialPiece('pawn', 'black', 4, 6, 4);
 }
@@ -3636,11 +3700,11 @@ function tutorialAddPawnCaptureDash(fromPiece, move){
   const to = tutorialPos(move.z, move.y, move.x);
   const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
   const material = new THREE.LineDashedMaterial({
-    color: 0xf5d246,
-    dashSize: 0.2,
-    gapSize: 0.12,
+    color: 0xffe066,
+    dashSize: 0.32,
+    gapSize: 0.1,
     transparent: true,
-    opacity: 0.95
+    opacity: 1
   });
   const line = new THREE.Line(geometry, material);
   line.computeLineDistances();
@@ -3650,7 +3714,40 @@ function tutorialAddPawnCaptureDash(fromPiece, move){
 
 function tutorialClearHL(){ while(tutorialHl.children.length) tutorialHl.remove(tutorialHl.children[0]); }
 
+function tutorialPromotePawn(piece, type) {
+  const { z, y, x, color } = piece.userData;
+  tutorialScene.remove(piece);
+  tutorialPieces = tutorialPieces.filter(p => p !== piece);
+  return createTutorialPiece(type, color, z, y, x);
+}
+
+function finishTutorialMoveRecord(piece, fromZ, fromY, fromX, z, y, x, captured, promotedTo, colorOverride) {
+  const color = colorOverride || piece.userData.color;
+  const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, captured, promotedTo);
+  tutorialUndoStack.push({
+    piece,
+    fromZ,
+    fromY,
+    fromX,
+    captured: captured || null,
+    moveText,
+    wasPromotion: !!promotedTo,
+    color
+  });
+  renderTutorialMoves();
+  updateTutorialUndoButton();
+  tutorialClearHL();
+  tutorialSelected = null;
+  document.getElementById('tutorial-status').innerHTML = `ХОД: ${moveText.text}`;
+  if (promotedTo) {
+    setTutorialHint(t('Пешка превратилась. Запись обновлена. «Отменить ход» вернёт пешку.'));
+  } else {
+    setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» под записью вернёт фигуру и уберёт эту строку.`);
+  }
+}
+
 function tutorialMakeMove(piece, move){
+  if (pendingTutorialPromotion) return;
   const {z,y,x}=move;
   const fromZ=piece.userData.z, fromY=piece.userData.y, fromX=piece.userData.x;
   const allowed = tutorialLegalMoves(piece).valid.some(m => m.z === z && m.y === y && m.x === x);
@@ -3668,29 +3765,68 @@ function tutorialMakeMove(piece, move){
   piece.position.copy(tutorialPos(z,y,x));
   piece.userData.z=z; piece.userData.y=y; piece.userData.x=x;
   piece.userData.hasMoved=true;
-
-  const moveText = tutorialFormatMove(piece, fromZ, fromY, fromX, z, y, x, wasCapture ? captured : null);
-  tutorialUndoStack.push({ piece, fromZ, fromY, fromX, captured: wasCapture ? captured : null, moveText });
-  renderTutorialMoves();
-  updateTutorialUndoButton();
-  
   tutorialClearHL();
   tutorialSelected=null;
-  document.getElementById('tutorial-status').innerHTML = `ХОД: ${moveText.text}`;
-  setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» под записью вернёт фигуру и уберёт эту строку.`);
+
+  const needsPromotion = piece.userData.type === 'pawn' && (
+    (piece.userData.color === 'white' && (z === 8 || y === 8)) ||
+    (piece.userData.color === 'black' && (z === 1 || y === 1))
+  );
+  if (needsPromotion) {
+    pendingTutorialPromotion = {
+      piece,
+      fromZ,
+      fromY,
+      fromX,
+      z,
+      y,
+      x,
+      captured: wasCapture ? captured : null
+    };
+    const title = document.getElementById('promotion-title');
+    if (title) title.textContent = t('ВЫБЕРИТЕ ФИГУРУ');
+    document.getElementById('promotion-modal').style.display = 'flex';
+    document.getElementById('tutorial-status').innerHTML = t('ПРЕВРАЩЕНИЕ ПЕШКИ');
+    setTutorialHint(t('Пешка дошла до края куба. Выберите фигуру: ферзь, ладья, слон или конь.'));
+    return;
+  }
+
+  finishTutorialMoveRecord(piece, fromZ, fromY, fromX, z, y, x, wasCapture ? captured : null, null);
 }
 
 function tutorialUndo(){
+  if (pendingTutorialPromotion) {
+    const p = pendingTutorialPromotion;
+    document.getElementById('promotion-modal').style.display = 'none';
+    p.piece.position.copy(tutorialPos(p.fromZ, p.fromY, p.fromX));
+    p.piece.userData.z = p.fromZ;
+    p.piece.userData.y = p.fromY;
+    p.piece.userData.x = p.fromX;
+    if (p.captured) {
+      tutorialScene.add(p.captured);
+      if (!tutorialPieces.includes(p.captured)) tutorialPieces.push(p.captured);
+    }
+    pendingTutorialPromotion = null;
+    document.getElementById('tutorial-status').innerHTML = t('ХОД ОТМЕНЁН');
+    setTutorialHint(t('Превращение отменено. Пешка снова на старой клетке.'));
+    return;
+  }
   const last = tutorialUndoStack.pop();
   if (!last) {
     setTutorialHint('Отменять пока нечего. Сначала ход: нажмите фигуру, потом зелёный шар.');
     updateTutorialUndoButton();
     return;
   }
-  last.piece.position.copy(tutorialPos(last.fromZ, last.fromY, last.fromX));
-  last.piece.userData.z = last.fromZ;
-  last.piece.userData.y = last.fromY;
-  last.piece.userData.x = last.fromX;
+  if (last.wasPromotion) {
+    tutorialScene.remove(last.piece);
+    tutorialPieces = tutorialPieces.filter(p => p !== last.piece);
+    createTutorialPiece('pawn', last.color || 'white', last.fromZ, last.fromY, last.fromX);
+  } else {
+    last.piece.position.copy(tutorialPos(last.fromZ, last.fromY, last.fromX));
+    last.piece.userData.z = last.fromZ;
+    last.piece.userData.y = last.fromY;
+    last.piece.userData.x = last.fromX;
+  }
   if (last.captured) {
     tutorialScene.add(last.captured);
     if (!tutorialPieces.includes(last.captured)) tutorialPieces.push(last.captured);
@@ -3730,8 +3866,10 @@ function onTutorialClick(event){
     tutorialClearHL();
     const legal = tutorialLegalMoves(obj);
     const moves = legal.valid;
+    let captureCount = 0;
     moves.forEach(m => {
       const isCapture = !!tutorialFind(m.z, m.y, m.x) || !!m.enPassant;
+      if (isCapture) captureCount++;
       tutorialAddHL(m, isCapture);
       if (obj.userData.type === 'pawn' && isCapture) {
         tutorialAddPawnCaptureDash(obj, m);
@@ -3744,7 +3882,11 @@ function onTutorialClick(event){
     } else {
       setTutorialWarn('');
     }
-    setTutorialHint(TUTORIAL_HINT_AIM);
+    if (obj.userData.type === 'pawn' && captureCount > 0) {
+      setTutorialHint(t('Красный шар и жёлтый пунктир — взятие. Зелёный шар — обычный ход. На 8-й линии откроется выбор фигуры.'));
+    } else {
+      setTutorialHint(TUTORIAL_HINT_AIM);
+    }
     if(audioEnabled) playClick();
   }else{
     tutorialSelected = null;

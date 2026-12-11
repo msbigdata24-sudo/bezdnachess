@@ -39,6 +39,27 @@
     '📖 ОБУЧЕНИЕ': '📖 LEARN',
     '📖 Обучение': '📖 Learn',
     '❓ ДЕМО': '❓ DEMO',
+    '❓ ДЕМО — начни с этого': '❓ DEMO — start here',
+    'Первую игру лучше начать с Демо': 'Start your first game in Demo',
+    'В Демо видно оси, запись хода, отмену, жёлтый пунктир взятия пешкой и превращение пешки на краю. Полная партия — после этого.':
+      'Demo shows axes, move log, undo, yellow dashed pawn captures and pawn promotion on the edge. Play a full game after that.',
+    'Понятно': 'Got it',
+    'Открыть Демо': 'Open Demo',
+    'ПРЕВРАЩЕНИЕ ПЕШКИ': 'PAWN PROMOTION',
+    'Пешка дошла до края куба. Выберите фигуру: ферзь, ладья, слон или конь.':
+      'The pawn reached the edge of the cube. Choose a piece: queen, rook, bishop or knight.',
+    'Пешка превратилась. Запись обновлена. «Отменить ход» вернёт пешку.':
+      'Pawn promoted. The log is updated. Undo will bring the pawn back.',
+    'Превращение отменено. Пешка снова на старой клетке.':
+      'Promotion cancelled. The pawn is back on the old square.',
+    'Первую игру лучше начать с Демо: меню ☰ → «Демо — начни с этого».':
+      'Start your first game in Demo: menu ☰ → “Demo — start here”.',
+    'Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.':
+      'Tap a piece. Green orbs are its moves. Then tap an orb. Red orb and yellow dashes mean a pawn capture. On the 8th line the pawn promotes — pick a piece.',
+    'Шары на месте. Зелёный — обычный ход. Красный шар и жёлтый пунктир — взятие. Нажмите шар.':
+      'Orbs are ready. Green — normal move. Red orb and yellow dashes — capture. Tap an orb.',
+    'Красный шар и жёлтый пунктир — взятие. Зелёный шар — обычный ход. На 8-й линии откроется выбор фигуры.':
+      'Red orb and yellow dashes — capture. Green orb — normal move. On the 8th line you will choose a piece.',
     '🧩 ЗАДАЧИ': '🧩 QUESTS',
     '🧩 Задачи': '🧩 Quests',
     'ℹ️ О ПРОЕКТЕ': 'ℹ️ ABOUT',
@@ -396,6 +417,8 @@
       'Checkmate the opponent’s king. In 3D the king has more escape routes, so control several levels at once.',
     'Выберите фигуру → выберите зелёный шар. Демо с осями, записью хода и отменой — в левом меню, сразу после «Обучение».':
       'Select a piece → select a green orb. Demo with axes, move log and undo is in the left menu, right after Learn.',
+    'Первую игру лучше начать с Демо (меню ☰ → «Демо — начни с этого»). Там оси, запись, отмена, жёлтый пунктир взятия и выбор фигуры при превращении пешки. В партии: фигура → зелёный шар.':
+      'Start your first game in Demo (menu ☰ → “Demo — start here”). It has axes, move log, undo, yellow capture dashes and pawn promotion choice. In a real game: piece → green orb.',
     'Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка ферзя на старте: 1e1.':
       'First the level (white digit), then the yellow letter from White’s side, then the green side digit. Queen starts on 1e1.',
     'ЛКМ+drag — вращение, ПКМ+drag — камера, колесо — зум.':
