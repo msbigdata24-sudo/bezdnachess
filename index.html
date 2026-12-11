@@ -709,7 +709,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
       <h3 style="color:#0f0;font-size:15px;margin:0 0 6px;">3) Как пишется клетка</h3>
-      <p style="font-size:13px;margin:0 0 8px;">Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка ферзя на старте: 1e1.</p>
+      <p style="font-size:13px;margin:0 0 8px;">Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка короля на старте: 1e1, ферзя — 1d1.</p>
       <button class="menu-btn" onclick="completeLearningCard(3)">✅ ПОНЯТНО</button>
     </div>
     <div style="margin-bottom:10px;border:1px solid #0f0;border-radius:6px;padding:10px;background:rgba(0,0,0,0.45);">
@@ -770,7 +770,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:0 auto 10px;">
       В ИГРЕ ДОСТУПНЫ РЕЖИМЫ PvP И PvAI, ИСТОРИЯ ХОДОВ, ЭКСПОРТ ПАРТИИ, ПОДСВЕТКА ХОДОВ,
       ЗАПИСЬ ВИДЕО ПАРТИИ (ПОЛНАЯ И КОРОТКИЙ КЛИП), РАЗНЫЕ УРОВНИ СИЛЫ AI И ОБУЧАЮЩИЙ РАЗДЕЛ.
-      ЗАПИСЬ КЛЕТКИ: ЭТАЖ, ЖЁЛТАЯ БУКВА, ЗЕЛЁНАЯ ЦИФРА. КЛЕТКА ФЕРЗЯ НА СТАРТЕ — 1e1.
+      ЗАПИСЬ КЛЕТКИ: ЭТАЖ, ЖЁЛТАЯ БУКВА, ЗЕЛЁНАЯ ЦИФРА. КЛЕТКА КОРОЛЯ НА СТАРТЕ — 1e1, ФЕРЗЯ — 1d1.
     </p>
     <p style="font-size:13px;line-height:1.7;max-width:820px;margin:0 auto 10px;">
       СЕТЕВАЯ ИГРА УЖЕ ДОСТУПНА: МОЖНО ИСКАТЬ СВОБОДНОГО СОПЕРНИКА И ПРИГЛАШАТЬ ИГРОКА ПО НИКУ.
@@ -2676,9 +2676,31 @@ function getValidMoves(p) {
 }
 
 function getCastlingMoves(king) {
-  if (king.userData.hasMoved) return []; const { color, z, y, x } = king.userData; const startZ = color === 'white' ? 1 : 8, startY = color === 'white' ? 1 : 8; if (z !== startZ || y !== startY) return [];
-  const moves = []; const rookK = find(startZ, startY, 8); if (rookK && !rookK.userData.hasMoved && rookK.userData.type === 'rook') { let clear = true; for (let cx = x+1; cx < 8; cx++) if (find(startZ, startY, cx)) { clear = false; break; } if (clear && !isSquareAttacked(startZ, startY, x, color) && !isSquareAttacked(startZ, startY, x+1, color) && !isSquareAttacked(startZ, startY, x+2, color)) moves.push({ z: startZ, y: startY, x: x+2, castling: true, rook: rookK, rookTargetX: x+1 }); }
-  const rookQ = find(startZ, startY, 1); if (rookQ && !rookQ.userData.hasMoved && rookQ.userData.type === 'rook') { let clear = true; for (let cx = x-1; cx > 1; cx--) if (find(startZ, startY, cx)) { clear = false; break; } if (clear && !isSquareAttacked(startZ, startY, x, color) && !isSquareAttacked(startZ, startY, x-1, color) && !isSquareAttacked(startZ, startY, x-2, color)) moves.push({ z: startZ, y: startY, x: x-2, castling: true, rook: rookQ, rookTargetX: x-1 }); }
+  if (king.userData.hasMoved) return [];
+  const { color, z, y, x } = king.userData;
+  const startZ = color === 'white' ? 1 : 8;
+  const startY = color === 'white' ? 1 : 8;
+  // Король должен быть на своей стартовой клетке e (x=4 при a=x:8)
+  if (z !== startZ || y !== startY || x !== 4) return [];
+  const moves = [];
+  // Длинная рокировка к ладье на a (x=8): король на c (x=6), ладья на d (x=5)
+  const rookA = find(startZ, startY, 8);
+  if (rookA && !rookA.userData.hasMoved && rookA.userData.type === 'rook') {
+    let clear = true;
+    for (let cx = 5; cx <= 7; cx++) if (find(startZ, startY, cx)) { clear = false; break; }
+    if (clear && !isSquareAttacked(startZ, startY, 4, color) && !isSquareAttacked(startZ, startY, 5, color) && !isSquareAttacked(startZ, startY, 6, color)) {
+      moves.push({ z: startZ, y: startY, x: 6, castling: true, rook: rookA, rookTargetX: 5, castlingSide: 'long' });
+    }
+  }
+  // Короткая рокировка к ладье на h (x=1): король на g (x=2), ладья на f (x=3)
+  const rookH = find(startZ, startY, 1);
+  if (rookH && !rookH.userData.hasMoved && rookH.userData.type === 'rook') {
+    let clear = true;
+    for (let cx = 2; cx <= 3; cx++) if (find(startZ, startY, cx)) { clear = false; break; }
+    if (clear && !isSquareAttacked(startZ, startY, 4, color) && !isSquareAttacked(startZ, startY, 3, color) && !isSquareAttacked(startZ, startY, 2, color)) {
+      moves.push({ z: startZ, y: startY, x: 2, castling: true, rook: rookH, rookTargetX: 3, castlingSide: 'short' });
+    }
+  }
   return moves;
 }
 
@@ -2856,8 +2878,9 @@ function restorePieceGlow(piece) {
 }
 
 function setupPieces() {
+  // Буквы: a = x:8 … h = x:1. Ставим как в обычных шахматах: белый король на e, ферзь на d.
   const order = ['rook','knight','bishop','queen','king','bishop','knight','rook'];
-  order.forEach((t,i)=>{const p=createPiece(t,'white',1,1,i+1); scene.add(p); pieces.push(p);});
+  order.forEach((t,i)=>{const p=createPiece(t,'white',1,1,8-i); scene.add(p); pieces.push(p);});
   for(let x=1;x<=8;x++) for(let z=1;z<=2;z++) for(let y=1;y<=2;y++) if(z!==1||y!==1){const p=createPiece('pawn','white',z,y,x); scene.add(p); pieces.push(p);}
   order.forEach((t,i)=>{const p=createPiece(t,'black',8,8,8-i); scene.add(p); pieces.push(p);});
   for(let x=1;x<=8;x++) for(let z=7;z<=8;z++) for(let y=7;y<=8;y++) if(z!==8||y!==8){const p=createPiece('pawn','black',z,y,x); scene.add(p); pieces.push(p);}
@@ -3185,12 +3208,16 @@ function causesStalemateAfterMove(piece, move) {
   return isStalemate;
 }
 
-function addHL(m,isCapture=false,customColor=null){
+function addHL(m,isCapture=false,customColor=null,atCoord=null){
   const color=customColor!==null?customColor:(isCapture?0xff3333:0x44ff44);
   const emissive=customColor!==null?customColor:(isCapture?0xff0000:0x44ff44);
   const intensity=customColor!==null?0.7:(isCapture?1.5:0.4);
-  const s=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,16),new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,transparent:true,opacity:0.9}));
-  s.position.copy(pos(m.z,m.y,m.x));
+  const radius = m.castling ? 0.2 : 0.15;
+  const s=new THREE.Mesh(new THREE.SphereGeometry(radius,16,16),new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,transparent:true,opacity:0.9}));
+  const pz = atCoord ? atCoord.z : m.z;
+  const py = atCoord ? atCoord.y : m.y;
+  const px = atCoord ? atCoord.x : m.x;
+  s.position.copy(pos(pz,py,px));
   s.userData={...m};
   hl.add(s);
 }
@@ -3222,8 +3249,12 @@ function highlightValidMoves(){
     if (isStalemateRisk) stalemateRiskCount++;
     if(m.castling){
       const dir=m.x>selected.userData.x?1:-1;
-      addHL({z:m.z,y:m.y,x:selected.userData.x+dir},false,0x44ff44);
-      addHL({ ...m, stalemateRisk: isStalemateRisk },false,isStalemateRisk?0xcc33ff:0xffaa44);
+      const mid={z:m.z,y:m.y,x:selected.userData.x+dir};
+      // Оба шара — полный ход рокировки (раньше зелёный был «шаг короля» и ладья не ехала)
+      addHL({ ...m, stalemateRisk: isStalemateRisk },false,0x66ff99, mid);
+      addHL({ ...m, stalemateRisk: isStalemateRisk },false,isStalemateRisk?0xcc33ff:0xffcc44);
+      const info=document.getElementById('info');
+      if(info) info.textContent=t('Рокировка: нажмите жёлтый или зелёный шар у короля — король и ладья ходят вместе.');
     }else{
       const target=find(m.z,m.y,m.x);
       const isCapture=!!(target&&target.userData.color!==selected.userData.color) || !!m.enPassant;

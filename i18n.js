@@ -40,6 +40,8 @@
     '📖 Обучение': '📖 Learn',
     '❓ ДЕМО': '❓ DEMO',
     '❓ ДЕМО — начни с этого': '❓ DEMO — start here',
+    'Рокировка: нажмите жёлтый или зелёный шар у короля — король и ладья ходят вместе.':
+      'Castling: tap the yellow or green orb by the king — king and rook move together.',
     'Первую игру лучше начать с Демо': 'Start your first game in Demo',
     'В Демо видно оси, запись хода, отмену, жёлтый пунктир взятия пешкой и превращение пешки на краю. Полная партия — после этого.':
       'Demo shows axes, move log, undo, yellow dashed pawn captures and pawn promotion on the edge. Play a full game after that.',
@@ -419,8 +421,8 @@
       'Select a piece → select a green orb. Demo with axes, move log and undo is in the left menu, right after Learn.',
     'Первую игру лучше начать с Демо (меню ☰ → «Демо — начни с этого»). Там оси, запись, отмена, жёлтый пунктир взятия и выбор фигуры при превращении пешки. В партии: фигура → зелёный шар.':
       'Start your first game in Demo (menu ☰ → “Demo — start here”). It has axes, move log, undo, yellow capture dashes and pawn promotion choice. In a real game: piece → green orb.',
-    'Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка ферзя на старте: 1e1.':
-      'First the level (white digit), then the yellow letter from White’s side, then the green side digit. Queen starts on 1e1.',
+    'Сначала этаж (белая цифра), потом жёлтая буква у белых, потом зелёная цифра сбоку. Клетка короля на старте: 1e1, ферзя — 1d1.':
+      'First the level (white digit), then the yellow letter from White’s side, then the green side digit. King starts on 1e1, queen on 1d1.',
     'ЛКМ+drag — вращение, ПКМ+drag — камера, колесо — зум.':
       'LMB+drag — rotate, RMB+drag — camera, wheel — zoom.',
     'Сыграйте короткую партию с AI и сделайте минимум 5 ходов.':
