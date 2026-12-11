@@ -1953,7 +1953,34 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
-function forceSkipIntro() { if (introSkipped || !isIntroActive) return; introSkipped = true; introTimeouts.forEach(clearTimeout); introTimeouts = []; cinematicMode = false; const overlay = document.getElementById('intro-overlay'); overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; isIntroActive = false; document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible')); if (controls) controls.enabled = true; if (!spaceIntroActive) setPlayCameraBehindWhite(); const wantSpace = !!window.__wantSpaceIntro; startSpaceIntro(wantSpace); window.__wantSpaceIntro = false; try { addDonationQR(); } catch(e) {} if (!wantSpace) maybeShowDemoFirstTip(); if (typeof applyDomI18n === 'function') applyDomI18n(); }, 500); }
+function forceSkipIntro() {
+  if (introSkipped || !isIntroActive) return;
+  introSkipped = true;
+  introTimeouts.forEach(clearTimeout);
+  introTimeouts = [];
+  cinematicMode = false;
+  // Сразу гасим интро-камеру, иначе 500мс крутится чужой ракурс и кадр дёргается
+  isIntroActive = false;
+  setPlayCameraBehindWhite();
+  const overlay = document.getElementById('intro-overlay');
+  if (overlay) overlay.style.opacity = '0';
+  setTimeout(() => {
+    if (overlay) overlay.style.display = 'none';
+    document.querySelectorAll('.game-ui').forEach(e => e.classList.add('visible'));
+    if (controls) {
+      controls.target.copy(CINEMATIC_LOOK);
+      camera.position.copy(CINEMATIC_END);
+      controls.enabled = true;
+      controls.update();
+    }
+    const wantSpace = !!window.__wantSpaceIntro;
+    startSpaceIntro(wantSpace);
+    window.__wantSpaceIntro = false;
+    try { addDonationQR(); } catch (e) {}
+    if (!wantSpace) maybeShowDemoFirstTip();
+    if (typeof applyDomI18n === 'function') applyDomI18n();
+  }, 400);
+}
 function addDonationQR() {
   if (!scene || donationQrMesh) return;
   try {
@@ -2164,8 +2191,8 @@ function updateCinematicCamera() {
     starField.rotation.x += 0.004;
   }
   if (raw < 1) return;
+  // Камера уже в конечной точке кривой — только зафиксировать и закрыть интро без лишнего скачка
   cinematicMode = false;
-  setPlayCameraBehindWhite();
   forceSkipIntro();
 }
 let spaceIntroActive = false, spaceIntroStep = 0, spaceIntroPiece = null, spaceIntroMarks = null, parkedPieces = null;
@@ -4194,13 +4221,15 @@ function animate(){
   requestAnimationFrame(animate);
   if(cinematicMode){
     updateCinematicCamera();
-  } else if(isIntroActive){
+  } else if(isIntroActive && !introSkipped){
     const p=Math.min(1,(Date.now()%4000)/4000), e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
     camera.position.lerpVectors(new THREE.Vector3(0,0,25),new THREE.Vector3(12,12,12),e); camera.lookAt(0,0,0);
     if(starField) starField.rotation.y+=0.002;
-  } else{
+  } else if(!cinematicMode && controls && controls.enabled){
     controls.update();
     if(starField) starField.rotation.y+=0.0005;
+  } else if(starField){
+    starField.rotation.y+=0.0005;
   }
   renderer.render(scene,camera);
   if (isRecording) captureFrame();
