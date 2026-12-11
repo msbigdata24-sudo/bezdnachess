@@ -3068,6 +3068,23 @@ function addHL(m,isCapture=false,customColor=null){
   hl.add(s);
 }
 
+function addPawnCaptureDash(fromPiece, move){
+  const from = pos(fromPiece.userData.z, fromPiece.userData.y, fromPiece.userData.x);
+  const to = pos(move.z, move.y, move.x);
+  const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
+  const material = new THREE.LineDashedMaterial({
+    color: 0xf5d246,
+    dashSize: 0.2,
+    gapSize: 0.12,
+    transparent: true,
+    opacity: 0.95
+  });
+  const line = new THREE.Line(geometry, material);
+  line.computeLineDistances();
+  line.userData = { guideOnly: true };
+  hl.add(line);
+}
+
 function highlightValidMoves(){
   if(!selected) return { total: 0, stalemateRisk: 0 };
   clearHL();
@@ -3082,8 +3099,11 @@ function highlightValidMoves(){
       addHL({ ...m, stalemateRisk: isStalemateRisk },false,isStalemateRisk?0xcc33ff:0xffaa44);
     }else{
       const target=find(m.z,m.y,m.x);
-      const isCapture=target&&target.userData.color!==selected.userData.color;
+      const isCapture=!!(target&&target.userData.color!==selected.userData.color) || !!m.enPassant;
       addHL({ ...m, stalemateRisk: isStalemateRisk },isCapture,isStalemateRisk?0xcc33ff:null);
+      if (selected.userData.type === 'pawn' && isCapture) {
+        addPawnCaptureDash(selected, m);
+      }
     }
   });
   return { total: moves.length, stalemateRisk: stalemateRiskCount };
@@ -3149,7 +3169,7 @@ raycaster.setFromCamera(mouse,camera);
 
 if(selected){
   // Приоритет 1: клик по шару допустимого хода
-  const hit=raycaster.intersectObjects(hl.children);
+  const hit=raycaster.intersectObjects(hl.children).filter(h => !h.object.userData?.guideOnly);
   if(hit.length){
     const chosenMove = hit[0].object.userData;
     if (chosenMove.stalemateRisk && !confirm(t('⚠ Этот ход ведёт к ПАТУ (ничья). Выполнить его?'))) {
@@ -3526,6 +3546,23 @@ function tutorialAddHL(m, isCapture){
   tutorialHl.add(s);
 }
 
+function tutorialAddPawnCaptureDash(fromPiece, move){
+  const from = tutorialPos(fromPiece.userData.z, fromPiece.userData.y, fromPiece.userData.x);
+  const to = tutorialPos(move.z, move.y, move.x);
+  const geometry = new THREE.BufferGeometry().setFromPoints([from, to]);
+  const material = new THREE.LineDashedMaterial({
+    color: 0xf5d246,
+    dashSize: 0.2,
+    gapSize: 0.12,
+    transparent: true,
+    opacity: 0.95
+  });
+  const line = new THREE.Line(geometry, material);
+  line.computeLineDistances();
+  line.userData = { guideOnly: true };
+  tutorialHl.add(line);
+}
+
 function tutorialClearHL(){ while(tutorialHl.children.length) tutorialHl.remove(tutorialHl.children[0]); }
 
 function tutorialMakeMove(piece, move){
@@ -3592,7 +3629,7 @@ function onTutorialClick(event){
   raycaster.setFromCamera(new THREE.Vector2(mouseX, mouseY), tutorialCamera);
   
   if(tutorialSelected){
-    const hits = raycaster.intersectObjects(tutorialHl.children);
+    const hits = raycaster.intersectObjects(tutorialHl.children).filter(h => !h.object.userData?.guideOnly);
     if(hits.length){
       tutorialMakeMove(tutorialSelected, hits[0].object.userData);
       if(audioEnabled) playClick();
@@ -3608,7 +3645,13 @@ function onTutorialClick(event){
     tutorialClearHL();
     const legal = tutorialLegalMoves(obj);
     const moves = legal.valid;
-    moves.forEach(m => tutorialAddHL(m, !!tutorialFind(m.z, m.y, m.x)));
+    moves.forEach(m => {
+      const isCapture = !!tutorialFind(m.z, m.y, m.x) || !!m.enPassant;
+      tutorialAddHL(m, isCapture);
+      if (obj.userData.type === 'pawn' && isCapture) {
+        tutorialAddPawnCaptureDash(obj, m);
+      }
+    });
     const pieceNames = {pawn:t('ПЕШКА'),rook:t('ЛАДЬЯ'),knight:t('КОНЬ'),bishop:t('СЛОН'),queen:t('ФЕРЗЬ'),king:t('КОРОЛЬ')};
     document.getElementById('tutorial-status').innerHTML=`${pieceNames[obj.userData.type] || ''} | ${moves.length} ХОДОВ`;
     if (legal.blocked > 0) {
