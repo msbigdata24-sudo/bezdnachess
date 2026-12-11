@@ -2735,19 +2735,19 @@ function createPiece(type, color, z, y, x) {
   g.userData = { type, color, z, y, x, hasMoved: false };
   const isWhite = color === 'white';
   const body = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0xfff8ee : 0x3a4254,
-    metalness: isWhite ? 0.06 : 0.22,
-    roughness: isWhite ? 0.42 : 0.38,
-    emissive: isWhite ? 0xe8dfd0 : 0x080a10,
-    emissiveIntensity: isWhite ? 0.28 : 0.05
+    color: isWhite ? 0xfff8ee : 0x08111f,
+    metalness: isWhite ? 0.06 : 0.42,
+    roughness: isWhite ? 0.42 : 0.36,
+    emissive: isWhite ? 0xe8dfd0 : 0x03060d,
+    emissiveIntensity: isWhite ? 0.28 : 0.04
   });
   const brass = new THREE.MeshStandardMaterial({
-    color: 0xe2b657,
-    metalness: 0.62,
-    roughness: 0.34
+    color: isWhite ? 0xe2b657 : 0xc4a04a,
+    metalness: isWhite ? 0.62 : 0.72,
+    roughness: isWhite ? 0.34 : 0.28
   });
   const mark = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0x2c2822 : 0xf4f0e6,
+    color: isWhite ? 0x2c2822 : 0xd2c09a,
     metalness: 0.04,
     roughness: 0.5
   });
@@ -2819,18 +2819,18 @@ function createPiece(type, color, z, y, x) {
   }
 
   const rimMat = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0xfff6e8 : 0xe8e4dc,
+    color: isWhite ? 0xfff6e8 : 0x0d1828,
     side: THREE.BackSide,
-    roughness: 0.9,
-    metalness: 0,
-    emissive: isWhite ? 0xd2c8b4 : 0x000000,
-    emissiveIntensity: isWhite ? 0.2 : 0
+    roughness: isWhite ? 0.9 : 0.55,
+    metalness: isWhite ? 0 : 0.35,
+    emissive: isWhite ? 0xd2c8b4 : 0x050910,
+    emissiveIntensity: isWhite ? 0.2 : 0.03
   });
   rimMeshes.forEach((mesh) => {
     const rim = new THREE.Mesh(mesh.geometry, rimMat);
     rim.position.copy(mesh.position);
     rim.quaternion.copy(mesh.quaternion);
-    rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.06 : 1.11);
+    rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.06 : 1.08);
     rim.castShadow = false;
     rim.userData.glowHex = rimMat.emissive.getHex();
     rim.userData.glowIntensity = rimMat.emissiveIntensity || 0;
