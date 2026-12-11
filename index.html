@@ -567,7 +567,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="subscription-title">🎁 ПОДАРИТЬ ПОДПИСКУ</div>
     <div id="subscription-message">
       Подписка на год (10 000 ₽) для друга.<br>
-      Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.
+      Ссылка для друга появится только после успешной оплаты. Пока не оплатили — подарок не активен.
     </div>
     <input type="text" id="gift-input" placeholder="НИКНЕЙМ ДРУГА">
     <div id="gift-status" style="min-height:16px;color:#9cd9a7;font-size:10px;margin:8px 0;"></div>
@@ -1194,6 +1194,82 @@ function showDonation() {
 function closeDonation() { const modal = document.getElementById('donation-modal'); if (modal) modal.style.display = 'none'; }
 function openDonationLink() { window.open(SUPPORT_PAY_URL, '_blank', 'noopener'); }
 let lastGiftRedeemUrl = '';
+const PAY_INTENT_KEY = 'bezdna_pay_intent_v1';
+const PAY_INTENT_AT_KEY = 'bezdna_pay_intent_at_v1';
+const GIFT_FOR_KEY = 'bezdna_gift_for_v1';
+const PAY_INTENT_MAX_MS = 90 * 24 * 60 * 60 * 1000;
+
+function clearPayIntent() {
+  try {
+    localStorage.removeItem(PAY_INTENT_KEY);
+    localStorage.removeItem(PAY_INTENT_AT_KEY);
+    localStorage.removeItem(GIFT_FOR_KEY);
+  } catch (e) {}
+}
+
+function setPayIntent(kind, giftFor) {
+  try {
+    localStorage.setItem(PAY_INTENT_KEY, kind === 'gift' ? 'gift' : 'self');
+    localStorage.setItem(PAY_INTENT_AT_KEY, String(Date.now()));
+    if (kind === 'gift' && giftFor) localStorage.setItem(GIFT_FOR_KEY, giftFor);
+    else localStorage.removeItem(GIFT_FOR_KEY);
+  } catch (e) {}
+}
+
+function readPayIntent() {
+  try {
+    const kind = localStorage.getItem(PAY_INTENT_KEY);
+    const at = parseInt(localStorage.getItem(PAY_INTENT_AT_KEY) || '0', 10);
+    if (!kind || !at || Date.now() - at > PAY_INTENT_MAX_MS) return null;
+    return {
+      kind: kind === 'gift' ? 'gift' : 'self',
+      giftFor: (localStorage.getItem(GIFT_FOR_KEY) || '').trim()
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildSubSuccessUrl(extra) {
+  const success = new URL(location.origin + (location.pathname || '/'));
+  success.searchParams.set('paid', 'sub');
+  if (extra && typeof extra === 'object') {
+    Object.keys(extra).forEach((k) => {
+      if (extra[k] != null && extra[k] !== '') success.searchParams.set(k, String(extra[k]));
+    });
+  }
+  try {
+    if (window.bezdnaLang === 'en') success.searchParams.set('lang', 'en');
+  } catch (e) {}
+  return success.toString();
+}
+
+function buildSubPayUrl() {
+  try {
+    const u = new URL(SUB_PAY_URL);
+    u.searchParams.set('urlSuccess', buildSubSuccessUrl());
+    u.searchParams.set('urlReturn', location.origin + (location.pathname || '/'));
+    return u.toString();
+  } catch (e) {
+    return SUB_PAY_URL;
+  }
+}
+
+function showGiftRedeemUi(friendNick, redeemUrl) {
+  lastGiftRedeemUrl = redeemUrl;
+  const modal = document.getElementById('gift-modal');
+  const linkBox = document.getElementById('gift-link-box');
+  const copyBtn = document.getElementById('gift-copy-btn');
+  const input = document.getElementById('gift-input');
+  if (input && friendNick) input.value = friendNick;
+  if (linkBox) {
+    linkBox.style.display = 'block';
+    linkBox.textContent = redeemUrl;
+  }
+  if (copyBtn) copyBtn.style.display = 'inline-block';
+  if (modal) modal.style.display = 'flex';
+  setGiftStatus(t('Оплата подтверждена. Скопируйте ссылку и отправьте другу: ') + friendNick + '.');
+}
 
 function showGift() {
   const modal = document.getElementById('gift-modal');
@@ -1209,7 +1285,7 @@ function showGift() {
   lastGiftRedeemUrl = '';
   if (status) {
     status.style.color = '#9cd9a7';
-    status.textContent = t('Введите ник друга, оплатите 10 000 ₽ и отправьте ему ссылку.');
+    status.textContent = t('Введите ник друга и откройте оплату. Ссылка для друга появится только после успешной оплаты.');
   }
 }
 function closeGift() { document.getElementById('gift-modal').style.display = 'none'; }
@@ -1222,7 +1298,7 @@ function setGiftStatus(text, isError = false) {
 }
 
 function buildGiftRedeemUrl(friendNick) {
-  const redeem = new URL(location.origin + location.pathname);
+  const redeem = new URL(location.origin + (location.pathname || '/'));
   redeem.searchParams.set('paid', 'sub');
   redeem.searchParams.set('gift', '1');
   redeem.searchParams.set('for', friendNick);
@@ -1243,21 +1319,22 @@ function buyGiftSubscription() {
     return;
   }
   trackEvent('gift_pay_opened', { targetNick: friend });
-  lastGiftRedeemUrl = buildGiftRedeemUrl(friend);
+  setPayIntent('gift', friend);
+  lastGiftRedeemUrl = '';
   const linkBox = document.getElementById('gift-link-box');
   const copyBtn = document.getElementById('gift-copy-btn');
   if (linkBox) {
-    linkBox.style.display = 'block';
-    linkBox.textContent = lastGiftRedeemUrl;
+    linkBox.style.display = 'none';
+    linkBox.textContent = '';
   }
-  if (copyBtn) copyBtn.style.display = 'inline-block';
-  window.open(SUB_PAY_URL, '_blank', 'noopener');
-  setGiftStatus(t('Оплата открыта. Скопируйте ссылку и отправьте другу: ') + friend + '.');
+  if (copyBtn) copyBtn.style.display = 'none';
+  window.open(buildSubPayUrl(), '_blank', 'noopener');
+  setGiftStatus(t('Оплата открыта. Подписка другу НЕ включена, пока оплата не пройдёт. После оплаты Payform вернёт вас на сайт — тогда появится ссылка для друга.'));
 }
 
 function copyGiftRedeemLink() {
   if (!lastGiftRedeemUrl) {
-    setGiftStatus(t('Сначала нажмите «Оплатить и подарить».'), true);
+    setGiftStatus(t('Ссылка появится после успешной оплаты.'), true);
     return;
   }
   const done = () => setGiftStatus(t('Ссылка скопирована. Отправьте её другу.'));
@@ -1897,26 +1974,69 @@ function applySubscriptionLevelAccess() {
   }
 }
 
+function finishPaidReturnInUrl() {
+  try {
+    const params = new URLSearchParams(location.search);
+    params.delete('paid');
+    params.delete('gift');
+    params.delete('for');
+    const clean = params.toString();
+    history.replaceState({}, '', location.pathname + (clean ? '?' + clean : '') + location.hash);
+  } catch (e) {}
+}
+
+function handlePaidSubReturn() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (params.get('paid') !== 'sub') return;
+
+    const isGiftRedeemLink = params.get('gift') === '1';
+    const giftForFromUrl = (params.get('for') || '').trim();
+    const intent = readPayIntent();
+
+    // Друг открыл ссылку-подарок после того, как даритель уже оплатил
+    if (isGiftRedeemLink && giftForFromUrl) {
+      const until = activateSubscriptionYear();
+      clearPayIntent();
+      finishPaidReturnInUrl();
+      try {
+        alert(t('Подарочная подписка для ') + giftForFromUrl + t(' включена до ') + formatSubUntil(until) + '.');
+      } catch (e2) {}
+      return;
+    }
+
+    // Даритель вернулся после оплаты — подписку себе не включаем, отдаём ссылку другу
+    if (intent && intent.kind === 'gift' && intent.giftFor) {
+      const redeemUrl = buildGiftRedeemUrl(intent.giftFor);
+      clearPayIntent();
+      finishPaidReturnInUrl();
+      showGiftRedeemUi(intent.giftFor, redeemUrl);
+      try {
+        alert(t('Оплата прошла. Скопируйте ссылку для друга — подписка включится у него, когда он откроет ссылку.'));
+      } catch (e3) {}
+      return;
+    }
+
+    // Своя подписка: включаем только если перед оплатой нажимали «Купить»
+    if (intent && intent.kind === 'self') {
+      const until = activateSubscriptionYear();
+      clearPayIntent();
+      finishPaidReturnInUrl();
+      try {
+        alert(t('Оплата прошла. Подписка на этом устройстве включена до ') + formatSubUntil(until) + '.');
+      } catch (e4) {}
+      return;
+    }
+
+    // Случайный ?paid=sub без намерения оплаты — ничего не включаем
+    finishPaidReturnInUrl();
+  } catch (e) {}
+}
+
 function loadSubscription() {
   localStorage.removeItem('bezna_subscription');
   try { sessionStorage.removeItem('bezdna_subscription_demo_session'); } catch (e) {}
-  try {
-    const params = new URLSearchParams(location.search);
-    if (params.get('paid') === 'sub') {
-      const giftFor = (params.get('for') || '').trim();
-      const until = activateSubscriptionYear();
-      params.delete('paid');
-      params.delete('gift');
-      params.delete('for');
-      const clean = params.toString();
-      history.replaceState({}, '', location.pathname + (clean ? '?' + clean : '') + location.hash);
-      try {
-        if (giftFor) {
-          alert(t('Подарочная подписка для ') + giftFor + t(' включена до ') + formatSubUntil(until) + '.');
-        }
-      } catch (e2) {}
-    }
-  } catch (e) {}
+  handlePaidSubReturn();
   const until = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
   const now = Date.now();
   if (until > now) {
@@ -1959,10 +2079,10 @@ function activateSubscriptionYear() {
 
 function buySubscription() {
   trackEvent('premium_clicked', { plan: 'yearly' });
-  const until = activateSubscriptionYear();
-  window.open(SUB_PAY_URL, '_blank', 'noopener');
+  setPayIntent('self');
+  window.open(buildSubPayUrl(), '_blank', 'noopener');
   closeSubscription();
-  alert(t('Откроется оплата 10 000 ₽. На этом устройстве подписка включена до ') + formatSubUntil(until) + '.');
+  alert(t('Откроется оплата 10 000 ₽. Подписка включится только после успешной оплаты, когда Payform вернёт вас на сайт.'));
 }
 function canUndo() { return !onlineMatchActive && gameMode === 'ai'; }
 function updateUndoButton() {

@@ -174,10 +174,14 @@
     '🎁 ПОДАРИТЬ ПОДПИСКУ': '🎁 GIFT A SUBSCRIPTION',
     'ФУНКЦИЯ ПОДАРКОВ ВРЕМЕННО ОТКЛЮЧЕНА.<br>\n      ПОДКЛЮЧИМ ПОСЛЕ ИНТЕГРАЦИИ ОФИЦИАЛЬНОГО ПЛАТЕЖНОГО СЕРВИСА.': 'GIFTING IS TEMPORARILY DISABLED.<br>\n      WE WILL ENABLE IT AFTER THE PAYMENT SERVICE IS CONNECTED.',
     'Подписка на год (10 000 ₽) для друга.<br>\n      Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.':
-      'A one-year subscription (10,000 ₽) for a friend.<br>\n      Pay — get a link. Your friend opens it, and the subscription unlocks on their device.',
+      'A one-year subscription (10,000 ₽) for a friend.<br>\n      The friend link appears only after successful payment.',
+    'Подписка на год (10 000 ₽) для друга.<br>\n      Ссылка для друга появится только после успешной оплаты. Пока не оплатили — подарок не активен.':
+      'A one-year subscription (10,000 ₽) for a friend.<br>\n      The friend link appears only after successful payment. Until then the gift is inactive.',
     'Подписка на год (10 000 ₽) для друга.': 'A one-year subscription (10,000 ₽) for a friend.',
     'Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.':
       'Pay — get a link. Your friend opens it, and the subscription unlocks on their device.',
+    'Ссылка для друга появится только после успешной оплаты. Пока не оплатили — подарок не активен.':
+      'The friend link appears only after successful payment. Until then the gift is inactive.',
     'ОПЛАТИТЬ И ПОДАРИТЬ': 'PAY & GIFT',
     'СКОПИРОВАТЬ ССЫЛКУ': 'COPY LINK',
     'НИКНЕЙМ ДРУГА': "FRIEND'S NICKNAME",
@@ -537,12 +541,25 @@
     // gift / pay status
     'Введите ник друга, оплатите 10 000 ₽ и отправьте ему ссылку.':
       'Enter your friend’s nick, pay 10,000 ₽ and send them the link.',
+    'Введите ник друга и откройте оплату. Ссылка для друга появится только после успешной оплаты.':
+      'Enter your friend’s nick and open payment. The friend link appears only after successful payment.',
     'Введите ник получателя.': 'Enter the recipient nickname.',
     'Оплата открыта. Скопируйте ссылку и отправьте другу: ':
       'Payment opened. Copy the link and send it to: ',
+    'Оплата открыта. Подписка другу НЕ включена, пока оплата не пройдёт. После оплаты Payform вернёт вас на сайт — тогда появится ссылка для друга.':
+      'Payment opened. The gift is NOT active until payment succeeds. After payment Payform returns you here — then the friend link appears.',
+    'Оплата подтверждена. Скопируйте ссылку и отправьте другу: ':
+      'Payment confirmed. Copy the link and send it to: ',
+    'Оплата прошла. Скопируйте ссылку для друга — подписка включится у него, когда он откроет ссылку.':
+      'Payment succeeded. Copy the friend link — their subscription unlocks when they open it.',
+    'Оплата прошла. Подписка на этом устройстве включена до ':
+      'Payment succeeded. Subscription on this device is active until ',
+    'Откроется оплата 10 000 ₽. Подписка включится только после успешной оплаты, когда Payform вернёт вас на сайт.':
+      'Payment of 10,000 ₽ will open. Subscription unlocks only after successful payment, when Payform returns you to the site.',
     'Ссылка скопирована. Отправьте её другу.': 'Link copied. Send it to your friend.',
     'Скопируйте ссылку вручную из поля выше.': 'Copy the link manually from the box above.',
     'Сначала нажмите «Оплатить и подарить».': 'Press “Pay & Gift” first.',
+    'Ссылка появится после успешной оплаты.': 'The link appears after successful payment.',
     'Подарочная подписка для ': 'Gift subscription for ',
     ' включена до ': ' is active until ',
     'Введите ник получателя. После подключения платежей отправка заработает.':
