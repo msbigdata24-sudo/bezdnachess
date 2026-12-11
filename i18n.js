@@ -341,6 +341,7 @@
     'Three.js не загружен.': 'Three.js failed to load.',
     'Неизвестный': 'Unknown',
     'Игрок_Бездны': 'Bezdna_Player',
+    'ВЫ ВОШЛИ КАК': 'YOU ARE SIGNED IN AS',
     '© 2026 Иван Савельев. Все права защищены.': '© 2026 Ivan Savelyev. All rights reserved.',
     '- пишите что нужно улучшить.': '- tell us what to improve.',
     'Инстаграм @vibekobo - пишите что нужно улучшить.': 'Instagram @vibekobo — tell us what to improve.',
