@@ -1964,7 +1964,7 @@ function tryOpenDonationQr() {
   openDonationLink();
   return true;
 }
-function initIntro() { const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = [t("СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово."), t("ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?"), t("ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ.")]; const btn = document.createElement('button'); btn.textContent = t('ВХОД'); btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; const t2 = setTimeout(() => { forceSkipIntro(); }, 1500); introTimeouts.push(t2); }, 1000); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, t("ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс..."), () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
+function initIntro() { const textEl = document.getElementById('intro-text'), actionsEl = document.getElementById('intro-actions'); const texts = [t("СИСТЕМА: Инициализация модуля БЕЗДНА...\nЗагрузка пространственных координат...\nГотово."), t("ВЫ ГОТОВЫ ВОЙТИ В БЕЗДНУ И СЫГРАТЬ С НЕЙ ПАРТИЮ?"), t("ВЫ СДЕЛАЛИ ВЫБОР.\nВРАТА ОТКРЫТЫ.")]; const btn = document.createElement('button'); btn.textContent = t('ВХОД'); btn.className = 'intro-btn'; btn.style.cssText = `background:transparent;color:#0f0;border:2px solid #0f0;padding:8px 25px;font-size:18px;font-family:'Courier New',monospace;cursor:pointer;text-shadow:0 0 3px #0f0;box-shadow:0 0 8px rgba(0,255,0,0.3);transition:all 0.3s;margin-top:20px;text-transform:uppercase;letter-spacing:3px;`; btn.onmouseenter = () => { btn.style.background = '#0f0'; btn.style.color = '#000'; btn.style.boxShadow = '0 0 15px rgba(0,255,0,0.6)'; btn.style.transform = 'scale(1.02)'; }; btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.color = '#0f0'; btn.style.boxShadow = '0 0 8px rgba(0,255,0,0.3)'; btn.style.transform = 'scale(1)'; }; document.getElementById('intro-overlay').appendChild(btn); btn.onclick = async () => { if (introSkipped) return; await enableAudio(); btn.remove(); typeText(textEl, texts[0], () => setTimeout(() => { if (introSkipped) return; typeText(textEl, texts[1], () => { if (introSkipped) return; actionsEl.style.display = 'flex'; document.getElementById('btn-yes').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, texts[2], () => { if (introSkipped) return; playMajesticChord(); cinematicMode = true; cinematicStartTime = Date.now(); const t1 = setTimeout(() => { if (introSkipped) return; document.getElementById('intro-overlay').style.opacity = '0'; }, 900); introTimeouts.push(t1); }); }; document.getElementById('btn-no').onclick = () => { if (introSkipped) return; actionsEl.style.display = 'none'; typeText(textEl, t("ДОСТУП ЗАПРЕЩЁН.\nСистема завершает сеанс..."), () => setTimeout(() => location.reload(), 1500)); }; }); }, 600)); }; document.getElementById('intro-overlay').addEventListener('click', (e) => { if (e.target.id === 'intro-overlay' || e.target.id === 'skip-hint') forceSkipIntro(); }); document.addEventListener('keydown', (e) => { if ((e.code === 'Space' || e.key === ' ' || e.keyCode === 32) && isIntroActive) { e.preventDefault(); e.stopPropagation(); forceSkipIntro(); } }); }
 const GAME_SHARE_URL = 'https://bezdnachess.com';
 let lastResultForShare = '';
 
@@ -2091,6 +2091,61 @@ let scene, camera, renderer, controls, raycaster, mouse;
 let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1;
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
+const CINEMATIC_DURATION = 12;
+const CINEMATIC_END = new THREE.Vector3(9.8, 7.2, -13.2);
+const CINEMATIC_LOOK = new THREE.Vector3(0, -1.1, -0.4);
+let cinematicCurve = null, cinematicLookCurve = null;
+
+function ensureCinematicPath() {
+  if (cinematicCurve) return;
+  cinematicCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 9, 38),
+    new THREE.Vector3(3, 4, 16),
+    new THREE.Vector3(1.2, 1.2, 5.5),
+    new THREE.Vector3(0.2, 0.3, 0.2),
+    new THREE.Vector3(-1.4, -0.6, -5.5),
+    new THREE.Vector3(-11, 1.5, -11),
+    new THREE.Vector3(-15, 8.5, 1),
+    new THREE.Vector3(-4, 11, 14),
+    new THREE.Vector3(8, 10, 10),
+    new THREE.Vector3(13, 8.5, -2),
+    CINEMATIC_END.clone()
+  ], false, 'catmullrom', 0.4);
+  cinematicLookCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, 8),
+    new THREE.Vector3(0, 0, 2),
+    new THREE.Vector3(0, 0, -2),
+    new THREE.Vector3(0, 0, -4),
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, 0, 0),
+    new THREE.Vector3(0, -0.5, 0),
+    new THREE.Vector3(0, -1, 0),
+    new THREE.Vector3(0, -1, -0.2),
+    CINEMATIC_LOOK.clone(),
+    CINEMATIC_LOOK.clone()
+  ], false, 'catmullrom', 0.4);
+}
+
+function updateCinematicCamera() {
+  ensureCinematicPath();
+  const el = (Date.now() - cinematicStartTime) / 1000;
+  const raw = Math.min(1, el / CINEMATIC_DURATION);
+  const p = raw * raw * (3 - 2 * raw);
+  camera.position.copy(cinematicCurve.getPoint(p));
+  camera.lookAt(cinematicLookCurve.getPoint(p));
+  if (starField) {
+    starField.rotation.y += 0.012;
+    starField.rotation.x += 0.004;
+  }
+  if (raw < 1) return;
+  cinematicMode = false;
+  camera.position.copy(CINEMATIC_END);
+  if (controls) {
+    controls.target.copy(CINEMATIC_LOOK);
+    controls.update();
+  }
+  forceSkipIntro();
+}
 let spaceIntroActive = false, spaceIntroStep = 0, spaceIntroPiece = null, spaceIntroMarks = null, parkedPieces = null;
 const SPACE_INTRO_KEY = 'bezdna_space_intro_v1';
 let gameHistory = [], historyIndex = -1, isUndoMode = false, pendingPromotion = null, lastMoveCoords = null, lastMoveHighlightTimer = null;
@@ -2645,9 +2700,11 @@ function createPiece(type, color, z, y, x) {
   g.userData = { type, color, z, y, x, hasMoved: false };
   const isWhite = color === 'white';
   const body = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0xf3efe4 : 0x4a5162,
-    metalness: isWhite ? 0.05 : 0.28,
-    roughness: isWhite ? 0.5 : 0.34
+    color: isWhite ? 0xfff8ee : 0x3a4254,
+    metalness: isWhite ? 0.06 : 0.22,
+    roughness: isWhite ? 0.42 : 0.38,
+    emissive: isWhite ? 0xe8dfd0 : 0x080a10,
+    emissiveIntensity: isWhite ? 0.28 : 0.05
   });
   const brass = new THREE.MeshStandardMaterial({
     color: 0xe2b657,
@@ -2669,6 +2726,10 @@ function createPiece(type, color, z, y, x) {
     if (rz) mesh.rotation.z = rz;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
+    if (mat.emissive) {
+      mesh.userData.glowHex = mat.emissive.getHex();
+      mesh.userData.glowIntensity = mat.emissiveIntensity || 0;
+    }
     g.add(mesh);
     if (mat === body) rimMeshes.push(mesh);
     return mesh;
@@ -2695,6 +2756,8 @@ function createPiece(type, color, z, y, x) {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mark);
       eye.position.set(0.10, 0.40, 0.07);
       eye.castShadow = true;
+      eye.userData.glowHex = mark.emissive ? mark.emissive.getHex() : 0;
+      eye.userData.glowIntensity = mark.emissiveIntensity || 0;
       head.add(eye);
       break;
     }
@@ -2721,22 +2784,40 @@ function createPiece(type, color, z, y, x) {
   }
 
   const rimMat = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0x4a4338 : 0xf4efe4,
+    color: isWhite ? 0xfff6e8 : 0xe8e4dc,
     side: THREE.BackSide,
-    roughness: 1,
-    metalness: 0
+    roughness: 0.9,
+    metalness: 0,
+    emissive: isWhite ? 0xd2c8b4 : 0x000000,
+    emissiveIntensity: isWhite ? 0.2 : 0
   });
   rimMeshes.forEach((mesh) => {
     const rim = new THREE.Mesh(mesh.geometry, rimMat);
     rim.position.copy(mesh.position);
     rim.quaternion.copy(mesh.quaternion);
-    rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.045 : 1.11);
+    rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.06 : 1.11);
     rim.castShadow = false;
+    rim.userData.glowHex = rimMat.emissive.getHex();
+    rim.userData.glowIntensity = rimMat.emissiveIntensity || 0;
     g.add(rim);
   });
 
   g.position.set(x - 4.5, z - 4.5, y - 4.5);
   return g;
+}
+
+function restorePieceGlow(piece) {
+  if (!piece) return;
+  piece.traverse(child => {
+    if (!child.isMesh || !child.material || !child.material.emissive) return;
+    if (typeof child.userData.glowHex === 'number') {
+      child.material.emissive.setHex(child.userData.glowHex);
+      child.material.emissiveIntensity = typeof child.userData.glowIntensity === 'number' ? child.userData.glowIntensity : 0;
+    } else {
+      child.material.emissive.setHex(0x000000);
+      child.material.emissiveIntensity = 0;
+    }
+  });
 }
 
 function setupPieces() {
@@ -2877,7 +2958,7 @@ function clearHistory(){moveHistory=[]; moveNumber=1; document.getElementById('h
 
 function updateThreatHighlights(){
   if(threatLines){while(threatLines.children.length) threatLines.remove(threatLines.children[0]);}
-  pieces.forEach(p=>{p.traverse(child=>{if(child.isMesh&&child.material){child.material.emissive.setHex(0x000000); child.material.emissiveIntensity=0;}});});
+  pieces.forEach(p=>{ restorePieceGlow(p); });
   
   const attackerColor=turn==='white'?'black':'white';
   const highlightColor=turn==='white'?0xff0000:0xffffff;
@@ -3419,13 +3500,17 @@ function initTutorialArena(){
   tutorialControls.dampingFactor = 0.05;
   tutorialControls.enabled = true;
   
-  const ambientLight = new THREE.AmbientLight(0x404060);
+  const ambientLight = new THREE.AmbientLight(0xb8c0d8, 0.95);
   tutorialScene.add(ambientLight);
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+  tutorialScene.add(new THREE.HemisphereLight(0xe8f0ff, 0x152035, 0.5));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
   dirLight.position.set(5, 10, 7);
   dirLight.castShadow = true;
   tutorialScene.add(dirLight);
-  const backLight = new THREE.PointLight(0x4466ff, 0.5);
+  const fillLight = new THREE.DirectionalLight(0xaaccff, 0.55);
+  fillLight.position.set(-6, 5, -4);
+  tutorialScene.add(fillLight);
+  const backLight = new THREE.PointLight(0x6688ff, 0.55);
   backLight.position.set(-3, 2, -5);
   tutorialScene.add(backLight);
   
@@ -3898,9 +3983,12 @@ function init(){
     renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); renderer.setSize(window.innerWidth,window.innerHeight); renderer.shadowMap.enabled=true; document.body.appendChild(renderer.domElement);
     controls=new THREE.OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.dampingFactor=0.05; controls.enabled=false;
     raycaster=new THREE.Raycaster(); mouse=new THREE.Vector2();
-    scene.add(new THREE.AmbientLight(0x202040,0.5));
-    const ml=new THREE.DirectionalLight(0xffffff,1.2); ml.position.set(10,15,10); ml.castShadow=true; scene.add(ml);
-    scene.add(new THREE.PointLight(0x00ffff,0.6,50)); scene.add(new THREE.PointLight(0xff00ff,0.4,50));
+    scene.add(new THREE.AmbientLight(0xb8c0d8,0.9));
+    scene.add(new THREE.HemisphereLight(0xe8f0ff,0x152035,0.55));
+    const ml=new THREE.DirectionalLight(0xffffff,1.4); ml.position.set(10,15,10); ml.castShadow=true; scene.add(ml);
+    const fill=new THREE.DirectionalLight(0xaaccff,0.65); fill.position.set(-12,8,-10); scene.add(fill);
+    scene.add(new THREE.PointLight(0x00ffff,0.55,55)); scene.add(new THREE.PointLight(0xff66cc,0.35,50));
+    const warmFill=new THREE.PointLight(0xfff2d8,0.5,42); warmFill.position.set(0,7,2); scene.add(warmFill);
     const stars=new THREE.BufferGeometry(); const pos=new Float32Array(3000*3);
     for(let i=0;i<9000;i++) pos[i]=(Math.random()-0.5)*150;
     stars.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -3926,10 +4014,7 @@ function init(){
 function animate(){
   requestAnimationFrame(animate);
   if(cinematicMode){
-    const el=(Date.now()-cinematicStartTime)/1000, p=Math.min(1,el/8), a=p*Math.PI*4, r=12*(1-p*0.8), h=Math.sin(p*Math.PI*4)*6;
-    camera.position.x=Math.cos(a)*r; camera.position.z=Math.sin(a)*r; camera.position.y=h+(1-p)*20; camera.lookAt(0,0,0);
-    starField.rotation.y+=0.02; starField.rotation.x+=0.01;
-    if(p>=1){cinematicMode=false; forceSkipIntro();}
+    updateCinematicCamera();
   } else if(isIntroActive){
     const p=Math.min(1,(Date.now()%4000)/4000), e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2;
     camera.position.lerpVectors(new THREE.Vector3(0,0,25),new THREE.Vector3(12,12,12),e); camera.lookAt(0,0,0);
