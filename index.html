@@ -112,6 +112,17 @@ body{margin:0;overflow:hidden;font-family:'Courier New',monospace;background:#00
 #menu-drawer.open{display:flex}
 .menu-btn{background:transparent;color:#0f0;border:1px solid #0f0;padding:6px 10px;font-family:'Courier New',monospace;font-size:12px;cursor:pointer;text-shadow:0 0 3px #0f0;transition:all 0.3s;white-space:nowrap;touch-action:manipulation;text-align:left}
 .menu-btn:hover,.menu-btn.active{background:#0f0;color:#000;box-shadow:0 0 8px rgba(0,255,0,0.6)}
+.puzzle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0 20px}
+.puzzle-card{border:1px solid #0f0;background:rgba(0,20,0,0.5);padding:10px;text-align:left;cursor:pointer;font-family:'Courier New',monospace;color:#c8ffc8;text-transform:none}
+.puzzle-card:hover{background:#0f0;color:#000}
+.puzzle-card b{display:block;color:#0f0;font-size:13px;margin-bottom:4px}
+.puzzle-card:hover b{color:#000}
+.puzzle-meta{font-size:11px;opacity:0.85;line-height:1.4}
+#puzzle-hud{display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.92);border:1px solid #0f0;border-radius:8px;padding:8px 12px;max-width:min(92vw,520px);text-align:center;text-transform:none}
+#puzzle-hud.open{display:block}
+#puzzle-hud-title{color:#0f0;font-size:14px;margin-bottom:4px}
+#puzzle-hud-hint{color:#c8ffc8;font-size:12px;line-height:1.4}
+#puzzle-hud-btns{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 
 .page{display:none}
 .page.active{display:block}
@@ -732,33 +743,33 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 </div>
 
 <div id="rules-page" class="page">
-  <div style="max-width:800px;margin:0 auto;">
+  <div style="max-width:960px;margin:0 auto;">
     <h1 style="color:#0f0;margin-bottom:12px;font-size:22px;">🧩 Задачи</h1>
-    <p style="font-size:12px;color:#9ad79a;line-height:1.6;margin:0 0 12px;">
-      5 коротких миссий. Отмечайте прогресс и сразу проверяйте идею в партии.
+    <p style="font-size:14px;color:#9ad79a;line-height:1.6;margin:0 0 12px;text-transform:none;">
+      Белые ходят. На доске чёрный король и минимум фигур, чтобы поставить мат.
+      Куб можно крутить. Ходы — как в партии: клик по фигуре, потом по зелёному шару.
     </p>
-    <div style="font-size:12px;color:#88ff88;margin:0 0 12px;" id="rules-progress">Прогресс миссий: 0/5</div>
-    <details class="rules-item" open>
-      <summary>Миссия 1: быстрый мат-сетап</summary>
-      <div class="rules-answer">Соберите матовую сеть из двух сильных фигур и короля поддержки. <br><button class="menu-btn" onclick="completeRuleMission(1)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 1: проверьте матовую сеть в партии')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 2: контроль осей</summary>
-      <div class="rules-answer">Удерживайте линии X/Y/Z, не зацикливайтесь только на одной плоскости. <br><button class="menu-btn" onclick="completeRuleMission(2)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 2: сыграйте с акцентом на контроль осей')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 3: диагонали в объеме</summary>
-      <div class="rules-answer">Потренируйте длинные диагонали на разных уровнях. <br><button class="menu-btn" onclick="completeRuleMission(3)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 3: используйте пространственные диагонали')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 4: не зевнуть мат</summary>
-      <div class="rules-answer">Перед ходом проверяйте отходы короля соперника и свои уязвимые клетки. <br><button class="menu-btn" onclick="completeRuleMission(4)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 4: сыграйте аккуратно против мата')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 5: дебют без перегруза</summary>
-      <div class="rules-answer">Развивайте разные фигуры, а не одну и ту же подряд. <br><button class="menu-btn" onclick="completeRuleMission(5)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 5: сделайте 5 спокойных развивающих ходов')">▶ Проверить в партии</button></div>
-    </details>
+    <div style="font-size:12px;color:#88ff88;margin:0 0 12px;" id="rules-progress">Решено: 0/18</div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 1 ход</h2>
+    <div class="puzzle-grid" id="puzzle-grid-m1"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 2 хода</h2>
+    <div class="puzzle-grid" id="puzzle-grid-m2"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 1 ход — шесть углов куба</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      В трёх ходах с королём и ферзём против одного короля чёрный успевает убежать — таких задач с минимумом фигур нет.
+      Здесь шесть углов: тот же мат в один ход ферзём.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-m1c"></div>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
+  </div>
+</div>
+
+<div id="puzzle-hud">
+  <div id="puzzle-hud-title"></div>
+  <div id="puzzle-hud-hint"></div>
+  <div id="puzzle-hud-btns">
+    <button class="menu-btn" type="button" onclick="resetCurrentPuzzle()">Сначала</button>
+    <button class="menu-btn" type="button" onclick="exitPuzzle()">К списку</button>
   </div>
 </div>
 
@@ -2497,6 +2508,16 @@ function showPage(pageName) {
   if (pageName === 'rating') {
     renderRatingPage();
   }
+  if (pageName === 'rules' && typeof renderPuzzleList === 'function') {
+    renderPuzzleList();
+  }
+  const puzzleHud = document.getElementById('puzzle-hud');
+  if (puzzleHud && !(typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game')) {
+    puzzleHud.classList.remove('open');
+  }
+  if (typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game') {
+    if (puzzleHud) puzzleHud.classList.add('open');
+  }
   const spaceBox = document.getElementById('space-intro');
   if (spaceBox && spaceIntroActive) spaceBox.classList.toggle('hidden', pageName !== 'game');
   if (pageName === 'game' && scene) {
@@ -2813,7 +2834,7 @@ function renderLearningProgress() {
   const learningEl = document.getElementById('learning-progress');
   const rulesEl = document.getElementById('rules-progress');
   if (learningEl) learningEl.textContent = `${t('Прогресс:')} ${cardDone}/5`;
-  if (rulesEl) rulesEl.textContent = `${t('Прогресс миссий:')} ${missionDone}/5`;
+  if (rulesEl && typeof renderPuzzleList !== 'function') rulesEl.textContent = `${t('Прогресс миссий:')} ${missionDone}/5`;
 }
 
 function completeLearningCard(id) {
@@ -3242,10 +3263,17 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   updateThreatHighlights();
   const king=getKing(turn);
   if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,turn)){document.getElementById('check').innerHTML=`⚠️ ${t('ШАХ')} ${turn==='white'?t('БЕЛЫМ'):t('ЧЁРНЫМ')}! ⚠️`; document.getElementById('check').style.display='block'; setTimeout(()=>document.getElementById('check').style.display='none',1500);}
-  if(isCheckmate(turn)){openGameOverMate();}
-  else if(isStalemate(turn)){openGameOverStalemate();}
+  if(isCheckmate(turn)){
+    if (typeof puzzleMode !== 'undefined' && puzzleMode && typeof puzzleOnMate === 'function') puzzleOnMate();
+    else openGameOverMate();
+  }
+  else if(isStalemate(turn)){
+    if (typeof puzzleMode !== 'undefined' && puzzleMode && typeof puzzleOnStalemate === 'function') puzzleOnStalemate();
+    else openGameOverStalemate();
+  }
   clearHL(); selected=null;
-  saveState();
+  if (!(typeof puzzleMode !== 'undefined' && puzzleMode)) saveState();
+  else if (typeof puzzleAfterMove === 'function') puzzleAfterMove();
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
 }
 
@@ -4470,5 +4498,6 @@ document.addEventListener('keydown', (e) => {
     }
 });
 </script>
+<script src="puzzles.js"></script>
 </body>
 </html>
