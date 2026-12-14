@@ -746,7 +746,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div style="max-width:960px;margin:0 auto;">
     <h1 style="color:#0f0;margin-bottom:12px;font-size:22px;">🧩 Задачи</h1>
     <p style="font-size:14px;color:#9ad79a;line-height:1.6;margin:0 0 12px;text-transform:none;">
-      Белые ходят. На доске чёрный король и минимум фигур, чтобы поставить мат.
+      Белые ходят. На доске чёрный король. Для мата в один и два хода — мало фигур; для мата в три — два ферзя и ещё одна.
       Куб можно крутить. Ходы — как в партии: клик по фигуре, потом по зелёному шару.
     </p>
     <div style="font-size:12px;color:#88ff88;margin:0 0 12px;" id="rules-progress">Решено: 0/18</div>
@@ -754,12 +754,11 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div class="puzzle-grid" id="puzzle-grid-m1"></div>
     <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 2 хода</h2>
     <div class="puzzle-grid" id="puzzle-grid-m2"></div>
-    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 1 ход — шесть углов куба</h2>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 3 хода</h2>
     <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
-      В трёх ходах с королём и ферзём против одного короля чёрный успевает убежать — таких задач с минимумом фигур нет.
-      Здесь шесть углов: тот же мат в один ход ферзём.
+      Одного ферзя мало — чёрный король уходит. Здесь два ферзя плюс ладья, слон или конь.
     </p>
-    <div class="puzzle-grid" id="puzzle-grid-m1c"></div>
+    <div class="puzzle-grid" id="puzzle-grid-m3"></div>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
   </div>
 </div>

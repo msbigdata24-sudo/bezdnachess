@@ -1,4 +1,4 @@
-/* Задачи Бездны: мат в 1 / в 2. Проверено puzzle-search.py 13.12.2026. */
+/* Задачи Бездны: мат в 1 / в 2 / в 3. Проверено puzzle-search.py 13–14.12.2026. */
 let puzzleMode = false;
 let puzzleCurrent = null;
 let puzzleWhiteMoves = 0;
@@ -32,18 +32,18 @@ const BEZDNA_PUZZLES = [
   { id: 'm2-1h8', n: 2, group: 'm2', title: 'Мат в 2 хода. Угол 1h8', hint: 'Король на 3f6, затем ферзь на 2g7.', key: '4f5 → 3f6',
     pieces: [{ t: 'king', c: 'black', z: 1, y: 8, x: 1 }, { t: 'king', c: 'white', z: 4, y: 5, x: 3 }, { t: 'queen', c: 'white', z: 6, y: 3, x: 2 }] },
 
-  { id: 'm1c-8a8', n: 1, group: 'm1c', title: 'Угол 8a8. Ферзь', hint: 'Ферзь на 7b7.', key: '3b3 → 7b7',
-    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }] },
-  { id: 'm1c-1h1', n: 1, group: 'm1c', title: 'Угол 1h1. Ферзь', hint: 'Ферзь на 2g2.', key: '6g6 → 2g2',
-    pieces: [{ t: 'king', c: 'black', z: 1, y: 1, x: 1 }, { t: 'king', c: 'white', z: 3, y: 3, x: 3 }, { t: 'queen', c: 'white', z: 6, y: 6, x: 2 }] },
-  { id: 'm1c-8h8', n: 1, group: 'm1c', title: 'Угол 8h8. Ферзь', hint: 'Ферзь на 7g7.', key: '3g3 → 7g7',
-    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 1 }, { t: 'king', c: 'white', z: 6, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }] },
-  { id: 'm1c-1a1', n: 1, group: 'm1c', title: 'Угол 1a1. Ферзь', hint: 'Ферзь на 2b2.', key: '6b6 → 2b2',
-    pieces: [{ t: 'king', c: 'black', z: 1, y: 1, x: 8 }, { t: 'king', c: 'white', z: 3, y: 3, x: 6 }, { t: 'queen', c: 'white', z: 6, y: 6, x: 7 }] },
-  { id: 'm1c-8a1', n: 1, group: 'm1c', title: 'Угол 8a1. Ферзь', hint: 'Ферзь на 7b2.', key: '3b6 → 7b2',
-    pieces: [{ t: 'king', c: 'black', z: 8, y: 1, x: 8 }, { t: 'king', c: 'white', z: 6, y: 3, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 6, x: 7 }] },
-  { id: 'm1c-1h8', n: 1, group: 'm1c', title: 'Угол 1h8. Ферзь', hint: 'Ферзь на 2g7.', key: '6g3 → 2g7',
-    pieces: [{ t: 'king', c: 'black', z: 1, y: 8, x: 1 }, { t: 'king', c: 'white', z: 3, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 6, y: 3, x: 2 }] }
+  { id: 'm3-2q-r', n: 3, group: 'm3', title: 'Мат в 3 хода. Два ферзя и ладья', hint: 'Ферзь с 8h2 на 8b8. Дальше мат в два, что бы ни ответил чёрный.', key: '8h2 → 8b8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 1 }] },
+  { id: 'm3-2q-r2', n: 3, group: 'm3', title: 'Мат в 3 хода. Два ферзя и ладья (2)', hint: 'Ферзь с 8h2 на 8b8.', key: '8h2 → 8b8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 2, y: 2, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 7, y: 5, x: 1 }] },
+  { id: 'm3-2q-r3', n: 3, group: 'm3', title: 'Мат в 3 хода. Ферзь на 8a8', hint: 'Ферзь с 1h1 на 8a8.', key: '1h1 → 8a8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 1, y: 1, x: 1 }, { t: 'queen', c: 'white', z: 1, y: 8, x: 1 }, { t: 'rook', c: 'white', z: 6, y: 4, x: 8 }] },
+  { id: 'm3-2q-b', n: 3, group: 'm3', title: 'Мат в 3 хода. Два ферзя и слон', hint: 'Ферзь с 8h2 на 8b8. Слон режет поля.', key: '8h2 → 8b8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'bishop', c: 'white', z: 8, y: 4, x: 1 }] },
+  { id: 'm3-2q-n', n: 3, group: 'm3', title: 'Мат в 3 хода. Два ферзя и конь', hint: 'Ферзь с 8h2 на 8b8. Конь в поддержке.', key: '8h2 → 8b8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'knight', c: 'white', z: 7, y: 5, x: 3 }] },
+  { id: 'm3-2q-r-8h8', n: 3, group: 'm3', title: 'Мат в 3 хода. Угол 8h8', hint: 'Зеркало: ферзь с 8a2 на 8g8.', key: '8a2 → 8g8',
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 8 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 8 }] }
 ];
 
 function getPuzzleSolved() {
@@ -65,7 +65,7 @@ function renderPuzzleList() {
   const solved = getPuzzleSolved();
   const el = document.getElementById('rules-progress');
   if (el) el.textContent = `Решено: ${solved.length}/${BEZDNA_PUZZLES.length}`;
-  ['m1', 'm2', 'm1c'].forEach((group) => {
+  ['m1', 'm2', 'm3'].forEach((group) => {
     const box = document.getElementById('puzzle-grid-' + group);
     if (!box) return;
     box.innerHTML = '';
@@ -74,7 +74,8 @@ function renderPuzzleList() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'puzzle-card';
-      btn.innerHTML = `<b>${done ? '✓ ' : ''}${p.title}</b><div class="puzzle-meta">${p.pieces.length} фигуры. ${p.n === 1 ? 'Один ход белых.' : 'Два хода белых.'}</div>`;
+      const movesRu = p.n === 1 ? 'Один ход белых.' : (p.n === 2 ? 'Два хода белых.' : 'Три хода белых.');
+      btn.innerHTML = `<b>${done ? '✓ ' : ''}${p.title}</b><div class="puzzle-meta">${p.pieces.length} фигуры. ${movesRu}</div>`;
       btn.onclick = () => startPuzzle(p.id);
       box.appendChild(btn);
     });
