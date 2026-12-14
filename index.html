@@ -118,11 +118,23 @@ body{margin:0;overflow:hidden;font-family:'Courier New',monospace;background:#00
 .puzzle-card b{display:block;color:#0f0;font-size:13px;margin-bottom:4px}
 .puzzle-card:hover b{color:#000}
 .puzzle-meta{font-size:11px;opacity:0.85;line-height:1.4}
-#puzzle-hud{display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.92);border:1px solid #0f0;border-radius:8px;padding:8px 12px;max-width:min(92vw,520px);text-align:center;text-transform:none}
+#puzzle-hud{display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.92);border:1px solid #0f0;border-radius:8px;padding:8px 12px;max-width:min(94vw,640px);text-align:center;text-transform:none}
 #puzzle-hud.open{display:block}
 #puzzle-hud-title{color:#0f0;font-size:14px;margin-bottom:4px}
 #puzzle-hud-hint{color:#c8ffc8;font-size:12px;line-height:1.4}
 #puzzle-hud-btns{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#puzzle-bank{display:none;position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.94);border:1px solid #0f0;border-radius:8px;padding:10px 12px;max-width:min(96vw,720px);text-transform:none}
+#puzzle-bank.open{display:block}
+#puzzle-bank-rows{display:flex;flex-direction:column;gap:8px}
+.puzzle-bank-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.puzzle-bank-label{color:#88ff88;font-size:11px;min-width:52px;text-align:right}
+.puzzle-bank-btn{background:transparent;color:#0f0;border:1px solid #0f0;padding:4px 8px;font-size:18px;line-height:1;cursor:pointer;font-family:'Courier New',monospace;min-width:36px}
+.puzzle-bank-btn.active{background:#0f0;color:#000}
+.puzzle-bank-btn.black-side{color:#9ad79a;border-color:#6a9a6a}
+.puzzle-bank-btn.black-side.active{background:#6a9a6a;color:#000}
+#puzzle-setup-opts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;align-items:center}
+#puzzle-setup-opts label{color:#c8ffc8;font-size:12px}
+#puzzle-setup-n{background:#000;color:#0f0;border:1px solid #0f0;padding:4px 8px;font-family:'Courier New',monospace}
 
 .page{display:none}
 .page.active{display:block}
@@ -759,6 +771,11 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       Одного ферзя мало — чёрный король уходит. Здесь два ферзя плюс ладья, слон или конь.
     </p>
     <div class="puzzle-grid" id="puzzle-grid-m3"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Своя задача</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      Бери фигуры из ящика, ставь на клетки куба, потом жми «Начать».
+    </p>
+    <button class="menu-btn" type="button" onclick="startPuzzleSetup()">✏️ Расставить фигуры</button>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
   </div>
 </div>
@@ -770,6 +787,43 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="menu-btn" type="button" onclick="resetCurrentPuzzle()">Сначала</button>
     <button class="menu-btn" type="button" onclick="exitPuzzle()">К списку</button>
   </div>
+</div>
+
+<div id="puzzle-bank">
+  <div id="puzzle-setup-title" style="color:#0f0;font-size:14px;margin-bottom:8px;text-align:center;">Расстановка задачи</div>
+  <div id="puzzle-bank-rows">
+    <div class="puzzle-bank-row">
+      <span class="puzzle-bank-label">Белые</span>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-king" onclick="selectSetupPiece('king','white')">♔</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-queen" onclick="selectSetupPiece('queen','white')">♕</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-rook" onclick="selectSetupPiece('rook','white')">♖</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-bishop" onclick="selectSetupPiece('bishop','white')">♗</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-knight" onclick="selectSetupPiece('knight','white')">♘</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-pawn" onclick="selectSetupPiece('pawn','white')">♙</button>
+    </div>
+    <div class="puzzle-bank-row">
+      <span class="puzzle-bank-label">Чёрные</span>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-king" onclick="selectSetupPiece('king','black')">♚</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-queen" onclick="selectSetupPiece('queen','black')">♛</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-rook" onclick="selectSetupPiece('rook','black')">♜</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-bishop" onclick="selectSetupPiece('bishop','black')">♝</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-knight" onclick="selectSetupPiece('knight','black')">♞</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-pawn" onclick="selectSetupPiece('pawn','black')">♟</button>
+    </div>
+  </div>
+  <div id="puzzle-setup-opts">
+    <label for="puzzle-setup-n">Мат в</label>
+    <select id="puzzle-setup-n">
+      <option value="1">1 ход</option>
+      <option value="2">2 хода</option>
+      <option value="3" selected>3 хода</option>
+      <option value="0">без лимита</option>
+    </select>
+    <button class="menu-btn" type="button" onclick="clearPuzzleSetup()">Очистить</button>
+    <button class="menu-btn" type="button" onclick="beginPuzzleFromSetup()">▶ Начать</button>
+    <button class="menu-btn" type="button" onclick="exitPuzzle()">К списку</button>
+  </div>
+  <div id="puzzle-setup-hint" style="margin-top:8px;color:#c8ffc8;font-size:12px;line-height:1.4;text-align:center;">Выбери фигуру в ящике, потом кликни клетку на кубе. Клик по фигуре на доске — снять.</div>
 </div>
 
 <div id="about-page" class="page">
@@ -2511,12 +2565,13 @@ function showPage(pageName) {
     renderPuzzleList();
   }
   const puzzleHud = document.getElementById('puzzle-hud');
-  if (puzzleHud && !(typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game')) {
-    puzzleHud.classList.remove('open');
-  }
-  if (typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game') {
-    if (puzzleHud) puzzleHud.classList.add('open');
-  }
+  const puzzleBank = document.getElementById('puzzle-bank');
+  const inPuzzleGame = typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game';
+  const inPuzzleSetup = typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode && pageName === 'game';
+  if (puzzleHud && !inPuzzleGame) puzzleHud.classList.remove('open');
+  if (puzzleBank && !inPuzzleSetup) puzzleBank.classList.remove('open');
+  if (inPuzzleGame && puzzleHud) puzzleHud.classList.add('open');
+  if (inPuzzleSetup && puzzleBank) puzzleBank.classList.add('open');
   const spaceBox = document.getElementById('space-intro');
   if (spaceBox && spaceIntroActive) spaceBox.classList.toggle('hidden', pageName !== 'game');
   if (pageName === 'game' && scene) {
@@ -3570,6 +3625,11 @@ function highlightLastMove(){
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
 function onMouseClick(e){
 if(spaceIntroActive){ if(!(e.target&&e.target.closest&&e.target.closest('#space-intro, button, a, input, select, textarea, summary, #menu-drawer, #main-menu'))) onSpaceIntroPointer(e); return; }
+if (typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode) {
+  if (e.target && e.target.closest && e.target.closest('#puzzle-bank, #main-menu, #menu-drawer, button, select, a')) return;
+  if (typeof handlePuzzleSetupClick === 'function') handlePuzzleSetupClick(e);
+  return;
+}
 if(gameEnded||isIntroActive) return;
 if(document.getElementById('feedback-modal')?.style.display==='flex') return;
 if(!document.getElementById('game-page').classList.contains('active')) return;
@@ -3646,7 +3706,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #puzzle-bank, #puzzle-hud'
   );
 }
 

@@ -1,9 +1,17 @@
-/* Задачи Бездны: мат в 1 / в 2 / в 3. Проверено puzzle-search.py 13–14.12.2026. */
+/* Задачи Бездны: мат в 1 / в 2 / в 3. Проверено puzzle-search.py 13–14.12.2026.
+   Плюс расстановка своей задачи из «ящика» (puzzleSetupMode). */
 let puzzleMode = false;
+let puzzleSetupMode = false;
 let puzzleCurrent = null;
 let puzzleWhiteMoves = 0;
 let puzzleBusy = false;
+let puzzleSetupSelected = null; // { type, color } | null
+let puzzleSetupCells = null;
 const PUZZLE_SOLVED_KEY = 'bezdna_puzzles_v1';
+const PUZZLE_TYPE_NAMES = {
+  king: 'король', queen: 'ферзь', rook: 'ладья',
+  bishop: 'слон', knight: 'конь', pawn: 'пешка'
+};
 
 const BEZDNA_PUZZLES = [
   { id: 'm1-q', n: 1, group: 'm1', title: 'Мат в 1 ход. Ферзь', hint: 'Ферзь идёт на 7b7. Белый король на 6c6 держит эту клетку.', key: '3b3 → 7b7',
@@ -108,15 +116,29 @@ function puzzleAimCamera() {
   controls.update();
 }
 
-function startPuzzle(id) {
-  const puz = BEZDNA_PUZZLES.find((p) => p.id === id);
-  if (!puz) return;
+function puzzlePrepCommon() {
   if (typeof forceSkipIntro === 'function') forceSkipIntro();
   if (typeof endSpaceIntro === 'function') endSpaceIntro(false, true);
   if (typeof dismissDemoFirstTip === 'function') dismissDemoFirstTip();
   if (typeof completeQuickOnboarding === 'function') {
     try { completeQuickOnboarding(); } catch (e) {}
   }
+  moveHistory = [];
+  moveNumber = 1;
+  const hist = document.getElementById('history-list');
+  if (hist) hist.innerHTML = '';
+  const modal = document.getElementById('result-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function beginSolvePuzzle(puz) {
+  puzzleSetupMode = false;
+  puzzleSetupSelected = null;
+  removePuzzleSetupCells();
+  const bank = document.getElementById('puzzle-bank');
+  if (bank) bank.classList.remove('open');
+  updateSetupBankButtons();
+
   puzzleMode = true;
   puzzleCurrent = puz;
   puzzleWhiteMoves = 0;
@@ -124,12 +146,6 @@ function startPuzzle(id) {
   gameMode = 'pvp';
   gameEnded = false;
   turn = 'white';
-  moveHistory = [];
-  moveNumber = 1;
-  const hist = document.getElementById('history-list');
-  if (hist) hist.innerHTML = '';
-  const modal = document.getElementById('result-modal');
-  if (modal) modal.style.display = 'none';
   puzzlePlace(puz);
   showPage('game');
   closeMainMenu();
@@ -138,7 +154,10 @@ function startPuzzle(id) {
   if (hud) {
     hud.classList.add('open');
     document.getElementById('puzzle-hud-title').textContent = puz.title;
-    document.getElementById('puzzle-hud-hint').textContent = 'Белые ходят. ' + puz.hint;
+    const lim = (puz.n > 0)
+      ? ('Нужен мат за ' + puz.n + ' ход(а) белых. ')
+      : 'Лимита ходов нет. ';
+    document.getElementById('puzzle-hud-hint').textContent = lim + (puz.hint || 'Белые ходят первыми.');
   }
   const info = document.getElementById('info');
   if (info) info.textContent = puz.title;
@@ -146,17 +165,32 @@ function startPuzzle(id) {
   if (typeof updateThreatHighlights === 'function') updateThreatHighlights();
 }
 
+function startPuzzle(id) {
+  const puz = BEZDNA_PUZZLES.find((p) => p.id === id);
+  if (!puz) return;
+  puzzlePrepCommon();
+  beginSolvePuzzle(puz);
+}
+
 function resetCurrentPuzzle() {
-  if (puzzleCurrent) startPuzzle(puzzleCurrent.id);
+  if (!puzzleCurrent) return;
+  puzzlePrepCommon();
+  beginSolvePuzzle(puzzleCurrent);
 }
 
 function exitPuzzle() {
   puzzleMode = false;
+  puzzleSetupMode = false;
+  puzzleSetupSelected = null;
   puzzleCurrent = null;
   puzzleBusy = false;
   gameEnded = false;
+  removePuzzleSetupCells();
   const hud = document.getElementById('puzzle-hud');
   if (hud) hud.classList.remove('open');
+  const bank = document.getElementById('puzzle-bank');
+  if (bank) bank.classList.remove('open');
+  updateSetupBankButtons();
   puzzleClearBoard();
   if (typeof setupPieces === 'function') setupPieces();
   turn = 'white';
@@ -165,9 +199,217 @@ function exitPuzzle() {
   showPage('rules');
 }
 
+function ensurePuzzleSetupCells() {
+  if (puzzleSetupCells || typeof scene === 'undefined' || !scene) return;
+  puzzleSetupCells = new THREE.Group();
+  puzzleSetupCells.name = 'puzzleSetupCells';
+  const geo = new THREE.BoxGeometry(0.92, 0.92, 0.92);
+  const mat = new THREE.MeshBasicMaterial({
+    transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide
+  });
+  for (let z = 1; z <= 8; z++) {
+    for (let y = 1; y <= 8; y++) {
+      for (let x = 1; x <= 8; x++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(pos(z, y, x));
+        m.userData.setupCell = { z, y, x };
+        puzzleSetupCells.add(m);
+      }
+    }
+  }
+  scene.add(puzzleSetupCells);
+}
+
+function removePuzzleSetupCells() {
+  if (!puzzleSetupCells) return;
+  if (typeof scene !== 'undefined' && scene) scene.remove(puzzleSetupCells);
+  puzzleSetupCells = null;
+}
+
+function updateSetupBankButtons() {
+  document.querySelectorAll('.puzzle-bank-btn').forEach((btn) => {
+    const key = btn.getAttribute('data-setup') || '';
+    const want = puzzleSetupSelected
+      ? (puzzleSetupSelected.color + '-' + puzzleSetupSelected.type)
+      : '';
+    btn.classList.toggle('active', key === want);
+  });
+}
+
+function selectSetupPiece(type, color) {
+  if (!puzzleSetupMode) return;
+  if (puzzleSetupSelected && puzzleSetupSelected.type === type && puzzleSetupSelected.color === color) {
+    puzzleSetupSelected = null;
+  } else {
+    puzzleSetupSelected = { type, color };
+  }
+  updateSetupBankButtons();
+  const info = document.getElementById('info');
+  if (!info) return;
+  if (!puzzleSetupSelected) {
+    info.textContent = 'Фигура не выбрана. Кликни фигуру на доске, чтобы снять.';
+    return;
+  }
+  const side = puzzleSetupSelected.color === 'white' ? 'бел' : 'чёрн';
+  const name = PUZZLE_TYPE_NAMES[puzzleSetupSelected.type] || puzzleSetupSelected.type;
+  info.textContent = 'В руке: ' + name + ' (' + side + '). Кликни клетку на кубе.';
+}
+
+function startPuzzleSetup() {
+  puzzlePrepCommon();
+  puzzleMode = false;
+  puzzleSetupMode = true;
+  puzzleCurrent = null;
+  puzzleBusy = false;
+  puzzleSetupSelected = null;
+  gameMode = 'pvp';
+  gameEnded = true;
+  turn = 'white';
+  puzzleClearBoard();
+  ensurePuzzleSetupCells();
+  showPage('game');
+  closeMainMenu();
+  puzzleAimCamera();
+  const hud = document.getElementById('puzzle-hud');
+  if (hud) hud.classList.remove('open');
+  const bank = document.getElementById('puzzle-bank');
+  if (bank) bank.classList.add('open');
+  updateSetupBankButtons();
+  const info = document.getElementById('info');
+  if (info) info.textContent = 'Выбери фигуру в ящике, потом кликни клетку.';
+  if (typeof updateTurnDisplay === 'function') updateTurnDisplay();
+  if (typeof clearHL === 'function') clearHL();
+  selected = null;
+}
+
+function clearPuzzleSetup() {
+  if (!puzzleSetupMode) return;
+  puzzleClearBoard();
+  const info = document.getElementById('info');
+  if (info) info.textContent = 'Доска очищена. Ставь фигуры заново.';
+}
+
+function removeSetupPieceAt(z, y, x) {
+  const existing = typeof find === 'function' ? find(z, y, x) : null;
+  if (!existing) return false;
+  scene.remove(existing);
+  pieces = pieces.filter((p) => p !== existing);
+  return true;
+}
+
+function placeSetupPiece(type, color, z, y, x) {
+  removeSetupPieceAt(z, y, x);
+  if (type === 'king') {
+    pieces.filter((p) => p.userData.type === 'king' && p.userData.color === color).forEach((k) => {
+      scene.remove(k);
+    });
+    pieces = pieces.filter((p) => !(p.userData.type === 'king' && p.userData.color === color));
+  }
+  const p = createPiece(type, color, z, y, x);
+  p.userData.hasMoved = true;
+  scene.add(p);
+  pieces.push(p);
+}
+
+function handlePuzzleSetupClick(e) {
+  if (!puzzleSetupMode || !camera || !raycaster || !mouse) return;
+  const coords = getEventCoords(e);
+  mouse.x = (coords.x / window.innerWidth) * 2 - 1;
+  mouse.y = -(coords.y / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+
+  const pieceHits = raycaster.intersectObjects(pieces, true);
+  if (pieceHits.length) {
+    let obj = pieceHits[0].object;
+    while (obj.parent && !obj.userData.type) obj = obj.parent;
+    if (obj && obj.userData && obj.userData.type) {
+      const { z, y, x, type, color } = obj.userData;
+      if (puzzleSetupSelected) {
+        placeSetupPiece(puzzleSetupSelected.type, puzzleSetupSelected.color, z, y, x);
+        if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
+        const info = document.getElementById('info');
+        if (info) {
+          info.textContent = 'Поставлено на ' + formatCoord(z, y, x) + '. Можно ставить дальше.';
+        }
+        return;
+      }
+      removeSetupPieceAt(z, y, x);
+      if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
+      const info = document.getElementById('info');
+      if (info) {
+        const name = PUZZLE_TYPE_NAMES[type] || type;
+        info.textContent = 'Снято: ' + name + ' с ' + formatCoord(z, y, x);
+      }
+      return;
+    }
+  }
+
+  if (!puzzleSetupSelected) {
+    const info = document.getElementById('info');
+    if (info) info.textContent = 'Сначала выбери фигуру в ящике внизу.';
+    return;
+  }
+
+  ensurePuzzleSetupCells();
+  if (!puzzleSetupCells) return;
+  const cellHits = raycaster.intersectObjects(puzzleSetupCells.children, false);
+  if (!cellHits.length || !cellHits[0].object.userData.setupCell) {
+    const info = document.getElementById('info');
+    if (info) info.textContent = 'Кликни по клетке внутри куба.';
+    return;
+  }
+  const cell = cellHits[0].object.userData.setupCell;
+  placeSetupPiece(puzzleSetupSelected.type, puzzleSetupSelected.color, cell.z, cell.y, cell.x);
+  if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
+  const info = document.getElementById('info');
+  if (info) {
+    info.textContent = 'Поставлено на ' + formatCoord(cell.z, cell.y, cell.x) + '. Можно ставить дальше.';
+  }
+}
+
+function snapshotBoardPieces() {
+  return pieces.map((p) => ({
+    t: p.userData.type,
+    c: p.userData.color,
+    z: p.userData.z,
+    y: p.userData.y,
+    x: p.userData.x
+  }));
+}
+
+function beginPuzzleFromSetup() {
+  if (!puzzleSetupMode) return;
+  const wk = pieces.filter((p) => p.userData.type === 'king' && p.userData.color === 'white').length;
+  const bk = pieces.filter((p) => p.userData.type === 'king' && p.userData.color === 'black').length;
+  if (wk !== 1 || bk !== 1) {
+    const info = document.getElementById('info');
+    if (info) info.textContent = 'Нужен ровно один белый король и один чёрный король.';
+    alert('Поставь по одному королю каждой стороны, потом жми «Начать».');
+    return;
+  }
+  const nEl = document.getElementById('puzzle-setup-n');
+  const n = nEl ? parseInt(nEl.value, 10) : 3;
+  const snap = snapshotBoardPieces();
+  const nLabel = n > 0 ? ('мат в ' + n) : 'без лимита ходов';
+  const puz = {
+    id: 'custom-' + Date.now(),
+    n: Number.isFinite(n) ? n : 3,
+    group: 'custom',
+    title: 'Своя задача (' + nLabel + ')',
+    hint: 'Позиция с твоей расстановки.',
+    key: '',
+    pieces: snap,
+    custom: true
+  };
+  puzzlePrepCommon();
+  beginSolvePuzzle(puz);
+}
+
 function puzzleWin() {
   gameEnded = true;
-  if (puzzleCurrent) markPuzzleSolved(puzzleCurrent.id);
+  if (puzzleCurrent && !puzzleCurrent.custom && BEZDNA_PUZZLES.some((p) => p.id === puzzleCurrent.id)) {
+    markPuzzleSolved(puzzleCurrent.id);
+  }
   const hint = document.getElementById('puzzle-hud-hint');
   if (hint) hint.textContent = 'Мат. Задача решена.';
   const info = document.getElementById('info');
@@ -184,7 +426,9 @@ function puzzleOnMate() {
   const mover = turn === 'white' ? 'black' : 'white';
   if (mover === 'white') puzzleWhiteMoves++;
   gameEnded = true;
-  if (turn === 'black' && puzzleCurrent && puzzleWhiteMoves <= puzzleCurrent.n) puzzleWin();
+  const limit = puzzleCurrent ? puzzleCurrent.n : 0;
+  const inTime = !limit || puzzleWhiteMoves <= limit;
+  if (turn === 'black' && inTime) puzzleWin();
   else puzzleFail('Мат есть, но не в заданное число ходов.');
 }
 
@@ -197,7 +441,7 @@ function puzzleAfterMove() {
   if (!puzzleMode || gameEnded || puzzleBusy) return;
   const mover = turn === 'white' ? 'black' : 'white';
   if (mover === 'white') puzzleWhiteMoves++;
-  if (puzzleCurrent && puzzleWhiteMoves > puzzleCurrent.n) {
+  if (puzzleCurrent && puzzleCurrent.n > 0 && puzzleWhiteMoves > puzzleCurrent.n) {
     puzzleFail('Ходы кончились, мата нет.');
     return;
   }
@@ -230,4 +474,9 @@ window.renderPuzzleList = renderPuzzleList;
 window.puzzleOnMate = puzzleOnMate;
 window.puzzleOnStalemate = puzzleOnStalemate;
 window.puzzleAfterMove = puzzleAfterMove;
+window.startPuzzleSetup = startPuzzleSetup;
+window.selectSetupPiece = selectSetupPiece;
+window.clearPuzzleSetup = clearPuzzleSetup;
+window.beginPuzzleFromSetup = beginPuzzleFromSetup;
+window.handlePuzzleSetupClick = handlePuzzleSetupClick;
 window.BEZDNA_PUZZLES = BEZDNA_PUZZLES;
