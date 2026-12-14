@@ -51,7 +51,21 @@ const BEZDNA_PUZZLES = [
   { id: 'm3-2q-n', n: 3, group: 'm3', title: 'Мат в 3 хода. Два ферзя и конь', hint: 'Ферзь с 8h2 на 8b8. Конь в поддержке.', key: '8h2 → 8b8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'knight', c: 'white', z: 7, y: 5, x: 3 }] },
   { id: 'm3-2q-r-8h8', n: 3, group: 'm3', title: 'Мат в 3 хода. Угол 8h8', hint: 'Зеркало: ферзь с 8a2 на 8g8.', key: '8a2 → 8g8',
-    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 8 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 8 }] }
+    pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 8 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 8 }] },
+
+  /* Серия 4 (14.12.2026): помехи у чёрных, два ферзя, мат в 2 с пешкой. Проверено puzzle-search.py. */
+  { id: 'x1-r-bn', n: 1, group: 'x4', title: 'Мат в 1 ход. Ладья, у чёрных конь', hint: 'Ладья на 8h8. Чёрный конь на 3f3 не спасает.', key: '8h6 → 8h8',
+    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 8, x: 7 }, { t: 'bishop', c: 'white', z: 7, y: 6, x: 7 }, { t: 'rook', c: 'white', z: 8, y: 6, x: 1 }, { t: 'knight', c: 'black', z: 3, y: 3, x: 3 }] },
+  { id: 'x1-q-br', n: 1, group: 'x4', title: 'Мат в 1 ход. Ферзь, у чёрных ладья', hint: 'Ферзь на 7b7. Ладья чёрных на 5a5 далеко.', key: '3b3 → 7b7',
+    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 6, x: 6 }, { t: 'rook', c: 'black', z: 5, y: 5, x: 8 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }] },
+  { id: 'x1-b-bp', n: 1, group: 'x4', title: 'Мат в 1 ход. Слон, у чёрных пешка', hint: 'Слон на 7a7. Пешка на 4e4 не держит.', key: '1g1 → 7a7',
+    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 8, x: 7 }, { t: 'rook', c: 'white', z: 8, y: 7, x: 1 }, { t: 'bishop', c: 'white', z: 1, y: 1, x: 2 }, { t: 'pawn', c: 'black', z: 4, y: 4, x: 4 }] },
+  { id: 'x1-2q', n: 1, group: 'x4', title: 'Мат в 1 ход. Два ферзя', hint: 'Два ферзя, но мат один: 3b3 на 7b7.', key: '3b3 → 7b7',
+    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 1, y: 1, x: 1 }] },
+  { id: 'x2-q-bp', n: 2, group: 'x4', title: 'Мат в 2 хода. Ферзь, у чёрных пешка', hint: 'Сначала король на 6c6. Пешка на 2b2 ходит, но мат всё равно.', key: '5c5 → 6c6',
+    pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 5, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'pawn', c: 'black', z: 2, y: 2, x: 7 }] },
+  { id: 'x2-q-bp2', n: 2, group: 'x4', title: 'Мат в 2 хода. Зеркало, у чёрных пешка', hint: 'Король на 3f3, затем ферзь на 2g2. Пешка на 8g7.', key: '4f4 → 3f3',
+    pieces: [{ t: 'king', c: 'black', z: 1, y: 1, x: 1 }, { t: 'king', c: 'white', z: 4, y: 4, x: 3 }, { t: 'queen', c: 'white', z: 6, y: 6, x: 2 }, { t: 'pawn', c: 'black', z: 8, y: 7, x: 2 }] }
 ];
 
 function getPuzzleSolved() {
@@ -73,7 +87,7 @@ function renderPuzzleList() {
   const solved = getPuzzleSolved();
   const el = document.getElementById('rules-progress');
   if (el) el.textContent = `Решено: ${solved.length}/${BEZDNA_PUZZLES.length}`;
-  ['m1', 'm2', 'm3'].forEach((group) => {
+  ['m1', 'm2', 'm3', 'x4'].forEach((group) => {
     const box = document.getElementById('puzzle-grid-' + group);
     if (!box) return;
     box.innerHTML = '';
