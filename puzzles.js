@@ -7,6 +7,10 @@ let puzzleWhiteMoves = 0;
 let puzzleBusy = false;
 let puzzleSetupSelected = null; // { type, color } | null
 let puzzleSetupCells = null;
+let puzzleSetupPreview = null; // { z, y, x } | null — жёлтый шарик
+let puzzleSetupPreviewMesh = null;
+let puzzleSetupLastTap = { t: 0, z: 0, y: 0, x: 0 };
+const PUZZLE_SETUP_DOUBLE_MS = 420;
 const PUZZLE_SOLVED_KEY = 'bezdna_puzzles_v1';
 const PUZZLE_TYPE_NAMES = {
   king: 'король', queen: 'ферзь', rook: 'ладья',
@@ -222,6 +226,7 @@ function puzzlePrepCommon() {
 function beginSolvePuzzle(puz) {
   puzzleSetupMode = false;
   puzzleSetupSelected = null;
+  clearPuzzleSetupPreview();
   removePuzzleSetupCells();
   const bank = document.getElementById('puzzle-bank');
   if (bank) bank.classList.remove('open');
@@ -273,6 +278,7 @@ function exitPuzzle() {
   puzzleCurrent = null;
   puzzleBusy = false;
   gameEnded = false;
+  clearPuzzleSetupPreview();
   removePuzzleSetupCells();
   const hud = document.getElementById('puzzle-hud');
   if (hud) hud.classList.remove('open');
@@ -328,6 +334,7 @@ function selectSetupPiece(type, color) {
   if (!puzzleSetupMode) return;
   if (puzzleSetupSelected && puzzleSetupSelected.type === type && puzzleSetupSelected.color === color) {
     puzzleSetupSelected = null;
+    clearPuzzleSetupPreview();
   } else {
     puzzleSetupSelected = { type, color };
   }
@@ -340,7 +347,7 @@ function selectSetupPiece(type, color) {
   }
   const side = puzzleSetupSelected.color === 'white' ? 'бел' : 'чёрн';
   const name = PUZZLE_TYPE_NAMES[puzzleSetupSelected.type] || puzzleSetupSelected.type;
-  info.textContent = 'В руке: ' + name + ' (' + side + '). Кликни клетку на кубе.';
+  info.textContent = 'В руке: ' + name + ' (' + side + '). Клик — жёлтый шарик, двойной клик — поставить.';
 }
 
 function startPuzzleSetup() {
@@ -350,6 +357,8 @@ function startPuzzleSetup() {
   puzzleCurrent = null;
   puzzleBusy = false;
   puzzleSetupSelected = null;
+  clearPuzzleSetupPreview();
+  puzzleSetupLastTap = { t: 0, z: 0, y: 0, x: 0 };
   gameMode = 'pvp';
   gameEnded = true;
   turn = 'white';
@@ -364,7 +373,9 @@ function startPuzzleSetup() {
   if (bank) bank.classList.add('open');
   updateSetupBankButtons();
   const info = document.getElementById('info');
-  if (info) info.textContent = 'Выбери фигуру в ящике, потом кликни клетку.';
+  if (info) {
+    info.textContent = 'Выбери фигуру в ящике. Клик — жёлтый шарик на клетке, двойной клик — поставить.';
+  }
   if (typeof updateTurnDisplay === 'function') updateTurnDisplay();
   if (typeof clearHL === 'function') clearHL();
   selected = null;
@@ -372,9 +383,100 @@ function startPuzzleSetup() {
 
 function clearPuzzleSetup() {
   if (!puzzleSetupMode) return;
+  clearPuzzleSetupPreview();
   puzzleClearBoard();
   const info = document.getElementById('info');
   if (info) info.textContent = 'Доска очищена. Ставь фигуры заново.';
+}
+
+function clearPuzzleSetupPreview() {
+  if (puzzleSetupPreviewMesh) {
+    if (typeof scene !== 'undefined' && scene) scene.remove(puzzleSetupPreviewMesh);
+    if (puzzleSetupPreviewMesh.geometry) puzzleSetupPreviewMesh.geometry.dispose();
+    if (puzzleSetupPreviewMesh.material) puzzleSetupPreviewMesh.material.dispose();
+    puzzleSetupPreviewMesh = null;
+  }
+  puzzleSetupPreview = null;
+}
+
+function showPuzzleSetupPreview(z, y, x) {
+  puzzleSetupPreview = { z, y, x };
+  if (!puzzleSetupPreviewMesh) {
+    const geo = new THREE.SphereGeometry(0.24, 20, 20);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffe066,
+      emissive: 0xffcc33,
+      emissiveIntensity: 0.9,
+      transparent: true,
+      opacity: 0.95
+    });
+    puzzleSetupPreviewMesh = new THREE.Mesh(geo, mat);
+    puzzleSetupPreviewMesh.name = 'puzzleSetupPreview';
+  }
+  if (typeof scene !== 'undefined' && scene && !puzzleSetupPreviewMesh.parent) {
+    scene.add(puzzleSetupPreviewMesh);
+  }
+  if (typeof pos === 'function') {
+    puzzleSetupPreviewMesh.position.copy(pos(z, y, x));
+  }
+}
+
+function kingsWouldTouch(z, y, x, color) {
+  const other = pieces.find((p) => p.userData.type === 'king' && p.userData.color !== color);
+  if (!other) return false;
+  const dz = Math.abs(other.userData.z - z);
+  const dy = Math.abs(other.userData.y - y);
+  const dx = Math.abs(other.userData.x - x);
+  return Math.max(dz, dy, dx) <= 1;
+}
+
+/** Проверка: нельзя ставить короля рядом с чужим / под бой. */
+function canPlaceSetupPiece(type, color, z, y, x) {
+  if (type !== 'king') return { ok: true };
+  if (kingsWouldTouch(z, y, x, color)) {
+    return {
+      ok: false,
+      msg: 'Так нельзя: короли рядом — оба под боем. Оставь между ними хотя бы одну клетку.'
+    };
+  }
+  // Временно убрать своего короля с доски (если уже стоит), проверить удар по клетке
+  const ownKings = pieces.filter((p) => p.userData.type === 'king' && p.userData.color === color);
+  const saved = ownKings.slice();
+  saved.forEach((k) => {
+    pieces = pieces.filter((p) => p !== k);
+  });
+  let underFire = false;
+  if (typeof isSquareAttacked === 'function') {
+    underFire = isSquareAttacked(z, y, x, color);
+  }
+  saved.forEach((k) => {
+    pieces.push(k);
+  });
+  if (underFire) {
+    return {
+      ok: false,
+      msg: 'Так нельзя: король окажется под боем. Выбери другую клетку.'
+    };
+  }
+  return { ok: true };
+}
+
+function setupKingsLegal() {
+  const wk = pieces.find((p) => p.userData.type === 'king' && p.userData.color === 'white');
+  const bk = pieces.find((p) => p.userData.type === 'king' && p.userData.color === 'black');
+  if (!wk || !bk) return { ok: true };
+  if (kingsWouldTouch(wk.userData.z, wk.userData.y, wk.userData.x, 'white')) {
+    return { ok: false, msg: 'Короли стоят рядом — оба под боем. Раздвинь их.' };
+  }
+  if (typeof isSquareAttacked === 'function') {
+    if (isSquareAttacked(wk.userData.z, wk.userData.y, wk.userData.x, 'white')) {
+      return { ok: false, msg: 'Белый король под боем. Поправь расстановку.' };
+    }
+    if (isSquareAttacked(bk.userData.z, bk.userData.y, bk.userData.x, 'black')) {
+      return { ok: false, msg: 'Чёрный король под боем. Поправь расстановку.' };
+    }
+  }
+  return { ok: true };
 }
 
 function removeSetupPieceAt(z, y, x) {
@@ -399,8 +501,7 @@ function placeSetupPiece(type, color, z, y, x) {
   pieces.push(p);
 }
 
-function handlePuzzleSetupClick(e) {
-  if (!puzzleSetupMode || !camera || !raycaster || !mouse) return;
+function puzzleSetupHitCell(e) {
   const coords = getEventCoords(e);
   mouse.x = (coords.x / window.innerWidth) * 2 - 1;
   mouse.y = -(coords.y / window.innerHeight) * 2 + 1;
@@ -411,47 +512,134 @@ function handlePuzzleSetupClick(e) {
     let obj = pieceHits[0].object;
     while (obj.parent && !obj.userData.type) obj = obj.parent;
     if (obj && obj.userData && obj.userData.type) {
-      const { z, y, x, type, color } = obj.userData;
-      if (puzzleSetupSelected) {
-        placeSetupPiece(puzzleSetupSelected.type, puzzleSetupSelected.color, z, y, x);
-        if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
-        const info = document.getElementById('info');
-        if (info) {
-          info.textContent = 'Поставлено на ' + formatCoord(z, y, x) + '. Можно ставить дальше.';
-        }
-        return;
-      }
-      removeSetupPieceAt(z, y, x);
-      if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
-      const info = document.getElementById('info');
-      if (info) {
-        const name = PUZZLE_TYPE_NAMES[type] || type;
-        info.textContent = 'Снято: ' + name + ' с ' + formatCoord(z, y, x);
-      }
-      return;
+      return {
+        kind: 'piece',
+        z: obj.userData.z,
+        y: obj.userData.y,
+        x: obj.userData.x,
+        type: obj.userData.type,
+        color: obj.userData.color
+      };
     }
   }
 
+  ensurePuzzleSetupCells();
+  if (!puzzleSetupCells) return null;
+  const cellHits = raycaster.intersectObjects(puzzleSetupCells.children, false);
+  if (!cellHits.length || !cellHits[0].object.userData.setupCell) return null;
+  const cell = cellHits[0].object.userData.setupCell;
+  return { kind: 'cell', z: cell.z, y: cell.y, x: cell.x };
+}
+
+function confirmSetupPlace(z, y, x) {
   if (!puzzleSetupSelected) {
     const info = document.getElementById('info');
     if (info) info.textContent = 'Сначала выбери фигуру в ящике внизу.';
     return;
   }
+  const check = canPlaceSetupPiece(
+    puzzleSetupSelected.type,
+    puzzleSetupSelected.color,
+    z, y, x
+  );
+  if (!check.ok) {
+    const info = document.getElementById('info');
+    if (info) info.textContent = check.msg;
+    if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playError === 'function') {
+      playError();
+    } else if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') {
+      playClick();
+    }
+    return;
+  }
+  placeSetupPiece(puzzleSetupSelected.type, puzzleSetupSelected.color, z, y, x);
+  clearPuzzleSetupPreview();
+  puzzleSetupLastTap = { t: 0, z: 0, y: 0, x: 0 };
+  if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
+  const info = document.getElementById('info');
+  if (info) {
+    info.textContent = 'Поставлено на ' + formatCoord(z, y, x) + '. Дальше: клик — шарик, двойной клик — поставить.';
+  }
+}
 
-  ensurePuzzleSetupCells();
-  if (!puzzleSetupCells) return;
-  const cellHits = raycaster.intersectObjects(puzzleSetupCells.children, false);
-  if (!cellHits.length || !cellHits[0].object.userData.setupCell) {
+function handlePuzzleSetupClick(e) {
+  if (!puzzleSetupMode || !camera || !raycaster || !mouse) return;
+  const hit = puzzleSetupHitCell(e);
+  if (!hit) {
     const info = document.getElementById('info');
     if (info) info.textContent = 'Кликни по клетке внутри куба.';
     return;
   }
-  const cell = cellHits[0].object.userData.setupCell;
-  placeSetupPiece(puzzleSetupSelected.type, puzzleSetupSelected.color, cell.z, cell.y, cell.x);
+
+  // Без фигуры в руке — одиночный клик снимает фигуру с доски
+  if (!puzzleSetupSelected) {
+    if (hit.kind === 'piece') {
+      clearPuzzleSetupPreview();
+      removeSetupPieceAt(hit.z, hit.y, hit.x);
+      if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
+      const info = document.getElementById('info');
+      if (info) {
+        const name = PUZZLE_TYPE_NAMES[hit.type] || hit.type;
+        info.textContent = 'Снято: ' + name + ' с ' + formatCoord(hit.z, hit.y, hit.x);
+      }
+      return;
+    }
+    const info = document.getElementById('info');
+    if (info) info.textContent = 'Сначала выбери фигуру в ящике внизу.';
+    return;
+  }
+
+  const now = Date.now();
+  const sameAsLast =
+    puzzleSetupLastTap.z === hit.z &&
+    puzzleSetupLastTap.y === hit.y &&
+    puzzleSetupLastTap.x === hit.x &&
+    now - puzzleSetupLastTap.t < PUZZLE_SETUP_DOUBLE_MS;
+  const sameAsPreview =
+    puzzleSetupPreview &&
+    puzzleSetupPreview.z === hit.z &&
+    puzzleSetupPreview.y === hit.y &&
+    puzzleSetupPreview.x === hit.x;
+
+  // Двойной тап / быстрый второй клик по той же клетке с шариком — поставить
+  if (sameAsLast && sameAsPreview) {
+    confirmSetupPlace(hit.z, hit.y, hit.x);
+    return;
+  }
+
+  showPuzzleSetupPreview(hit.z, hit.y, hit.x);
+  puzzleSetupLastTap = { t: now, z: hit.z, y: hit.y, x: hit.x };
   if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
   const info = document.getElementById('info');
   if (info) {
-    info.textContent = 'Поставлено на ' + formatCoord(cell.z, cell.y, cell.x) + '. Можно ставить дальше.';
+    info.textContent =
+      'Шарик на ' + formatCoord(hit.z, hit.y, hit.x) +
+      '. Двойной клик (или ещё раз быстро) — поставить сюда.';
+  }
+}
+
+function handlePuzzleSetupDblClick(e) {
+  if (!puzzleSetupMode || !camera || !raycaster || !mouse) return;
+  if (e.target && e.target.closest && e.target.closest('#puzzle-bank, #main-menu, #menu-drawer, button, select, a')) {
+    return;
+  }
+  e.preventDefault();
+  const hit = puzzleSetupHitCell(e);
+  if (!hit || !puzzleSetupSelected) return;
+  if (
+    puzzleSetupPreview &&
+    puzzleSetupPreview.z === hit.z &&
+    puzzleSetupPreview.y === hit.y &&
+    puzzleSetupPreview.x === hit.x
+  ) {
+    confirmSetupPlace(hit.z, hit.y, hit.x);
+  } else {
+    showPuzzleSetupPreview(hit.z, hit.y, hit.x);
+    const info = document.getElementById('info');
+    if (info) {
+      info.textContent =
+        'Сначала кликни клетку (жёлтый шарик), потом двойной клик по ней.';
+    }
   }
 }
 
@@ -475,6 +663,14 @@ function beginPuzzleFromSetup() {
     alert('Поставь по одному королю каждой стороны, потом жми «Начать».');
     return;
   }
+  const legal = setupKingsLegal();
+  if (!legal.ok) {
+    const info = document.getElementById('info');
+    if (info) info.textContent = legal.msg;
+    alert(legal.msg);
+    return;
+  }
+  clearPuzzleSetupPreview();
   const nEl = document.getElementById('puzzle-setup-n');
   const n = nEl ? parseInt(nEl.value, 10) : 3;
   const snap = snapshotBoardPieces();
@@ -567,4 +763,10 @@ window.selectSetupPiece = selectSetupPiece;
 window.clearPuzzleSetup = clearPuzzleSetup;
 window.beginPuzzleFromSetup = beginPuzzleFromSetup;
 window.handlePuzzleSetupClick = handlePuzzleSetupClick;
+window.handlePuzzleSetupDblClick = handlePuzzleSetupDblClick;
 window.BEZDNA_PUZZLES = BEZDNA_PUZZLES;
+
+document.addEventListener('dblclick', function (e) {
+  if (typeof puzzleSetupMode === 'undefined' || !puzzleSetupMode) return;
+  if (typeof handlePuzzleSetupDblClick === 'function') handlePuzzleSetupDblClick(e);
+});
