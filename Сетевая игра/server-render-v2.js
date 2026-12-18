@@ -690,26 +690,77 @@ app.post('/pay/prodamus', prodamusUpload.none(), async (req, res) => {
         return res.status(400).send('sum_mismatch');
       }
     }
-    const claimIds = extractClaimIdsFromWebhook(body);
-    if (!claimIds.length) {
-      console.warn('prodamus: no claim id in webhook', body.order_id, body.order_num, body.customer_extra);
-      return res.status(400).send('claim_missing');
-    }
-    const orderId = String(body.order_id || body.Order_id || body.order_num || '').trim() || null;
+    const orderId = String(body.order_id || body.Order_id || '').trim() || null;
+    const orderNum = String(body.order_num || body.Order_num || '').trim() || null;
     const sumPaid = String(body.sum || body.Sum || '');
+    const claimIds = extractClaimIdsFromWebhook(body);
+    const linkOrder = orderId || orderNum || null;
+
     let result = { ok: false, error: 'unknown_claim' };
-    for (const claimId of claimIds) {
-      result = await markClaimPaid(claimId, orderId, sumPaid);
-      if (result.ok) break;
+
+    if (linkOrder) {
+      const prev = await pool.query(
+        `SELECT claim_id FROM sub_claims WHERE order_id = $1 LIMIT 1`,
+        [linkOrder]
+      );
+      if (prev.rows[0]) {
+        result = await markClaimPaid(prev.rows[0].claim_id, linkOrder, sumPaid);
+      }
     }
+
     if (!result.ok) {
-      console.warn('prodamus: no matching claim', claimIds, body.customer_extra, body.order_id);
-      return res.status(400).send(result.error || 'claim_error');
+      for (const claimId of claimIds) {
+        result = await markClaimPaid(claimId, linkOrder, sumPaid);
+        if (result.ok) break;
+      }
+    }
+
+    if (!result.ok) {
+      const newClaim = uuidv4();
+      await pool.query(
+        `INSERT INTO sub_claims (claim_id, kind, gift_for, status) VALUES ($1, 'self', null, 'pending')`,
+        [newClaim]
+      );
+      result = await markClaimPaid(newClaim, linkOrder, sumPaid);
+      if (!result.ok) {
+        console.warn('prodamus: create claim failed', result.error, linkOrder);
+        return res.status(400).send(result.error || 'claim_error');
+      }
+      console.log('prodamus: created claim from payment link', newClaim, linkOrder);
     }
     return res.status(200).send('success');
   } catch (e) {
     console.error('pay/prodamus', e);
     return res.status(500).send('server_error');
+  }
+});
+
+app.get('/sub/by-order/:orderId', async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    if (!orderId || orderId.length < 8 || orderId.length > 80) {
+      return res.status(400).json({ ok: false, error: 'bad_order' });
+    }
+    const r = await pool.query(
+      `SELECT claim_id, kind, gift_for, status, until_ms, order_id FROM sub_claims WHERE order_id = $1 LIMIT 1`,
+      [orderId]
+    );
+    if (!r.rows[0]) return res.status(404).json({ ok: false, error: 'not_found' });
+    const row = r.rows[0];
+    const until = Number(row.until_ms) || 0;
+    const paid = row.status === 'paid' && until > Date.now();
+    res.json({
+      ok: true,
+      claimId: row.claim_id,
+      kind: row.kind,
+      giftFor: row.gift_for,
+      status: paid ? 'paid' : row.status === 'paid' ? 'expired' : 'pending',
+      until: paid ? until : 0,
+      orderId: row.order_id || null
+    });
+  } catch (e) {
+    console.error('sub/by-order', e);
+    res.status(500).json({ ok: false, error: 'server' });
   }
 });
 
