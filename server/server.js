@@ -22,8 +22,11 @@ const VISIT_COOLDOWN_MS = 15 * 60 * 1000;
 const VISIT_TOTAL_SEED = 662;
 /** Секретный ключ платёжной страницы Prodamus/Payform. Без него webhook оплату не подтвердит. */
 const PRODAMUS_SECRET_KEY = (process.env.PRODAMUS_SECRET_KEY || '').trim();
-const SUB_PAYMENT_LINK_ID = (process.env.SUB_PAYMENT_LINK_ID || '4f27c8f5-367e-47e8-b186-e74ba37042dc').trim();
+/** Платёжная страница канала (не paymentLinkId — он часто отбрасывает order_id / customer_extra). */
+const PRODAMUS_FORM_BASE = (process.env.PRODAMUS_FORM_BASE || 'https://bezdnachess.payform.ru').replace(/\/$/, '');
+const SUB_PAYMENT_LINK_ID = (process.env.SUB_PAYMENT_LINK_ID || '').trim();
 const SUB_EXPECTED_SUM = Number(process.env.SUB_EXPECTED_SUM || 10000);
+const SUB_PRODUCT_NAME = (process.env.SUB_PRODUCT_NAME || 'Подписка Бездна на год').trim();
 const SUB_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const SUB_ADMIN_KEY = (process.env.SUB_ADMIN_KEY || '').trim();
 const prodamusUpload = multer();
@@ -609,18 +612,37 @@ app.post('/sub/intent', async (req, res) => {
       success.searchParams.set('gift', '1');
       success.searchParams.set('for', giftFor);
     }
-    const pay = new URL('https://link.payform.ru/');
-    pay.searchParams.set('paymentLinkId', SUB_PAYMENT_LINK_ID);
-    pay.searchParams.set('order_id', claimId);
-    pay.searchParams.set('customer_extra', claimId);
-    pay.searchParams.set('urlSuccess', success.toString());
-    pay.searchParams.set('urlReturn', `${FRONTEND_BASE_URL}/`);
+    // Официальный путь Prodamus: поддомен .payform.ru + do=pay + products + order_id
+    // (help.prodamus.ru). Готовая paymentLinkId-ссылка в webhook теряла заявку.
+    // Старый режим только если USE_PAYMENT_LINK=1 (на Render сейчас лучше не включать).
+    const usePaymentLink = (process.env.USE_PAYMENT_LINK || '').trim() === '1' && SUB_PAYMENT_LINK_ID;
+    let payUrl;
+    if (usePaymentLink) {
+      const pay = new URL('https://link.payform.ru/');
+      pay.searchParams.set('paymentLinkId', SUB_PAYMENT_LINK_ID);
+      pay.searchParams.set('order_id', claimId);
+      pay.searchParams.set('customer_extra', claimId);
+      pay.searchParams.set('urlSuccess', success.toString());
+      pay.searchParams.set('urlReturn', `${FRONTEND_BASE_URL}/`);
+      payUrl = pay.toString();
+    } else {
+      const pay = new URL(`${PRODAMUS_FORM_BASE}/`);
+      pay.searchParams.set('do', 'pay');
+      pay.searchParams.set('order_id', claimId);
+      pay.searchParams.set('customer_extra', claimId);
+      pay.searchParams.set('products[0][name]', SUB_PRODUCT_NAME);
+      pay.searchParams.set('products[0][price]', String(SUB_EXPECTED_SUM));
+      pay.searchParams.set('products[0][quantity]', '1');
+      pay.searchParams.set('urlSuccess', success.toString());
+      pay.searchParams.set('urlReturn', `${FRONTEND_BASE_URL}/`);
+      payUrl = pay.toString();
+    }
     res.json({
       ok: true,
       claimId,
       kind,
       giftFor,
-      payUrl: pay.toString(),
+      payUrl,
       expectedSum: SUB_EXPECTED_SUM
     });
   } catch (e) {
