@@ -229,7 +229,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-panel.collapsed{width:36px;overflow:hidden;padding:6px 3px}
 #history-panel.collapsed #history-title span,
 #history-panel.collapsed #history-list,
-#history-panel.collapsed #history-buttons{display:none}
+#history-panel.collapsed #history-buttons,
+#history-panel.collapsed #history-save-hint{display:none}
 #history-panel.collapsed #collapse-history-btn{writing-mode:vertical-rl;text-orientation:mixed;margin:10px auto;display:block;background:transparent;border:none;color:#0f0;font-size:14px;cursor:pointer}
 #history-panel:not(.collapsed) #collapse-history-btn{background:transparent;border:none;color:#0f0;cursor:pointer;font-size:14px;margin-left:0;line-height:1}
 
@@ -308,6 +309,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-buttons{display:flex;gap:4px;flex-wrap:nowrap}
 .history-btn{background:#111;color:#0f0;border:1px solid #0f0;padding:3px 5px;border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;font-size:8px;transition:0.2s;touch-action:manipulation}
 .history-btn:hover{background:#0f0;color:#000}
+#history-save-hint{color:#9a9;font-size:7px;line-height:1.25;margin-top:4px;padding:0 1px;text-align:left}
+#result-save-hint{color:#9a9;font-size:11px;line-height:1.35;margin:8px 0 4px}
 
 #promotion-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);justify-content:center;align-items:center;z-index:8500}
 #promotion-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid #0f0;border-radius:12px;padding:25px;text-align:center;box-shadow:0 0 30px rgba(0,255,0,0.4)}
@@ -463,6 +466,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="history-btn" onclick="saveTXT()" title="Сохранить историю в TXT">📄 TXT</button>
     <button class="history-btn" onclick="clearHistory()" title="Очистить историю ходов">🗑</button>
   </div>
+  <div id="history-save-hint">Нужна запись партии? Скачайте PGN или TXT — в аккаунте архива нет.</div>
 </div>
 
 <button id="right-panel-toggle" class="game-ui" onclick="toggleRightPanel()" title="Показать/скрыть правую панель">○ ПАНЕЛЬ</button>
@@ -549,6 +553,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="result-message">МАТ!<br>ПОБЕДИЛИ БЕЛЫЕ</div>
     <div id="result-level">УРОВЕНЬ ПРОТИВНИКА: 2 РАЗРЯД</div>
     <div id="result-stats"></div>
+    <div id="result-save-hint">Нужна запись партии? Скачайте PGN до новой игры — в аккаунте архива нет.</div>
     <div id="result-buttons">
       <button class="result-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
       <button type="button" class="result-btn" onclick="shareGameResult()" title="Отправить друзьям или опубликовать">📣 ПОДЕЛИТЬСЯ</button>

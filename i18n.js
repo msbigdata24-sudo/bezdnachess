@@ -109,6 +109,10 @@
     'Очистить историю ходов': 'Clear move history',
     'Сохранить историю в формате PGN': 'Save history as PGN',
     'Сохранить историю в TXT': 'Save history as TXT',
+    'Нужна запись партии? Скачайте PGN или TXT — в аккаунте архива нет.':
+      'Need a game record? Download PGN or TXT — there is no archive in the account.',
+    'Нужна запись партии? Скачайте PGN до новой игры — в аккаунте архива нет.':
+      'Need a game record? Download PGN before a new game — there is no archive in the account.',
     'В сетевой партии откат нельзя': 'No undo in online games',
     'Откат только в партии с компьютером': 'Undo only vs computer',
 
