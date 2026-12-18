@@ -112,6 +112,29 @@ body{margin:0;overflow:hidden;font-family:'Courier New',monospace;background:#00
 #menu-drawer.open{display:flex}
 .menu-btn{background:transparent;color:#0f0;border:1px solid #0f0;padding:6px 10px;font-family:'Courier New',monospace;font-size:12px;cursor:pointer;text-shadow:0 0 3px #0f0;transition:all 0.3s;white-space:nowrap;touch-action:manipulation;text-align:left}
 .menu-btn:hover,.menu-btn.active{background:#0f0;color:#000;box-shadow:0 0 8px rgba(0,255,0,0.6)}
+.puzzle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:12px 0 20px}
+.puzzle-card{border:1px solid #0f0;background:rgba(0,20,0,0.5);padding:10px;text-align:left;cursor:pointer;font-family:'Courier New',monospace;color:#c8ffc8;text-transform:none}
+.puzzle-card:hover{background:#0f0;color:#000}
+.puzzle-card b{display:block;color:#0f0;font-size:13px;margin-bottom:4px}
+.puzzle-card:hover b{color:#000}
+.puzzle-meta{font-size:11px;opacity:0.85;line-height:1.4}
+#puzzle-hud{display:none;position:fixed;top:46px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.92);border:1px solid #0f0;border-radius:8px;padding:8px 12px;max-width:min(94vw,640px);text-align:center;text-transform:none}
+#puzzle-hud.open{display:block}
+#puzzle-hud-title{color:#0f0;font-size:14px;margin-bottom:4px}
+#puzzle-hud-hint{color:#c8ffc8;font-size:12px;line-height:1.4}
+#puzzle-hud-btns{margin-top:8px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#puzzle-bank{display:none;position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:7200;background:rgba(0,0,0,0.94);border:1px solid #0f0;border-radius:8px;padding:10px 12px;max-width:min(96vw,720px);text-transform:none}
+#puzzle-bank.open{display:block}
+#puzzle-bank-rows{display:flex;flex-direction:column;gap:8px}
+.puzzle-bank-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.puzzle-bank-label{color:#88ff88;font-size:11px;min-width:52px;text-align:right}
+.puzzle-bank-btn{background:transparent;color:#0f0;border:1px solid #0f0;padding:4px 8px;font-size:18px;line-height:1;cursor:pointer;font-family:'Courier New',monospace;min-width:36px}
+.puzzle-bank-btn.active{background:#0f0;color:#000}
+.puzzle-bank-btn.black-side{color:#9ad79a;border-color:#6a9a6a}
+.puzzle-bank-btn.black-side.active{background:#6a9a6a;color:#000}
+#puzzle-setup-opts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;align-items:center}
+#puzzle-setup-opts label{color:#c8ffc8;font-size:12px}
+#puzzle-setup-n{background:#000;color:#0f0;border:1px solid #0f0;padding:4px 8px;font-family:'Courier New',monospace}
 
 .page{display:none}
 .page.active{display:block}
@@ -732,34 +755,95 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 </div>
 
 <div id="rules-page" class="page">
-  <div style="max-width:800px;margin:0 auto;">
+  <div style="max-width:960px;margin:0 auto;">
     <h1 style="color:#0f0;margin-bottom:12px;font-size:22px;">🧩 Задачи</h1>
-    <p style="font-size:12px;color:#9ad79a;line-height:1.6;margin:0 0 12px;">
-      5 коротких миссий. Отмечайте прогресс и сразу проверяйте идею в партии.
+    <p style="font-size:14px;color:#9ad79a;line-height:1.6;margin:0 0 12px;text-transform:none;">
+      Белые ходят. На доске чёрный король. Для мата в один и два хода — мало фигур; для мата в три — два ферзя и ещё одна.
+      Куб можно крутить. Ходы — как в партии: клик по фигуре, потом по зелёному шару.
     </p>
-    <div style="font-size:12px;color:#88ff88;margin:0 0 12px;" id="rules-progress">Прогресс миссий: 0/5</div>
-    <details class="rules-item" open>
-      <summary>Миссия 1: быстрый мат-сетап</summary>
-      <div class="rules-answer">Соберите матовую сеть из двух сильных фигур и короля поддержки. <br><button class="menu-btn" onclick="completeRuleMission(1)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 1: проверьте матовую сеть в партии')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 2: контроль осей</summary>
-      <div class="rules-answer">Удерживайте линии X/Y/Z, не зацикливайтесь только на одной плоскости. <br><button class="menu-btn" onclick="completeRuleMission(2)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 2: сыграйте с акцентом на контроль осей')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 3: диагонали в объеме</summary>
-      <div class="rules-answer">Потренируйте длинные диагонали на разных уровнях. <br><button class="menu-btn" onclick="completeRuleMission(3)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 3: используйте пространственные диагонали')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 4: не зевнуть мат</summary>
-      <div class="rules-answer">Перед ходом проверяйте отходы короля соперника и свои уязвимые клетки. <br><button class="menu-btn" onclick="completeRuleMission(4)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 4: сыграйте аккуратно против мата')">▶ Проверить в партии</button></div>
-    </details>
-    <details class="rules-item">
-      <summary>Миссия 5: дебют без перегруза</summary>
-      <div class="rules-answer">Развивайте разные фигуры, а не одну и ту же подряд. <br><button class="menu-btn" onclick="completeRuleMission(5)">✅ Выполнено</button> <button class="menu-btn" onclick="goToGameWithTip('Миссия 5: сделайте 5 спокойных развивающих ходов')">▶ Проверить в партии</button></div>
-    </details>
+    <div style="font-size:12px;color:#88ff88;margin:0 0 12px;" id="rules-progress">Решено: 0/18</div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 1 ход</h2>
+    <div class="puzzle-grid" id="puzzle-grid-m1"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 2 хода</h2>
+    <div class="puzzle-grid" id="puzzle-grid-m2"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Мат в 3 хода</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      Одного ферзя мало — чёрный король уходит. Здесь два ферзя плюс ладья, слон или конь.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-m3"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Ещё шесть задач</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      У чёрных лишняя фигура, два ферзя или мат в два с пешкой на доске. Не копии первых серий.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-x4"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Сложные: мат в 1</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      У чёрных лишние фигуры. Ищи единственный мат.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-h1"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Сложные: мат в 2</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      Помехи у чёрных, больше ответов. Сначала точный ход, потом мат.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-h2"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Сложные: мат в 3</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      Два ферзя и поддержка, плюс шум на доске. Форсированный мат в три.
+    </p>
+    <div class="puzzle-grid" id="puzzle-grid-h3"></div>
+    <h2 style="color:#0f0;font-size:16px;margin:18px 0 8px;">Своя задача</h2>
+    <p style="font-size:13px;color:#9ad79a;line-height:1.5;margin:0 0 8px;text-transform:none;">
+      Бери фигуры из ящика, ставь на клетки куба, потом жми «Начать».
+    </p>
+    <button class="menu-btn" type="button" onclick="startPuzzleSetup()">✏️ Расставить фигуры</button>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:20px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
   </div>
+</div>
+
+<div id="puzzle-hud">
+  <div id="puzzle-hud-title"></div>
+  <div id="puzzle-hud-hint"></div>
+  <div id="puzzle-hud-btns">
+    <button class="menu-btn" type="button" onclick="resetCurrentPuzzle()">Сначала</button>
+    <button class="menu-btn" type="button" onclick="exitPuzzle()">К списку</button>
+  </div>
+</div>
+
+<div id="puzzle-bank">
+  <div id="puzzle-setup-title" style="color:#0f0;font-size:14px;margin-bottom:8px;text-align:center;">Расстановка задачи</div>
+  <div id="puzzle-bank-rows">
+    <div class="puzzle-bank-row">
+      <span class="puzzle-bank-label">Белые</span>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-king" onclick="selectSetupPiece('king','white')">♔</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-queen" onclick="selectSetupPiece('queen','white')">♕</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-rook" onclick="selectSetupPiece('rook','white')">♖</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-bishop" onclick="selectSetupPiece('bishop','white')">♗</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-knight" onclick="selectSetupPiece('knight','white')">♘</button>
+      <button type="button" class="puzzle-bank-btn" data-setup="white-pawn" onclick="selectSetupPiece('pawn','white')">♙</button>
+    </div>
+    <div class="puzzle-bank-row">
+      <span class="puzzle-bank-label">Чёрные</span>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-king" onclick="selectSetupPiece('king','black')">♚</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-queen" onclick="selectSetupPiece('queen','black')">♛</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-rook" onclick="selectSetupPiece('rook','black')">♜</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-bishop" onclick="selectSetupPiece('bishop','black')">♝</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-knight" onclick="selectSetupPiece('knight','black')">♞</button>
+      <button type="button" class="puzzle-bank-btn black-side" data-setup="black-pawn" onclick="selectSetupPiece('pawn','black')">♟</button>
+    </div>
+  </div>
+  <div id="puzzle-setup-opts">
+    <label for="puzzle-setup-n">Мат в</label>
+    <select id="puzzle-setup-n">
+      <option value="1">1 ход</option>
+      <option value="2">2 хода</option>
+      <option value="3" selected>3 хода</option>
+      <option value="0">без лимита</option>
+    </select>
+    <button class="menu-btn" type="button" onclick="clearPuzzleSetup()">Очистить</button>
+    <button class="menu-btn" type="button" onclick="beginPuzzleFromSetup()">▶ Начать</button>
+    <button class="menu-btn" type="button" onclick="exitPuzzle()">К списку</button>
+  </div>
+  <div id="puzzle-setup-hint" style="margin-top:8px;color:#c8ffc8;font-size:12px;line-height:1.4;text-align:center;">Выбери фигуру в ящике. Клик по клетке — жёлтый шарик. Двойной клик по шарику — поставить. Без фигуры в руке клик по фигуре на доске — снять. Королей рядом ставить нельзя.</div>
 </div>
 
 <div id="about-page" class="page">
@@ -1967,7 +2051,7 @@ const SUB_PAY_URL = 'https://link.payform.ru/?paymentLinkId=4f27c8f5-367e-47e8-b
 const SUB_UNTIL_KEY = 'bezdna_sub_until_ms_v1';
 const SUB_LEVEL_BEFORE_KEY = 'bezdna_sub_level_before_v1';
 const AI_LEVEL_KEY = 'bezdna_ai_level_v1';
-const SUB_YEAR_MS = 365 * 24 * 60 * 60 * 1000; // срок на сервере; локально только кэш после подтверждения
+const SUB_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 const SUPPORT_QR_DATA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUgAAAFIAQAAAAAab1qeAAACmElEQVR4nO1a7VLEMAhkGd//lXFYIL3zV3szDkETvZq0jIZ1+WxgcnPoXUE5kneG3pL675JiRVAz8an5jZjWLR9mUzTSVskvx8on4MfAC4hp3LR8OkUjbcdTQNRgAgiMgPLhulr7PnWgJGjhztDwAljWvtc+t+fnGoYEEj/RlDEaaT+e9nYLHoUCTbw81V/46/on8UTOzcOQf/xKT2rk6SyNtFUSFzeLkldgfzN5bd2nDpH8Ci4yw0Th5z8jcXoxeW3dp86yd3PjJn7JUK7jW4LFUzTSdknzL8Z0Hxnhk6KcctK/zyH8tLdU0ymZeXzSFIR2jEba7z+tak2iyDBPW3c/IHkZo5G2SqKwc9DCXQaMpGV5UBz/+QB50ENmo8l7IUzofQ2P+QjqTmGIdkvCyM0KR4w+VyfEirbt+xwkactZojBMY88Qf/h5c4BVUIRw+s4oMpOt6QLs8PMhk6385xWPVj9E4t4OdjQmvqOS0GweR5WZQV8oNkUjbZeET6p4J6SsmapkQjzq3+cQfqJKo9e3RVUpXfSdopG2SiLBrFdIldVnuVQmj2PvD5BHBvdI5eN9HGN+mLx98jv/ryQyGIUTrcI9s/iwf+ywzyn9EFkpUoLKFx9cRm8ENkkjbZUUngGp8yBxPoSr/FF9vHM+5AHyFkUms/h4z8FKM+C0hHsKQ3QPSZCU2e4MhtKbgmdG9tnnkHxJKlmq7nx4zlXTyxiNdKPzdRbLajClZzVa/RSNdJfzdagCfjXtX7N8maKR7nK+TtLAMw4tROW8P9LPkEcVm9VJLmSt/f+uA8/XIU41eCc0DZ1XC4JO0Uj7JW1FofShFfXjhK0cfsoH8V2uZQBcybyPE98f55/729GtoffE5EjeG714fgMWaERs4nIQUwAAAABJRU5ErkJggg==';
 
 function clampAiLevel(n, maxLv) {
@@ -2026,6 +2110,7 @@ function finishPaidReturnInUrl() {
     params.delete('paid');
     params.delete('gift');
     params.delete('for');
+    params.delete('claim');
     const clean = params.toString();
     history.replaceState({}, '', location.pathname + (clean ? '?' + clean : '') + location.hash);
   } catch (e) {}
@@ -2050,9 +2135,7 @@ function applyPaidSubscriptionFromServer(untilMs) {
 
 function clearLocalSubscriptionCache() {
   hasSubscription = false;
-  try {
-    localStorage.removeItem(SUB_UNTIL_KEY);
-  } catch (e) {}
+  try { localStorage.removeItem(SUB_UNTIL_KEY); } catch (e) {}
 }
 
 async function handlePaidSubReturn() {
@@ -2109,7 +2192,6 @@ async function handlePaidSubReturn() {
 async function loadSubscription() {
   localStorage.removeItem('bezna_subscription');
   try { sessionStorage.removeItem('bezdna_subscription_demo_session'); } catch (e) {}
-  // Старый локальный «год без чека» больше не действует
   hasSubscription = false;
 
   await handlePaidSubReturn();
@@ -2554,6 +2636,17 @@ function showPage(pageName) {
   if (pageName === 'rating') {
     renderRatingPage();
   }
+  if (pageName === 'rules' && typeof renderPuzzleList === 'function') {
+    renderPuzzleList();
+  }
+  const puzzleHud = document.getElementById('puzzle-hud');
+  const puzzleBank = document.getElementById('puzzle-bank');
+  const inPuzzleGame = typeof puzzleMode !== 'undefined' && puzzleMode && pageName === 'game';
+  const inPuzzleSetup = typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode && pageName === 'game';
+  if (puzzleHud && !inPuzzleGame) puzzleHud.classList.remove('open');
+  if (puzzleBank && !inPuzzleSetup) puzzleBank.classList.remove('open');
+  if (inPuzzleGame && puzzleHud) puzzleHud.classList.add('open');
+  if (inPuzzleSetup && puzzleBank) puzzleBank.classList.add('open');
   const spaceBox = document.getElementById('space-intro');
   if (spaceBox && spaceIntroActive) spaceBox.classList.toggle('hidden', pageName !== 'game');
   if (pageName === 'game' && scene) {
@@ -2870,7 +2963,7 @@ function renderLearningProgress() {
   const learningEl = document.getElementById('learning-progress');
   const rulesEl = document.getElementById('rules-progress');
   if (learningEl) learningEl.textContent = `${t('Прогресс:')} ${cardDone}/5`;
-  if (rulesEl) rulesEl.textContent = `${t('Прогресс миссий:')} ${missionDone}/5`;
+  if (rulesEl && typeof renderPuzzleList !== 'function') rulesEl.textContent = `${t('Прогресс миссий:')} ${missionDone}/5`;
 }
 
 function completeLearningCard(id) {
@@ -3299,10 +3392,17 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   updateThreatHighlights();
   const king=getKing(turn);
   if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,turn)){document.getElementById('check').innerHTML=`⚠️ ${t('ШАХ')} ${turn==='white'?t('БЕЛЫМ'):t('ЧЁРНЫМ')}! ⚠️`; document.getElementById('check').style.display='block'; setTimeout(()=>document.getElementById('check').style.display='none',1500);}
-  if(isCheckmate(turn)){openGameOverMate();}
-  else if(isStalemate(turn)){openGameOverStalemate();}
+  if(isCheckmate(turn)){
+    if (typeof puzzleMode !== 'undefined' && puzzleMode && typeof puzzleOnMate === 'function') puzzleOnMate();
+    else openGameOverMate();
+  }
+  else if(isStalemate(turn)){
+    if (typeof puzzleMode !== 'undefined' && puzzleMode && typeof puzzleOnStalemate === 'function') puzzleOnStalemate();
+    else openGameOverStalemate();
+  }
   clearHL(); selected=null;
-  saveState();
+  if (!(typeof puzzleMode !== 'undefined' && puzzleMode)) saveState();
+  else if (typeof puzzleAfterMove === 'function') puzzleAfterMove();
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
 }
 
@@ -3600,6 +3700,11 @@ function highlightLastMove(){
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
 function onMouseClick(e){
 if(spaceIntroActive){ if(!(e.target&&e.target.closest&&e.target.closest('#space-intro, button, a, input, select, textarea, summary, #menu-drawer, #main-menu'))) onSpaceIntroPointer(e); return; }
+if (typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode) {
+  if (e.target && e.target.closest && e.target.closest('#puzzle-bank, #main-menu, #menu-drawer, button, select, a')) return;
+  if (typeof handlePuzzleSetupClick === 'function') handlePuzzleSetupClick(e);
+  return;
+}
 if(gameEnded||isIntroActive) return;
 if(document.getElementById('feedback-modal')?.style.display==='flex') return;
 if(!document.getElementById('game-page').classList.contains('active')) return;
@@ -3676,7 +3781,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #puzzle-bank, #puzzle-hud'
   );
 }
 
@@ -4527,5 +4632,6 @@ document.addEventListener('keydown', (e) => {
     }
 });
 </script>
+<script src="puzzles.js"></script>
 </body>
 </html>
