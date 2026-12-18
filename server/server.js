@@ -224,22 +224,37 @@ function pickHeader(req, name) {
   return '';
 }
 
-function extractClaimIdFromWebhook(body) {
-  const candidates = [
-    body.order_num,
-    body.order_id,
+/** Достаёт все UUID из полей webhook. Сначала customer_extra — туда мы кладём claimId.
+ *  order_id у Payform часто свой UUID заказа, не наша заявка (иначе unknown_claim). */
+function extractClaimIdsFromWebhook(body) {
+  const preferred = [
     body.customer_extra,
     body.Customer_extra,
     body.claim,
-    body.claim_id
+    body.claim_id,
+    body.order_num,
+    body.order_id,
+    body.Order_id
   ];
-  for (const raw of candidates) {
+  const found = [];
+  const seen = new Set();
+  for (const raw of preferred) {
     const s = String(raw || '').trim();
-    if (/^[a-f0-9-]{36}$/i.test(s)) return s.toLowerCase();
-    const m = s.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i);
-    if (m) return m[0].toLowerCase();
+    if (!s) continue;
+    const hits = [];
+    if (/^[a-f0-9-]{36}$/i.test(s)) hits.push(s.toLowerCase());
+    else {
+      const re = /[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/gi;
+      let m;
+      while ((m = re.exec(s))) hits.push(m[0].toLowerCase());
+    }
+    for (const id of hits) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      found.push(id);
+    }
   }
-  return '';
+  return found;
 }
 
 function parseMoney(sum) {
@@ -675,14 +690,20 @@ app.post('/pay/prodamus', prodamusUpload.none(), async (req, res) => {
         return res.status(400).send('sum_mismatch');
       }
     }
-    const claimId = extractClaimIdFromWebhook(body);
-    if (!claimId) {
+    const claimIds = extractClaimIdsFromWebhook(body);
+    if (!claimIds.length) {
       console.warn('prodamus: no claim id in webhook', body.order_id, body.order_num, body.customer_extra);
       return res.status(400).send('claim_missing');
     }
-    const orderId = String(body.order_id || body.Order_id || '').trim() || null;
-    const result = await markClaimPaid(claimId, orderId, String(body.sum || body.Sum || ''));
+    const orderId = String(body.order_id || body.Order_id || body.order_num || '').trim() || null;
+    const sumPaid = String(body.sum || body.Sum || '');
+    let result = { ok: false, error: 'unknown_claim' };
+    for (const claimId of claimIds) {
+      result = await markClaimPaid(claimId, orderId, sumPaid);
+      if (result.ok) break;
+    }
     if (!result.ok) {
+      console.warn('prodamus: no matching claim', claimIds, body.customer_extra, body.order_id);
       return res.status(400).send(result.error || 'claim_error');
     }
     return res.status(200).send('success');
