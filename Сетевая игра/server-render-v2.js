@@ -2,12 +2,14 @@ const http = require('http');
 const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
+const multer = require('multer');
 const { Server } = require('socket.io');
 const { Pool } = require('pg');
 const { v4: uuidv4 } = require('uuid');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
+const { attachBattleship } = require('./battleship-socket');
 
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
@@ -16,6 +18,20 @@ const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'producti
 const FRONTEND_BASE_URL = (process.env.FRONTEND_BASE_URL || 'https://bezdnachess.com').replace(/\/$/, '');
 const SMTP_URL = process.env.SMTP_URL || '';
 const MAIL_FROM = process.env.MAIL_FROM || '';
+const VISIT_COOLDOWN_MS = 15 * 60 * 1000;
+const VISIT_TOTAL_SEED = 662;
+/** Секретный ключ платёжной страницы Prodamus/Payform (настройки страницы). Без него webhook оплату не подтвердит. */
+const PRODAMUS_SECRET_KEY = (process.env.PRODAMUS_SECRET_KEY || '').trim();
+const SUB_PAYMENT_LINK_ID = (process.env.SUB_PAYMENT_LINK_ID || '4f27c8f5-367e-47e8-b186-e74ba37042dc').trim();
+const SUB_EXPECTED_SUM = Number(process.env.SUB_EXPECTED_SUM || 10000);
+const SUB_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const SUB_ADMIN_KEY = (process.env.SUB_ADMIN_KEY || '').trim();
+const prodamusUpload = multer();
+
+function currentMonthKey() {
+  const now = new Date();
+  return `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+}
 
 if (!DATABASE_URL) {
   console.error('DATABASE_URL is required');
@@ -36,7 +52,8 @@ if (SMTP_URL) {
 }
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN, credentials: true }));
 
 const pool = new Pool({
@@ -110,7 +127,201 @@ async function initDb() {
     console.warn('players_username_lower_idx:', e.message);
   }
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS battleship_profiles (
+      player_id TEXT PRIMARY KEY,
+      data JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_stats (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      total BIGINT NOT NULL,
+      month_key TEXT NOT NULL,
+      month_count BIGINT NOT NULL
+    );
+  `);
+  await pool.query(
+    `INSERT INTO site_stats (id, total, month_key, month_count)
+     VALUES (1, $1, $2, 0)
+     ON CONFLICT (id) DO NOTHING`,
+    [VISIT_TOTAL_SEED, currentMonthKey()]
+  );
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS site_visit_devices (
+      device_id TEXT PRIMARY KEY,
+      last_at TIMESTAMPTZ NOT NULL
+    );
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS sub_claims (
+      claim_id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL CHECK (kind IN ('self', 'gift')),
+      gift_for TEXT,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
+      order_id TEXT,
+      sum_paid TEXT,
+      paid_at TIMESTAMPTZ,
+      until_ms BIGINT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS sub_claims_order_id_uidx ON sub_claims (order_id) WHERE order_id IS NOT NULL;`
+  );
+
   console.log('DB ready');
+}
+
+/** Prodamus/Payform HMAC (как в Hmac.php / документации help.prodamus.ru). */
+function prodamusDeepStringify(value) {
+  if (Array.isArray(value)) return value.map(prodamusDeepStringify);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = prodamusDeepStringify(v);
+    return out;
+  }
+  if (value === null || value === undefined) return '';
+  return String(value);
+}
+
+function prodamusDeepSort(value) {
+  if (Array.isArray(value)) return value.map(prodamusDeepSort);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const k of Object.keys(value).sort()) out[k] = prodamusDeepSort(value[k]);
+    return out;
+  }
+  return value;
+}
+
+function prodamusCreateSign(data, secretKey) {
+  const clone = JSON.parse(JSON.stringify(data || {}));
+  if (clone && typeof clone === 'object' && !Array.isArray(clone)) delete clone.signature;
+  const prepared = prodamusDeepSort(prodamusDeepStringify(clone));
+  const json = JSON.stringify(prepared).replace(/\//g, '\\/');
+  return crypto.createHmac('sha256', secretKey).update(json).digest('hex');
+}
+
+function prodamusVerifySign(data, secretKey, sign) {
+  if (!secretKey || !sign) return false;
+  const calculated = prodamusCreateSign(data, secretKey);
+  const a = Buffer.from(String(calculated).toLowerCase());
+  const b = Buffer.from(String(sign).toLowerCase());
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function pickHeader(req, name) {
+  const want = String(name).toLowerCase();
+  for (const [k, v] of Object.entries(req.headers || {})) {
+    if (String(k).toLowerCase() === want) return Array.isArray(v) ? v[0] : v;
+  }
+  return '';
+}
+
+function extractClaimIdFromWebhook(body) {
+  const candidates = [
+    body.order_num,
+    body.order_id,
+    body.customer_extra,
+    body.Customer_extra,
+    body.claim,
+    body.claim_id
+  ];
+  for (const raw of candidates) {
+    const s = String(raw || '').trim();
+    if (/^[a-f0-9-]{36}$/i.test(s)) return s.toLowerCase();
+    const m = s.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i);
+    if (m) return m[0].toLowerCase();
+  }
+  return '';
+}
+
+function parseMoney(sum) {
+  const n = Number(String(sum || '').replace(',', '.').replace(/[^\d.]/g, ''));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+async function markClaimPaid(claimId, orderId, sumPaid) {
+  const now = Date.now();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const cur = await client.query('SELECT claim_id, status, until_ms FROM sub_claims WHERE claim_id = $1 FOR UPDATE', [claimId]);
+    if (!cur.rows[0]) {
+      await client.query('ROLLBACK');
+      return { ok: false, error: 'unknown_claim' };
+    }
+    let until = Number(cur.rows[0].until_ms) || 0;
+    if (cur.rows[0].status === 'paid' && until > now) {
+      await client.query(
+        `UPDATE sub_claims SET order_id = COALESCE($2, order_id), sum_paid = COALESCE($3, sum_paid), updated_at = NOW() WHERE claim_id = $1`,
+        [claimId, orderId || null, sumPaid || null]
+      );
+      await client.query('COMMIT');
+      return { ok: true, until, already: true };
+    }
+    const base = Math.max(now, until);
+    until = base + SUB_YEAR_MS;
+    await client.query(
+      `UPDATE sub_claims
+       SET status = 'paid', order_id = COALESCE($2, order_id), sum_paid = $3,
+           paid_at = NOW(), until_ms = $4, updated_at = NOW()
+       WHERE claim_id = $1`,
+      [claimId, orderId || null, sumPaid || null, until]
+    );
+    await client.query('COMMIT');
+    return { ok: true, until, already: false };
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+const BB_PLAYER_ID_RE = /^bb_[a-z0-9]{8,40}$/i;
+
+function sanitizeBattleshipProfile(raw, fallbackName) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    name: String(src.name || fallbackName).slice(0, 24),
+    rp: Math.max(0, Math.min(99999, Number(src.rp) || 0)),
+    wins: Math.max(0, Math.min(99999, Number(src.wins) || 0)),
+    losses: Math.max(0, Math.min(99999, Number(src.losses) || 0)),
+    bestRank: Math.max(0, Math.min(20, Number(src.bestRank) || 0))
+  };
+}
+
+function sanitizeBattleshipProfiles(body) {
+  const src = body?.profiles && typeof body.profiles === 'object' ? body.profiles : body;
+  return {
+    ai: sanitizeBattleshipProfile(src.ai, 'Командир'),
+    local1: sanitizeBattleshipProfile(src.local1, 'Игрок 1'),
+    local2: sanitizeBattleshipProfile(src.local2, 'Игрок 2')
+  };
+}
+
+function mergeBattleshipProfiles(localProfiles, remoteProfiles) {
+  const keys = ['ai', 'local1', 'local2'];
+  const merged = {};
+  keys.forEach((key) => {
+    const a = localProfiles[key] || sanitizeBattleshipProfile(null, key);
+    const b = remoteProfiles[key] || sanitizeBattleshipProfile(null, key);
+    merged[key] = {
+      name: a.name || b.name,
+      rp: Math.max(a.rp, b.rp),
+      wins: Math.max(a.wins, b.wins),
+      losses: Math.max(a.losses, b.losses),
+      bestRank: Math.max(a.bestRank, b.bestRank)
+    };
+  });
+  return merged;
 }
 
 function expectedScore(rA, rB) {
@@ -353,9 +564,292 @@ function emitOnlinePlayersToAll() {
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, service: 'bezdna-api' });
+    res.json({
+      ok: true,
+      service: 'bezdna-api',
+      prodamusWebhookReady: Boolean(PRODAMUS_SECRET_KEY)
+    });
   } catch (e) {
     res.status(500).json({ ok: false, error: 'db_unavailable' });
+  }
+});
+
+/** Создать заявку на оплату подписки. claimId уходит в Payform как order_id / customer_extra. */
+app.post('/sub/intent', async (req, res) => {
+  try {
+    const kind = req.body?.kind === 'gift' ? 'gift' : 'self';
+    const giftFor = kind === 'gift' ? String(req.body?.giftFor || '').trim().slice(0, 64) : null;
+    if (kind === 'gift' && (!giftFor || giftFor.length < 2)) {
+      return res.status(400).json({ ok: false, error: 'gift_for_required' });
+    }
+    const claimId = uuidv4();
+    await pool.query(
+      `INSERT INTO sub_claims (claim_id, kind, gift_for, status) VALUES ($1, $2, $3, 'pending')`,
+      [claimId, kind, giftFor]
+    );
+    const success = new URL(`${FRONTEND_BASE_URL}/`);
+    success.searchParams.set('paid', 'sub');
+    success.searchParams.set('claim', claimId);
+    if (kind === 'gift' && giftFor) {
+      success.searchParams.set('gift', '1');
+      success.searchParams.set('for', giftFor);
+    }
+    const pay = new URL('https://link.payform.ru/');
+    pay.searchParams.set('paymentLinkId', SUB_PAYMENT_LINK_ID);
+    pay.searchParams.set('order_id', claimId);
+    pay.searchParams.set('customer_extra', claimId);
+    pay.searchParams.set('urlSuccess', success.toString());
+    pay.searchParams.set('urlReturn', `${FRONTEND_BASE_URL}/`);
+    res.json({
+      ok: true,
+      claimId,
+      kind,
+      giftFor,
+      payUrl: pay.toString(),
+      expectedSum: SUB_EXPECTED_SUM
+    });
+  } catch (e) {
+    console.error('sub/intent', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+/** Статус заявки: pending | paid. Премиум на клиенте только при paid + until в будущем. */
+app.get('/sub/status/:claimId', async (req, res) => {
+  try {
+    const claimId = String(req.params.claimId || '').trim().toLowerCase();
+    if (!/^[a-f0-9-]{36}$/.test(claimId)) {
+      return res.status(400).json({ ok: false, error: 'bad_claim' });
+    }
+    const r = await pool.query(
+      `SELECT claim_id, kind, gift_for, status, until_ms, order_id FROM sub_claims WHERE claim_id = $1`,
+      [claimId]
+    );
+    if (!r.rows[0]) return res.status(404).json({ ok: false, error: 'not_found' });
+    const row = r.rows[0];
+    const until = Number(row.until_ms) || 0;
+    const paid = row.status === 'paid' && until > Date.now();
+    res.json({
+      ok: true,
+      claimId: row.claim_id,
+      kind: row.kind,
+      giftFor: row.gift_for,
+      status: paid ? 'paid' : row.status === 'paid' ? 'expired' : 'pending',
+      until: paid ? until : 0,
+      orderId: row.order_id || null
+    });
+  } catch (e) {
+    console.error('sub/status', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+/**
+ * Webhook Prodamus/Payform.
+ * Документация: подтверждение оплаты — только urlNotification с валидной подписью Sign,
+ * не редирект urlSuccess (help.prodamus.ru).
+ */
+app.post('/pay/prodamus', prodamusUpload.none(), async (req, res) => {
+  try {
+    if (!PRODAMUS_SECRET_KEY) {
+      console.error('PRODAMUS_SECRET_KEY missing — webhook rejected');
+      return res.status(503).send('secret_not_configured');
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!Object.keys(body).length) {
+      return res.status(400).send('empty_body');
+    }
+    const sign = pickHeader(req, 'Sign') || pickHeader(req, 'sign');
+    if (!prodamusVerifySign(body, PRODAMUS_SECRET_KEY, sign)) {
+      console.warn('prodamus sign invalid');
+      return res.status(400).send('signature_incorrect');
+    }
+    const status = String(body.payment_status || body.Payment_status || '').toLowerCase();
+    if (status && status !== 'success') {
+      return res.status(200).send('ignored_status');
+    }
+    const sum = parseMoney(body.sum || body.Sum);
+    if (Number.isFinite(SUB_EXPECTED_SUM) && SUB_EXPECTED_SUM > 0 && Number.isFinite(sum)) {
+      if (Math.abs(sum - SUB_EXPECTED_SUM) > 0.01) {
+        console.warn('prodamus sum mismatch', sum, SUB_EXPECTED_SUM);
+        return res.status(400).send('sum_mismatch');
+      }
+    }
+    const claimId = extractClaimIdFromWebhook(body);
+    if (!claimId) {
+      console.warn('prodamus: no claim id in webhook', body.order_id, body.order_num, body.customer_extra);
+      return res.status(400).send('claim_missing');
+    }
+    const orderId = String(body.order_id || body.Order_id || '').trim() || null;
+    const result = await markClaimPaid(claimId, orderId, String(body.sum || body.Sum || ''));
+    if (!result.ok) {
+      return res.status(400).send(result.error || 'claim_error');
+    }
+    return res.status(200).send('success');
+  } catch (e) {
+    console.error('pay/prodamus', e);
+    return res.status(500).send('server_error');
+  }
+});
+
+/** Ручная выдача года (только с SUB_ADMIN_KEY) — если кто-то уже оплатил до webhook. */
+app.post('/sub/admin-grant', async (req, res) => {
+  try {
+    if (!SUB_ADMIN_KEY || String(req.body?.secret || '') !== SUB_ADMIN_KEY) {
+      return res.status(403).json({ ok: false, error: 'forbidden' });
+    }
+    let claimId = String(req.body?.claimId || '').trim().toLowerCase();
+    const kind = req.body?.kind === 'gift' ? 'gift' : 'self';
+    const giftFor = kind === 'gift' ? String(req.body?.giftFor || '').trim().slice(0, 64) : null;
+    if (!claimId) {
+      claimId = uuidv4();
+      await pool.query(
+        `INSERT INTO sub_claims (claim_id, kind, gift_for, status) VALUES ($1, $2, $3, 'pending')`,
+        [claimId, kind, giftFor]
+      );
+    }
+    const result = await markClaimPaid(claimId, `admin-${Date.now()}`, String(SUB_EXPECTED_SUM));
+    if (!result.ok) return res.status(400).json({ ok: false, error: result.error });
+    res.json({ ok: true, claimId, until: result.until });
+  } catch (e) {
+    console.error('sub/admin-grant', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+function onlineNowCount() {
+  try {
+    return buildOnlinePlayersList().length;
+  } catch (e) {
+    return 0;
+  }
+}
+
+async function readVisitStats(client) {
+  const db = client || pool;
+  const monthKey = currentMonthKey();
+  const r = await db.query('SELECT total, month_key, month_count FROM site_stats WHERE id = 1');
+  if (!r.rows[0]) {
+    return { total: VISIT_TOTAL_SEED, month: 0, online: onlineNowCount() };
+  }
+  let monthCount = Number(r.rows[0].month_count) || 0;
+  if (r.rows[0].month_key !== monthKey) {
+    await db.query('UPDATE site_stats SET month_key = $1, month_count = 0 WHERE id = 1', [monthKey]);
+    monthCount = 0;
+  }
+  return {
+    total: Number(r.rows[0].total) || 0,
+    month: monthCount,
+    online: onlineNowCount()
+  };
+}
+
+app.get('/stats/visit', async (_req, res) => {
+  try {
+    res.json(await readVisitStats());
+  } catch (e) {
+    res.status(500).json({ error: 'server' });
+  }
+});
+
+app.post('/stats/visit', async (req, res) => {
+  const deviceId = String(req.body?.deviceId || '').trim().slice(0, 80);
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(deviceId)) {
+    return res.status(400).json({ error: 'bad_device' });
+  }
+  const client = await pool.connect();
+  try {
+    const monthKey = currentMonthKey();
+    const now = new Date();
+    await client.query('BEGIN');
+    const dev = await client.query(
+      'SELECT last_at FROM site_visit_devices WHERE device_id = $1 FOR UPDATE',
+      [deviceId]
+    );
+    let counted = true;
+    if (dev.rows[0]) {
+      const last = new Date(dev.rows[0].last_at).getTime();
+      if (Number.isFinite(last) && now.getTime() - last < VISIT_COOLDOWN_MS) counted = false;
+    }
+    if (counted) {
+      await client.query(
+        `INSERT INTO site_visit_devices (device_id, last_at) VALUES ($1, $2)
+         ON CONFLICT (device_id) DO UPDATE SET last_at = EXCLUDED.last_at`,
+        [deviceId, now.toISOString()]
+      );
+      await client.query(
+        `UPDATE site_stats
+         SET total = total + 1,
+             month_count = CASE WHEN month_key = $1 THEN month_count + 1 ELSE 1 END,
+             month_key = $1
+         WHERE id = 1`,
+        [monthKey]
+      );
+    } else {
+      await client.query(
+        `UPDATE site_stats SET month_key = $1, month_count = 0 WHERE id = 1 AND month_key <> $1`,
+        [monthKey]
+      );
+    }
+    const stats = await readVisitStats(client);
+    await client.query('COMMIT');
+    res.json({ ...stats, counted });
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch (_) {}
+    console.error('visit stats:', e.message);
+    res.status(500).json({ error: 'server' });
+  } finally {
+    client.release();
+  }
+});
+
+app.get('/battleship/profile/:playerId', async (req, res) => {
+  try {
+    const playerId = String(req.params.playerId || '').trim();
+    if (!BB_PLAYER_ID_RE.test(playerId)) {
+      return res.status(400).json({ error: 'invalid_player_id' });
+    }
+    const r = await pool.query(
+      `SELECT data, updated_at FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
+      [playerId]
+    );
+    if (!r.rows.length) {
+      return res.json({ profiles: null, updatedAt: null });
+    }
+    const data = r.rows[0].data || {};
+    res.json({
+      profiles: sanitizeBattleshipProfiles(data),
+      updatedAt: r.rows[0].updated_at
+    });
+  } catch (e) {
+    res.status(500).json({ error: 'server' });
+  }
+});
+
+app.put('/battleship/profile/:playerId', async (req, res) => {
+  try {
+    const playerId = String(req.params.playerId || '').trim();
+    if (!BB_PLAYER_ID_RE.test(playerId)) {
+      return res.status(400).json({ error: 'invalid_player_id' });
+    }
+    const incoming = sanitizeBattleshipProfiles(req.body);
+    const existing = await pool.query(
+      `SELECT data FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
+      [playerId]
+    );
+    const merged = existing.rows.length
+      ? mergeBattleshipProfiles(incoming, sanitizeBattleshipProfiles(existing.rows[0].data))
+      : incoming;
+    await pool.query(
+      `INSERT INTO battleship_profiles (player_id, data, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (player_id)
+       DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
+      [playerId, JSON.stringify(merged)]
+    );
+    res.json({ ok: true, profiles: merged });
+  } catch (e) {
+    res.status(500).json({ error: 'server' });
   }
 });
 
@@ -865,7 +1359,10 @@ io.on('connection', (socket) => {
 });
 
 initDb()
-  .then(() => server.listen(PORT, () => console.log(`bezdna-api started on :${PORT}`)))
+  .then(() => {
+    attachBattleship(io, { frontendBase: FRONTEND_BASE_URL });
+    server.listen(PORT, () => console.log(`bezdna-api started on :${PORT}`));
+  })
   .catch((e) => {
     console.error('DB init failed:', e);
     process.exit(1);
