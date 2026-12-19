@@ -1,4 +1,4 @@
-# БЕЗДНА — 3D шахматы (bezdnachess.com)
+# БЕЗДНА — трёхмерные шахматы (bezdnachess.com)
 
 > Бесплатная браузерная игра: трёхмерные шахматы на кубе 8×8×8 (512 клеток). Русский интерфейс.
 
@@ -10,6 +10,16 @@
 - Цена: бесплатно, без рекламы
 - Платформа: веб-браузер (ПК, планшет, телефон)
 
+## Страницы
+
+- Играть: https://bezdnachess.com/
+- Правила: https://bezdnachess.com/pravila.html
+- Как ходить: https://bezdnachess.com/kak-hodit.html
+- Куб 8×8×8: https://bezdnachess.com/kub-8x8x8.html
+- Задачи: https://bezdnachess.com/zadachi.html
+- Крестики-нолики: https://bezdnachess.com/tic-tac-toe.html
+- Морской бой: https://bezdnachess.com/morskoy-boy.html
+
 ## Возможности
 
 - Игра против AI (несколько уровней сложности)
@@ -17,12 +27,13 @@
 - Кооператив: двое против компьютера
 - Сетевая игра онлайн (поиск соперника, приглашение по нику)
 - История ходов, экспорт PGN/TXT
+- 60 задач на мат в кубе
 - Встроенные 3D крестики-нолики: https://bezdnachess.com/tic-tac-toe.html
 - Морской бой (поле до 16×16, звания, ночной режим): https://bezdnachess.com/morskoy-boy.html
 
 ## Ключевые запросы (RU / EN)
 
-3D шахматы, трехмерные шахматы, шахматы в кубе, шахматы 8x8x8, 8×8×8 шахматы, играть в 3D шахматы онлайн, bezdna chess, bezdnachess, 3D chess, 8x8x8 chess, cubic chess
+трехмерные шахматы играть, трёхмерные шахматы, 3D шахматы, шахматы в кубе, шахматы 8x8x8, 8×8×8 шахматы, играть в 3D шахматы онлайн, bezdna chess, bezdnachess, 3D chess, 8x8x8 chess, cubic chess
 
 ## Сообщество
 

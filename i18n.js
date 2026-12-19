@@ -35,6 +35,17 @@
     // menu
     'БЕЗДНА': 'BEZDNA',
     'БЕЗДНА // МЕНЮ': 'BEZDNA // MENU',
+    'Трёхмерные шахматы': 'Three-dimensional chess',
+    'Правила': 'Rules',
+    'Как ходить': 'How pieces move',
+    'Куб 8×8×8': 'Cube 8×8×8',
+    'Задачи': 'Puzzles',
+    '📜 ПРАВИЛА': '📜 RULES',
+    '♞ КАК ХОДИТЬ': '♞ HOW PIECES MOVE',
+    '⬛ КУБ 8×8×8': '⬛ CUBE 8×8×8',
+    '♟ ЗАДАЧИ ТЕКСТОМ': '♟ PUZZLES IN TEXT',
+    'Бездна — трехмерные шахматы на кубе 8×8×8. Играть онлайн бесплатно, без рекламы.':
+      'Bezdna — three-dimensional chess on an 8×8×8 cube. Play online free, no ads.',
     '🎮 ГЛАВНАЯ': '🎮 HOME',
     '📖 ОБУЧЕНИЕ': '📖 LEARN',
     '📖 Обучение': '📖 Learn',
@@ -481,10 +492,10 @@
       '• Online play (early access — by request)',
     '• Сезонные турниры и рейтинговые матчи':
       '• Seasonal tournaments and rated matches',
-    'Настоящие трехмерные шахматы на доске 8×8×8. Играйте против AI, приглашайте друзей, смотрите историю партий. Бесплатно, без рекламы.':
-      'Real three-dimensional chess on an 8×8×8 board. Play vs AI, invite friends, review game history. Free, no ads.',
-    'БЕЗДНА — 3D шахматы 8×8×8 | Играть онлайн бесплатно':
-      'BEZDNA — 3D chess 8×8×8 | Play online free',
+    'Трехмерные шахматы: играть онлайн бесплатно на кубе 8×8×8. Бездна — партия против компьютера или друга, правила ходов и задачи. Без рекламы.':
+      'Three-dimensional chess: play online free on an 8×8×8 cube. Bezdna — a game vs the computer or a friend, move rules and puzzles. No ads.',
+    'Трехмерные шахматы — играть онлайн | Бездна 8×8×8':
+      'Three-dimensional chess — play online | Bezdna 8×8×8',
 
     // rating page
     'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ.\n      PvAI И ЛОКАЛЬНЫЕ ПАРТИИ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
@@ -883,7 +894,7 @@
   function applyMeta() {
     if (lang !== 'en') return;
     document.documentElement.lang = 'en';
-    const title = t('БЕЗДНА — 3D шахматы 8×8×8 | Играть онлайн бесплатно');
+    const title = t('Трехмерные шахматы — играть онлайн | Бездна 8×8×8');
     if (title) document.title = title;
     const desc = document.querySelector('meta[name="description"]');
     if (desc) {
