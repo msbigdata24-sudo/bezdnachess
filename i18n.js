@@ -66,6 +66,7 @@
     '🧩 Задачи': '🧩 Quests',
     'ℹ️ О ПРОЕКТЕ': 'ℹ️ ABOUT',
     '⭐ РЕЙТИНГ И ЗВАНИЯ': '⭐ RATING & TITLES',
+    '🏆 ТУРНИР': '🏆 TOURNAMENT',
     '💬 ОТЗЫВ': '💬 FEEDBACK',
     '🌐 СЕТЕВАЯ ИГРА': '🌐 ONLINE PLAY',
     '💎 ПОДПИСКА': '💎 SUBSCRIPTION',
@@ -168,13 +169,24 @@
     '💎 ПРЕМИУМ ПОДПИСКА': '💎 PREMIUM SUBSCRIPTION',
     'Доступно сейчас:': 'Available now:',
     'Планируется (roadmap):': 'Planned (roadmap):',
+    'Планируется:': 'Planned:',
+    '• Уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ': '• AI levels: CM, IM, GRANDMASTER, GOD',
+    '• Вход в турниры Бездны': '• Entry to Bezdna tournaments',
+    '• Приоритетный доступ к новым тестовым функциям': '• Priority access to new test features',
+    '• Сезонные турниры с таблицей на сайте': '• Seasonal tournaments with a table on the site',
     '10 000 ₽ / ГОД': '10,000 ₽ / YEAR',
     'КУПИТЬ': 'BUY',
     'ОТМЕНА': 'CANCEL',
+    'ОТКРЫТЬ ТУРНИР': 'OPEN TOURNAMENT',
     'ЗАКРЫТЬ': 'CLOSE',
     'Что получаю сразу?': 'What do I get right away?',
     'Как долго?': 'How long?',
+    'Турнир без подписки?': 'Tournament without a subscription?',
     'Когда сеть?': 'When is online play?',
+    '— Сильные уровни AI и право играть в турнире. Таблицу турнира можно смотреть без оплаты.':
+      '— Strong AI levels and the right to play in the tournament. You can view the tournament table without paying.',
+    '— Смотреть можно. Играть — нет. Нужна живая годовая подписка.':
+      '— You can watch. You cannot play. You need a live yearly subscription.',
     '🎁 ПОДАРИТЬ ПОДПИСКУ': '🎁 GIFT A SUBSCRIPTION',
     'ФУНКЦИЯ ПОДАРКОВ ВРЕМЕННО ОТКЛЮЧЕНА.<br>\n      ПОДКЛЮЧИМ ПОСЛЕ ИНТЕГРАЦИИ ОФИЦИАЛЬНОГО ПЛАТЕЖНОГО СЕРВИСА.': 'GIFTING IS TEMPORARILY DISABLED.<br>\n      WE WILL ENABLE IT AFTER THE PAYMENT SERVICE IS CONNECTED.',
     'Подписка на год (10 000 ₽) для друга.<br>\n      Оплатите — получите ссылку. Друг откроет её, и подписка включится у него на устройстве.':
@@ -504,13 +516,59 @@
       '1) What do I get right away? — Extra AI levels and early access to tests.',
     '2) Как долго? — Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.':
       '2) How long? — One year from payment, no auto-renewal. Then the previous AI level returns. Renew by paying again.',
+    '1) Что получаю сразу? — Сильные уровни AI и право играть в турнире. Таблицу турнира можно смотреть без оплаты.':
+      '1) What do I get right away? — Strong AI levels and the right to play in the tournament. You can view the tournament table without paying.',
+    '3) Турнир без подписки? — Смотреть можно. Играть — нет. Нужна живая годовая подписка.':
+      '3) Tournament without a subscription? — You can watch. You cannot play. You need a live yearly subscription.',
     '3) Когда сеть? — Сначала ранний доступ по waitlist, затем публичная бета.':
       '3) When is online play? — Early access via waitlist first, then public beta.',
+    '4) Когда сеть? — Сначала ранний доступ по waitlist, затем публичная бета.':
+      '4) When is online play? — Early access via waitlist first, then public beta.',
     '— Расширенные уровни AI и ранний доступ к тестам.': '— Extra AI levels and early access to tests.',
     '— Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.':
       '— One year from payment, no auto-renewal. Then the previous AI level returns. Renew by paying again.',
     '— Сначала ранний доступ по waitlist, затем публичная бета.':
       '— Early access via waitlist first, then public beta.',
+
+    // tournament page
+    'Первый турнир Бездны': 'First Bezdna tournament',
+    'Вход: только с годовой подпиской': 'Entry: yearly subscription only',
+    'Статус: запись ещё не открыта': 'Status: registration is not open yet',
+    'Таблицу можно смотреть без оплаты. Сесть за доску — только с живой годовой подпиской.':
+      'Anyone can view the table. Sitting at the board needs a live yearly subscription.',
+    'Правила': 'Rules',
+    'Отбор: все играют все туры. Победа 1, ничья ½, поражение 0.':
+      'Qualifying: everyone plays every round. Win 1, draw ½, loss 0.',
+    'В финал выходят лучшие 16.': 'The top 16 go to the final.',
+    'Финал: на вылет, до чемпиона.': 'Final: knockout, down to a champion.',
+    'Запись партии: скачать PGN самому. В аккаунте архива нет.':
+      'Game record: download the PGN yourself. There is no archive in the account.',
+    'Таблица': 'Table',
+    'Место': 'Place',
+    'Ник': 'Nick',
+    'Очки': 'Points',
+    'Партии': 'Games',
+    'Пока никого нет': 'Nobody yet',
+    'Запись ещё не открыта — в таблице пока пусто.': 'Registration is not open yet — the table is still empty.',
+    'Пары тура': 'Round pairings',
+    'Пары появятся, когда начнётся тур.': 'Pairings will appear when the round starts.',
+    'Призы': 'Prizes',
+    '1 место — 50 000 ₽': '1st place — 50,000 ₽',
+    '2 место — 30 000 ₽': '2nd place — 30,000 ₽',
+    '3 место — 20 000 ₽': '3rd place — 20,000 ₽',
+    'Если записалось мало': 'If too few sign up',
+    'Если игроков с подпиской будет мало, турнир не стартует. Точное число скажем до открытия записи.':
+      'If too few players have a subscription, the tournament will not start. We will name the exact number before registration opens.',
+    'СМОТРЕТЬ ТАБЛИЦУ': 'VIEW TABLE',
+    'КУПИТЬ ПОДПИСКУ, ЧТОБЫ ИГРАТЬ': 'BUY A SUBSCRIPTION TO PLAY',
+    'ЗАПИСАТЬСЯ В ТУРНИР': 'SIGN UP FOR THE TOURNAMENT',
+    'Запись в турнир ещё не открыта. Таблицу уже можно смотреть.':
+      'Tournament registration is not open yet. You can already view the table.',
+    'Турнирная таблица открыта всем.': 'The tournament table is open to everyone.',
+    'Чтобы сесть за доску, нужна годовая подписка — 10 000 ₽.':
+      'To sit at the board you need a yearly subscription — 10,000 ₽.',
+    'ПОКА ПРОСТО СМОТРЕТЬ': 'JUST WATCH FOR NOW',
+    '← ВЕРНУТЬСЯ К ИГРЕ': '← BACK TO THE GAME',
 
     // about page
     'БЕЗДНА — ТРЁХМЕРНЫЕ ШАХМАТЫ 8×8×8 С ИСКУССТВЕННЫМ ИНТЕЛЛЕКТОМ.\n      ПРОЕКТ СОЗДАН КАК НОВЫЙ ФОРМАТ ШАХМАТ: БОЛЬШЕ ПРОСТРАНСТВА, БОЛЬШЕ ТАКТИКИ, БОЛЬШЕ ВАРИАНТОВ.':
