@@ -732,7 +732,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       СЕТЕВОЙ РЕЖИМ УЖЕ ДОСТУПЕН: ИЩИТЕ СВОБОДНОГО СОПЕРНИКА ИЛИ ПРИГЛАСИТЕ ПО НИКУ.<br>
       ПОЛЕ КОНТАКТА НИЖЕ — ДЛЯ НОВОСТЕЙ О ТУРНИРАХ И РЕЙТИНГОВЫХ СЕЗОНАХ.
     </div>
-    <input type="text" id="waitlist-nick" placeholder="НИКНЕЙМ">
+    <input type="text" id="waitlist-nick" maxlength="30" placeholder="НИКНЕЙМ" autocomplete="nickname">
     <input type="text" id="waitlist-contact" placeholder="КОНТАКТ (TELEGRAM ИЛИ EMAIL)">
     <input type="text" id="invite-target-nick" placeholder="НИК СОПЕРНИКА ДЛЯ ПРИГЛАШЕНИЯ">
     <div id="waitlist-status" style="min-height:16px;color:#9cd9a7;font-size:10px;margin:6px 0;"></div>
@@ -1305,6 +1305,7 @@ document.addEventListener('DOMContentLoaded', function() {
     renderCapturesPanel();
     setDefaultUserLabel();
     renderNetworkAuthPanel();
+    bindOnlineNicknameField();
     verifyNetworkEmailFromUrl();
     loadTelegramSDKNonBlocking();
     initOnlineBridge();
@@ -1646,6 +1647,8 @@ let onlineMatchActive = false;
 let onlineRemoteMoveLock = false;
 let onlineGameEndReported = false;
 let onlinePlayers = [];
+let onlineNickSyncTimer = null;
+let lastRegisteredOnlineNick = '';
 
 function updateOnlineStatus(text, isError) {
   const status = document.getElementById('waitlist-status');
@@ -1701,7 +1704,11 @@ function renderNetworkAuthPanel() {
   const token = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY) || '';
   const verified = localStorage.getItem(ONLINE_AUTH_VERIFIED_KEY) === '1';
   if (nickInput && username && (!nickInput.value || isDefaultGuestNick(nickInput.value))) nickInput.value = username;
-  if (waitNick && username && (!waitNick.value || isDefaultGuestNick(waitNick.value))) waitNick.value = username;
+  if (waitNick) {
+    waitNick.readOnly = !!token;
+    if (token && username) waitNick.value = username;
+    else if (username && (!waitNick.value || isDefaultGuestNick(waitNick.value))) waitNick.value = username;
+  }
   if (emailInput && email && !emailInput.value) emailInput.value = email;
   if (summary) {
     summary.textContent = token
@@ -1879,14 +1886,48 @@ function renderRatingPage() {
 }
 
 function syncOnlineNicknameFromInput() {
+  if (localStorage.getItem(ONLINE_AUTH_TOKEN_KEY)) return;
   const nickInput = document.getElementById('waitlist-nick');
-  const typed = (nickInput?.value || '').trim();
+  const typed = (nickInput?.value || '').trim().slice(0, 30);
   if (!typed) return;
+  if (nickInput && nickInput.value !== typed) nickInput.value = typed;
+  const current = (localStorage.getItem(ONLINE_PLAYER_NAME_KEY) || '').trim();
+  if (typed === current && onlineSocket && onlineConnected) return;
   localStorage.setItem(ONLINE_PLAYER_NAME_KEY, typed);
   if (onlineSocket && onlineConnected) {
-    const identity = ensureOnlineIdentity();
-    onlineSocket.emit('register', identity);
+    onlineSocket.emit('register', ensureOnlineIdentity());
   }
+}
+
+function scheduleOnlineNicknameSync() {
+  if (onlineNickSyncTimer) clearTimeout(onlineNickSyncTimer);
+  onlineNickSyncTimer = setTimeout(() => {
+    onlineNickSyncTimer = null;
+    syncOnlineNicknameFromInput();
+  }, 400);
+}
+
+function bindOnlineNicknameField() {
+  const nickInput = document.getElementById('waitlist-nick');
+  if (!nickInput || nickInput.dataset.nickSyncBound === '1') return;
+  nickInput.dataset.nickSyncBound = '1';
+  nickInput.addEventListener('input', scheduleOnlineNicknameSync);
+  nickInput.addEventListener('change', () => {
+    if (onlineNickSyncTimer) {
+      clearTimeout(onlineNickSyncTimer);
+      onlineNickSyncTimer = null;
+    }
+    syncOnlineNicknameFromInput();
+  });
+  nickInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (onlineNickSyncTimer) {
+      clearTimeout(onlineNickSyncTimer);
+      onlineNickSyncTimer = null;
+    }
+    syncOnlineNicknameFromInput();
+  });
 }
 
 function renderOnlinePlayers() {
@@ -1999,7 +2040,20 @@ function initOnlineBridge() {
   onlineSocket.on('registered', (data) => {
     const name = data?.username || ensureOnlineIdentity().username;
     if (data?.playerId) localStorage.setItem(ONLINE_PLAYER_ID_KEY, data.playerId);
-    localStorage.setItem(ONLINE_PLAYER_NAME_KEY, name);
+    const nickInput = document.getElementById('waitlist-nick');
+    const typedNow = (nickInput?.value || '').trim();
+    const localizedName = localizeDefaultGuestNick(name);
+    const guestTypedNewerNick = !localStorage.getItem(ONLINE_AUTH_TOKEN_KEY)
+      && typedNow
+      && typedNow !== name
+      && typedNow !== localizedName;
+    lastRegisteredOnlineNick = name;
+    if (guestTypedNewerNick) {
+      localStorage.setItem(ONLINE_PLAYER_NAME_KEY, typedNow);
+    } else {
+      localStorage.setItem(ONLINE_PLAYER_NAME_KEY, name);
+      if (nickInput && (!nickInput.value || isDefaultGuestNick(nickInput.value))) nickInput.value = localizedName;
+    }
     if (typeof data?.emailVerified === 'boolean') {
       localStorage.setItem(ONLINE_AUTH_VERIFIED_KEY, data.emailVerified ? '1' : '0');
     }
@@ -2014,9 +2068,6 @@ function initOnlineBridge() {
     if (Number.isFinite(Number(data?.calibrationRemaining))) {
       localStorage.setItem(ONLINE_PLAYER_CALIBRATION_LEFT_KEY, String(Number(data.calibrationRemaining)));
     }
-    const nickInput = document.getElementById('waitlist-nick');
-    const localizedName = localizeDefaultGuestNick(name);
-    if (nickInput && (!nickInput.value || isDefaultGuestNick(nickInput.value))) nickInput.value = localizedName;
     renderNetworkAuthPanel();
     renderRatingPage();
     requestOnlinePlayers();
@@ -2123,7 +2174,11 @@ function initOnlineBridge() {
   });
 
   onlineSocket.on('error_message', (data) => {
-    updateOnlineStatus(`❌ ${data?.message || 'Ошибка сети'}`, true);
+    const message = data?.message || 'Ошибка сети';
+    if (String(message).includes('ник уже занят') && lastRegisteredOnlineNick) {
+      localStorage.setItem(ONLINE_PLAYER_NAME_KEY, lastRegisteredOnlineNick);
+    }
+    updateOnlineStatus(`❌ ${message}`, true);
   });
 }
 
@@ -2183,12 +2238,20 @@ function cancelOnlineSearch() {
 function showNetwork() {
   document.getElementById('network-modal').style.display = 'flex';
   renderNetworkAuthPanel();
+  bindOnlineNicknameField();
   initOnlineBridge();
   requestOnlinePlayers();
   renderOnlinePlayers();
   setNetworkPlayButtonVisible(!!onlineMatchActive);
 }
-function closeNetwork() { document.getElementById('network-modal').style.display = 'none'; }
+function closeNetwork() {
+  if (onlineNickSyncTimer) {
+    clearTimeout(onlineNickSyncTimer);
+    onlineNickSyncTimer = null;
+  }
+  syncOnlineNicknameFromInput();
+  document.getElementById('network-modal').style.display = 'none';
+}
 function submitNetworkWaitlist() {
   const nick = (document.getElementById('waitlist-nick')?.value || '').trim();
   const contact = (document.getElementById('waitlist-contact')?.value || '').trim();
