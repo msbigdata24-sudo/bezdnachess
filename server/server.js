@@ -1170,7 +1170,7 @@ io.on('connection', (socket) => {
         rating: row.rating,
         calibrationRemaining: row.calibration_games_remaining,
         title: rankTitle(row.rating),
-        emailVerified: !row.email || String(row.email).trim() === '' ? true : !!row.email_verified
+        emailVerified: !!(row.email && String(row.email).trim() && row.email_verified)
       });
       emitOnlinePlayersToAll();
     } catch (e) {
@@ -1194,15 +1194,18 @@ io.on('connection', (socket) => {
       );
       if (!pRes.rows.length) return socket.emit('error_message', { message: 'Игрок не найден' });
       const prow = pRes.rows[0];
-      if (
-        mode === 'ranked' &&
-        prow.email &&
-        String(prow.email).trim() &&
-        !prow.email_verified
-      ) {
-        return socket.emit('error_message', {
-          message: 'Рейтинговый подбор только после подтверждения email. Проверьте почту или нажмите «Выслать ссылку снова».'
-        });
+      if (mode === 'ranked') {
+        const hasAccount = !!(prow.email && String(prow.email).trim());
+        if (!hasAccount) {
+          return socket.emit('error_message', {
+            message: 'Рейтинг только с аккаунтом. Войдите или зарегистрируйтесь. С другом можно играть по нику.'
+          });
+        }
+        if (!prow.email_verified) {
+          return socket.emit('error_message', {
+            message: 'Рейтинговый подбор только после подтверждения email. Проверьте почту или нажмите «Выслать ссылку снова».'
+          });
+        }
       }
 
       queue.push({
@@ -1375,6 +1378,18 @@ io.on('connection', (socket) => {
 
         const w = whiteRes.rows[0];
         const b = blackRes.rows[0];
+        const whiteAccount = !!(w.email && String(w.email).trim() && w.email_verified);
+        const blackAccount = !!(b.email && String(b.email).trim() && b.email_verified);
+        if (!whiteAccount || !blackAccount) {
+          io.to(roomId).emit('game_finished', {
+            roomId,
+            result,
+            rated: false,
+            reason: 'account_required'
+          });
+          activeGames.delete(roomId);
+          return;
+        }
         const Ew = expectedScore(w.rating, b.rating);
         const Eb = expectedScore(b.rating, w.rating);
         const Sw = result === 'white' ? 1 : result === 'draw' ? 0.5 : 0;

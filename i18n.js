@@ -484,6 +484,12 @@
       'ONLINE MODE IS AVAILABLE: FIND A FREE OPPONENT OR INVITE BY NICKNAME.<br>\n      THE CONTACT FIELD BELOW IS FOR TOURNAMENT AND RATING-SEASON NEWS.',
     'МОЖНО ИГРАТЬ ГОСТЕМ, НО ДЛЯ ЗАКРЕПЛЕННОГО НИКА И РЕЙТИНГА ЛУЧШЕ ЗАРЕГИСТРИРОВАТЬСЯ.':
       'YOU CAN PLAY AS A GUEST, BUT FOR A FIXED NICKNAME AND RATING IT IS BETTER TO SIGN UP.',
+    'МОЖНО ИГРАТЬ ГОСТЕМ И ЗВАТЬ ДРУГА ПО НИКУ. РЕЙТИНГ — ТОЛЬКО С АККАУНТОМ.':
+      'YOU CAN PLAY AS A GUEST AND INVITE A FRIEND BY NICKNAME. RATING NEEDS AN ACCOUNT.',
+    'Рейтинг только с аккаунтом. Войдите или зарегистрируйтесь. С другом можно играть по нику.':
+      'Rating needs an account. Sign in or sign up. You can still play a friend by nickname.',
+    'Рейтинговый подбор только после подтверждения email. Проверьте почту или нажмите «Выслать ссылку снова».':
+      'Rated matchmaking needs a confirmed email. Check your mail or tap Send link again.',
     '• Дополнительные уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ':
       '• Extra AI levels: CM, IM, GRANDMASTER, GOD',
     '• Приоритетный доступ к новым тестовым функциям':
@@ -502,6 +508,10 @@
       'RATING IS AWARDED ONLY IN ONLINE PvP GAMES.\n      PvAI AND LOCAL GAMES DO NOT CHANGE RATING.',
     'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ. PvAI И ЛОКАЛЬНЫЕ ПАРТИИ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
       'RATING IS AWARDED ONLY IN ONLINE PvP GAMES. PvAI AND LOCAL GAMES DO NOT CHANGE RATING.',
+    'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ И ТОЛЬКО С АККАУНТОМ.\n      PvAI, ЛОКАЛЬНЫЕ ПАРТИИ И ИГРА ГОСТЕМ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
+      'RATING IS AWARDED ONLY IN ONLINE PvP GAMES AND ONLY WITH AN ACCOUNT.\n      PvAI, LOCAL GAMES AND GUEST PLAY DO NOT CHANGE RATING.',
+    'РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP-ПАРТИЯХ И ТОЛЬКО С АККАУНТОМ. PvAI, ЛОКАЛЬНЫЕ ПАРТИИ И ИГРА ГОСТЕМ НЕ ИЗМЕНЯЮТ РЕЙТИНГ.':
+      'RATING IS AWARDED ONLY IN ONLINE PvP GAMES AND ONLY WITH AN ACCOUNT. PvAI, LOCAL GAMES AND GUEST PLAY DO NOT CHANGE RATING.',
     'БАЗОВЫЙ СТАРТ ДЛЯ НОВОГО ИГРОКА: 1200.\n      РАСЧЕТ ИДЕТ ПО СИСТЕМЕ ELO.':
       'BASE START FOR A NEW PLAYER: 1200.\n      CALCULATION USES THE ELO SYSTEM.',
     'БАЗОВЫЙ СТАРТ ДЛЯ НОВОГО ИГРОКА: 1200. РАСЧЕТ ИДЕТ ПО СИСТЕМЕ ELO.':
@@ -510,6 +520,7 @@
     // network rating how-to
     '⭐ Рейтинг в сети (как работает)': '⭐ Online rating (how it works)',
     '• Рейтинг считается только в онлайн PvP.': '• Rating counts only in online PvP.',
+    '• Рейтинг считается только в онлайн PvP и только с аккаунтом.': '• Rating counts only in online PvP and only with an account.',
     '• Калибровка: 3 первые онлайн PvP-партии, K=60.': '• Calibration: first 3 online PvP games, K=60.',
     '• После калибровки: до 30 партий K=40, затем K=20, для 2000+ K=10.':
       '• After calibration: up to 30 games K=40, then K=20, for 2000+ K=10.',
@@ -600,6 +611,10 @@
       'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP (NOT PvAI AND NOT LOCAL).\n      START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
     'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ). СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
       'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP (NOT PvAI AND NOT LOCAL). START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
+    'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP И ТОЛЬКО С АККАУНТОМ (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ).\n      СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
+      'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP AND ONLY WITH AN ACCOUNT (NOT PvAI AND NOT LOCAL).\n      START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
+    'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP И ТОЛЬКО С АККАУНТОМ (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ). СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
+      'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP AND ONLY WITH AN ACCOUNT (NOT PvAI AND NOT LOCAL). START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
     'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ,\n      СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
       'PLANNED NEXT: FULL REGISTRATION (EMAIL + UNIQUE NICK + CONFIRMATION), TOURNAMENT MODE,\n      SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
     'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ, СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
