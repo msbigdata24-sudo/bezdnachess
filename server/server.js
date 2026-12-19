@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const { attachBattleship } = require('./battleship-socket');
+const bezdnaRules = require('./bezdna-rules');
 
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || '*';
@@ -98,6 +99,7 @@ async function initDb() {
     );
   `);
   await pool.query(`ALTER TABLE rated_games ADD COLUMN IF NOT EXISTS moves_count INTEGER NOT NULL DEFAULT 0;`);
+  await pool.query(`ALTER TABLE rated_games ADD COLUMN IF NOT EXISTS moves_json TEXT;`);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS player_vs_daily (
@@ -551,7 +553,9 @@ function createRoomAndNotifyPlayers({
     turn: 'white',
     movesCount: 0,
     finished: false,
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    board: bezdnaRules.createStartBoard(),
+    moves: []
   };
   activeGames.set(roomId, game);
   io.sockets.sockets.get(whiteSocketId)?.join(roomId);
@@ -1321,26 +1325,10 @@ io.on('connection', (socket) => {
     io.to(inviterSocketId).emit('invite_result', { status: 'accepted' });
   });
 
-  socket.on('make_move', ({ roomId, move }) => {
-    const game = activeGames.get(roomId);
-    if (!game || game.finished) return;
-
-    const playerId = socketToPlayer.get(socket.id);
-    if (!playerId) return;
-    const side = playerId === game.whitePlayerId ? 'white' : playerId === game.blackPlayerId ? 'black' : null;
-    if (!side) return;
-    if (game.turn !== side) return socket.emit('error_message', { message: 'Не ваш ход' });
-
-    game.movesCount += 1;
-    game.turn = game.turn === 'white' ? 'black' : 'white';
-    socket.to(roomId).emit('opponent_move', { roomId, move, by: playerId });
-    io.to(roomId).emit('turn_changed', { turn: game.turn, movesCount: game.movesCount });
-  });
-
-  socket.on('game_end', async ({ roomId, result }) => {
-    const game = activeGames.get(roomId);
+  async function settleOnlineGame(game, result) {
     if (!game || game.finished) return;
     game.finished = true;
+    const roomId = game.roomId;
     if (!['white', 'black', 'draw'].includes(result)) return;
 
     if (game.mode === 'ranked') {
@@ -1419,9 +1407,9 @@ io.on('connection', (socket) => {
         await pool.query(
           `INSERT INTO rated_games(
             id, room_id, white_player_id, black_player_id, result,
-            white_rating_before, white_rating_after, black_rating_before, black_rating_after, moves_count
-          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-          [uuidv4(), roomId, w.id, b.id, result, w.rating, wNew, b.rating, bNew, game.movesCount || 0]
+            white_rating_before, white_rating_after, black_rating_before, black_rating_after, moves_count, moves_json
+          ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+          [uuidv4(), roomId, w.id, b.id, result, w.rating, wNew, b.rating, bNew, game.movesCount || 0, JSON.stringify(game.moves || [])]
         );
         await increasePairDailyCount(w.id, b.id);
         await pool.query('COMMIT');
@@ -1448,11 +1436,56 @@ io.on('connection', (socket) => {
         });
       } catch (e) {
         try { await pool.query('ROLLBACK'); } catch (_) {}
+        console.error('settleOnlineGame', e);
       }
     }
 
     io.to(roomId).emit('game_finished', { roomId, result, rated: game.mode === 'ranked' });
     activeGames.delete(roomId);
+  }
+
+  socket.on('make_move', async ({ roomId, move }) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) return;
+
+    const playerId = socketToPlayer.get(socket.id);
+    if (!playerId) return;
+    const side = playerId === game.whitePlayerId ? 'white' : playerId === game.blackPlayerId ? 'black' : null;
+    if (!side) return;
+    if (game.turn !== side) return socket.emit('error_message', { message: 'Не ваш ход' });
+
+    if (!game.board) game.board = bezdnaRules.createStartBoard();
+    const applied = bezdnaRules.applyClientMove(game.board, move || {});
+    if (!applied.ok) {
+      socket.emit('move_rejected', { roomId, reason: applied.error, message: 'Сервер не принял этот ход' });
+      return;
+    }
+
+    game.movesCount += 1;
+    game.turn = game.board.turn;
+    game.moves.push({
+      from: move.from,
+      to: move.to,
+      promotedTo: applied.promotedTo,
+      by: side,
+      at: Date.now()
+    });
+    socket.to(roomId).emit('opponent_move', { roomId, move, by: playerId });
+    io.to(roomId).emit('turn_changed', { turn: game.turn, movesCount: game.movesCount });
+
+    const ended = bezdnaRules.positionResult(game.board);
+    if (ended) await settleOnlineGame(game, ended);
+  });
+
+  socket.on('game_end', async ({ roomId, result }) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) return;
+    const agreed = game.board ? bezdnaRules.positionResult(game.board) : null;
+    if (!agreed || agreed !== result) {
+      socket.emit('error_message', { message: 'Сервер не подтвердил конец партии' });
+      return;
+    }
+    await settleOnlineGame(game, result);
   });
 
   socket.on('disconnect', () => {

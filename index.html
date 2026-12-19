@@ -333,7 +333,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-panel.collapsed #history-title span,
 #history-panel.collapsed #history-list,
 #history-panel.collapsed #history-buttons,
-#history-panel.collapsed #history-save-hint{display:none}
+#history-panel.collapsed #history-save-hint,
+#history-panel.collapsed #piece-moves{display:none}
+#piece-moves{margin:6px 2px 2px;border-top:1px solid #145214;padding-top:4px}
+#piece-moves-title{color:#9dff9d;font-size:10px;margin:0 0 4px}
+#piece-moves-list{display:flex;flex-direction:column;gap:3px;max-height:140px;overflow-y:auto}
+#piece-moves-list button{background:#041204;color:#c8ffc8;border:1px solid #1d6b1d;font:11px 'Courier New',monospace;text-align:left;padding:3px 4px;cursor:pointer}
+#piece-moves-list button:hover,#piece-moves-list button:focus{background:#0f0;color:#000;outline:none}
 #history-panel.collapsed #collapse-history-btn{writing-mode:vertical-rl;text-orientation:mixed;margin:10px auto;display:block;background:transparent;border:none;color:#0f0;font-size:14px;cursor:pointer}
 #history-panel:not(.collapsed) #collapse-history-btn{background:transparent;border:none;color:#0f0;cursor:pointer;font-size:14px;margin-left:0;line-height:1}
 
@@ -589,6 +595,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="history-btn" onclick="clearHistory()" title="Очистить историю ходов">🗑</button>
   </div>
   <div id="history-save-hint">Нужна запись партии? Скачайте PGN или TXT — в аккаунте архива нет.</div>
+  <div id="piece-moves" hidden>
+    <div id="piece-moves-title">Ходы выбранной фигуры</div>
+    <div id="piece-moves-list"></div>
+  </div>
 </div>
 
 <button id="right-panel-toggle" class="game-ui" onclick="toggleRightPanel()" title="Показать/скрыть правую панель">○ ПАНЕЛЬ</button>
@@ -1671,6 +1681,7 @@ let currentOnlineRoomId = null;
 let currentOnlinePlayerColor = null;
 let onlineMatchActive = false;
 let onlineRemoteMoveLock = false;
+let onlineForcedPromotion = null;
 let onlineGameEndReported = false;
 let onlinePlayers = [];
 let onlineNickSyncTimer = null;
@@ -2033,8 +2044,10 @@ function applyRemoteMove(moveData) {
     return;
   }
   onlineRemoteMoveLock = true;
+  onlineForcedPromotion = moveData.promotedTo || null;
   Promise.resolve(makeMove(piece, targetMove)).finally(() => {
     onlineRemoteMoveLock = false;
+    onlineForcedPromotion = null;
   });
 }
 
@@ -2164,6 +2177,15 @@ function initOnlineBridge() {
 
   onlineSocket.on('opponent_move', (data) => {
     applyRemoteMove(data?.move);
+  });
+
+  onlineSocket.on('move_rejected', (data) => {
+    if (historyIndex > 0) {
+      historyIndex--;
+      restoreState(gameHistory[historyIndex]);
+      gameHistory = gameHistory.slice(0, historyIndex + 1);
+    }
+    updateOnlineStatus((data && data.message) || t('Сервер не принял этот ход'), true);
   });
 
   onlineSocket.on('game_finished', (data) => {
@@ -3664,6 +3686,7 @@ async function makeMove(piece, move) {
   if(castling&&rook){rook.position.copy(pos(z,y,rookTargetX)); rook.userData.x=rookTargetX; rook.userData.hasMoved=true;}
   if(piece.userData.type==='pawn'&&((piece.userData.color==='white'&&(z===8||y===8))||(piece.userData.color==='black'&&(z===1||y===1)))){
     if(gameMode==='ai'&&piece.userData.color==='black'){const newPiece=promotePawn(piece,'queen'); finishMove(newPiece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece,'queen'); moveAnimationLock = false; return;}
+    else if(onlineRemoteMoveLock){const promo=onlineForcedPromotion||'queen'; const newPiece=promotePawn(piece,promo); finishMove(newPiece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece,promo); moveAnimationLock = false; return;}
     else{pendingPromotion={piece,z,y,x,fromZ,fromY,fromX,wasCapture:wasCapture||(enPassant&&!!enPassantVictim),capturedPiece}; document.getElementById('promotion-modal').style.display='flex'; moveAnimationLock = false; return;}
   }
   finishMove(piece,fromZ,fromY,fromX,z,y,x,wasCapture||(enPassant&&!!enPassantVictim),capturedPiece);
@@ -3716,7 +3739,8 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
       from: { z: fromZ, y: fromY, x: fromX },
       to: { z: toZ, y: toY, x: toX },
       pieceType: piece.userData.type,
-      pieceColor: piece.userData.color
+      pieceColor: piece.userData.color,
+      promotedTo: promotedTo || null
     });
   }
   if (!firstMoveTracked) {
@@ -3777,13 +3801,30 @@ function updateThreatHighlights(){
   });
 }
 
-function evaluateMove(piece,move,isBlackMove){let score=0; const t=find(move.z,move.y,move.x); if(t&&t.userData.color!==piece.userData.color){const tv=pieceValues[t.userData.type]||0,pv=pieceValues[piece.userData.type]||0; score+=tv*12; if(tv<pv) score-=(pv-tv)*6;} if(piece.userData.type==='pawn'){if(isBlackMove&&move.z<piece.userData.z) score+=(8-move.z)*3; if(!isBlackMove&&move.z>piece.userData.z) score+=move.z*3;} score+=(14-(Math.abs(move.y-4.5)+Math.abs(move.x-4.5)))*0.8; const k=getKing(piece.userData.color); if(k&&Math.abs(move.z-k.userData.z)+Math.abs(move.y-k.userData.y)+Math.abs(move.x-k.userData.x)<3) score+=5; return score;}
-function evaluateBoardForColor(color){let score=0; for(const p of pieces){const val=pieceValues[p.userData.type]||0; const multiplier=p.userData.color===color?1:-1; const posBonus=(4.5-Math.abs(p.userData.z-4.5))*0.1+(4.5-Math.abs(p.userData.y-4.5))*0.1; score+=multiplier*(val+posBonus);} return score;}
-function minimax(depth,isMax,alpha,beta){if(depth===0) return evaluateBoardForColor('black'); const color=isMax?'black':'white'; const allMoves=[]; for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});} if(allMoves.length===0){const king=getKing(color); if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,color)) return isMax?-10000+depth:10000-depth; return 0;} if(isMax){let maxEval=-Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,false,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); maxEval=Math.max(maxEval,eval); alpha=Math.max(alpha,eval); if(beta<=alpha) break;} return maxEval;}else{let minEval=Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,true,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); minEval=Math.min(minEval,eval); beta=Math.min(beta,eval); if(beta<=alpha) break;} return minEval;}}
-function selectBestMoveMinimax(moves,depth){let bestScore=-Infinity; let bestMove=moves[0]; for(const mv of moves){const target=find(mv.move.z,mv.move.y,mv.move.x); const oldZ=mv.piece.userData.z,oldY=mv.piece.userData.y,oldX=mv.piece.userData.x; let removed=null; if(target&&target.userData.color!=='black'){removed=target; pieces=pieces.filter(p=>p!==target);} if(mv.move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} mv.piece.userData.z=mv.move.z; mv.piece.userData.y=mv.move.y; mv.piece.userData.x=mv.move.x; const score=minimax(depth-1,false,-Infinity,Infinity); mv.piece.userData.z=oldZ; mv.piece.userData.y=oldY; mv.piece.userData.x=oldX; if(removed) pieces.push(removed); if(score>bestScore){bestScore=score; bestMove=mv;}} return bestMove;}
+function squareHeldBy(z,y,x,byColor){
+  const occupant=find(z,y,x);
+  if(occupant) pieces=pieces.filter(p=>p!==occupant);
+  let held=false;
+  for(const p of pieces){
+    if(p.userData.color!==byColor) continue;
+    if(p.userData.type==='pawn'){
+      let hit=false;
+      eachPawnCaptureCell(p.userData.z,p.userData.y,p.userData.x,p.userData.color,(nz,ny,nx)=>{ if(nz===z&&ny===y&&nx===x) hit=true; });
+      if(hit){ held=true; break; }
+    } else if(getRawMoves(p).some(m=>m.z===z&&m.y===y&&m.x===x)){ held=true; break; }
+  }
+  if(occupant) pieces.push(occupant);
+  return held;
+}
+function evaluateMove(piece,move,isBlackMove){let score=0; const target=find(move.z,move.y,move.x); if(target&&target.userData.color!==piece.userData.color){const tv=pieceValues[target.userData.type]||0,pv=pieceValues[piece.userData.type]||0; score+=tv*12; if(tv<pv) score-=(pv-tv)*6;} if(piece.userData.type==='pawn'){if(isBlackMove&&move.z<piece.userData.z) score+=(8-move.z)*3; if(!isBlackMove&&move.z>piece.userData.z) score+=move.z*3; if(isBlackMove&&move.y<piece.userData.y) score+=(8-move.y)*3;} score+=(14-(Math.abs(move.y-4.5)+Math.abs(move.x-4.5)))*0.8; const k=getKing(piece.userData.color); if(k&&Math.abs(move.z-k.userData.z)+Math.abs(move.y-k.userData.y)+Math.abs(move.x-k.userData.x)<3) score+=5; const enemy=piece.userData.color==='white'?'black':'white'; if(squareHeldBy(move.z,move.y,move.x,enemy) && !squareHeldBy(move.z,move.y,move.x,piece.userData.color)) score-=(pieceValues[piece.userData.type]||1)*8; return score;}
+function evaluateBoardForColor(color){let score=0; const enemy=color==='white'?'black':'white'; for(const p of pieces){const val=pieceValues[p.userData.type]||0; const multiplier=p.userData.color===color?1:-1; const posBonus=(4.5-Math.abs(p.userData.z-4.5))*0.1+(4.5-Math.abs(p.userData.y-4.5))*0.1; score+=multiplier*(val+posBonus); if(p.userData.type==='king') continue; const attacked=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color===color?enemy:color); const defended=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color); if(attacked&&!defended) score-=multiplier*val*0.85; else if(attacked&&defended) score-=multiplier*val*0.15;} const ownKing=getKing(color); const foeKing=getKing(enemy); if(ownKing&&isSquareAttacked(ownKing.userData.z,ownKing.userData.y,ownKing.userData.x,color)) score-=4; if(foeKing&&isSquareAttacked(foeKing.userData.z,foeKing.userData.y,foeKing.userData.x,enemy)) score+=3; if(foeKing&&ownKing){const gap=Math.abs(foeKing.userData.z-ownKing.userData.z)+Math.abs(foeKing.userData.y-ownKing.userData.y)+Math.abs(foeKing.userData.x-ownKing.userData.x); const foeMaterial=pieces.filter(p=>p.userData.color===enemy&&p.userData.type!=='king'&&p.userData.type!=='pawn').length; if(foeMaterial<=2) score+=(12-gap)*0.15;} return score;}
+function minimax(depth,isMax,alpha,beta){if(depth===0||aiTimeUp()) return evaluateBoardForColor('black'); const color=isMax?'black':'white'; const allMoves=[]; for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});} if(allMoves.length===0){const king=getKing(color); if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,color)) return isMax?-10000+depth:10000-depth; return 0;} if(isMax){let maxEval=-Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,false,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); maxEval=Math.max(maxEval,eval); alpha=Math.max(alpha,eval); if(beta<=alpha) break;} return maxEval;}else{let minEval=Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,true,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); minEval=Math.min(minEval,eval); beta=Math.min(beta,eval); if(beta<=alpha) break;} return minEval;}}
+let aiThinkUntil=0;
+function aiTimeUp(){return aiThinkUntil>0 && Date.now()>aiThinkUntil;}
+function selectBestMoveMinimax(moves,depth){let bestScore=-Infinity; let bestMove=moves[0]; for(const mv of moves){ if(aiTimeUp()&&bestMove) break;const target=find(mv.move.z,mv.move.y,mv.move.x); const oldZ=mv.piece.userData.z,oldY=mv.piece.userData.y,oldX=mv.piece.userData.x; let removed=null; if(target&&target.userData.color!=='black'){removed=target; pieces=pieces.filter(p=>p!==target);} if(mv.move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} mv.piece.userData.z=mv.move.z; mv.piece.userData.y=mv.move.y; mv.piece.userData.x=mv.move.x; const score=minimax(depth-1,false,-Infinity,Infinity); mv.piece.userData.z=oldZ; mv.piece.userData.y=oldY; mv.piece.userData.x=oldX; if(removed) pieces.push(removed); if(score>bestScore){bestScore=score; bestMove=mv;}} return bestMove;}
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
-function aiMove(){if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`; aiTimeoutId=setTimeout(()=>{try{const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}},15);}
+function aiMove(){if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`; aiTimeoutId=setTimeout(()=>{try{aiThinkUntil=Date.now()+(aiLevel>=10?2500:aiLevel>=7?1600:900); const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinkUntil=0; aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}},15);}
 
 function saveState(){
   const state = {
@@ -3969,6 +4010,7 @@ function highlightValidMoves(){
   if(!selected) return { total: 0, stalemateRisk: 0 };
   clearHL();
   const moves=getAllMoves(selected);
+  renderPieceMoves(selected, moves);
   let stalemateRiskCount = 0;
   moves.forEach(m=>{
     const isStalemateRisk = causesStalemateAfterMove(selected, m);
@@ -3992,7 +4034,29 @@ function highlightValidMoves(){
   });
   return { total: moves.length, stalemateRisk: stalemateRiskCount };
 }
-function clearHL(){while(hl.children.length) hl.remove(hl.children[0]);}
+function clearHL(){while(hl.children.length) hl.remove(hl.children[0]); clearPieceMoves();}
+function clearPieceMoves(){
+  const box=document.getElementById('piece-moves');
+  const list=document.getElementById('piece-moves-list');
+  if(list) list.innerHTML='';
+  if(box) box.hidden=true;
+}
+function renderPieceMoves(piece, moves){
+  const box=document.getElementById('piece-moves');
+  const list=document.getElementById('piece-moves-list');
+  if(!box||!list||!piece) return;
+  list.innerHTML='';
+  const from=formatCoord(piece.userData.z, piece.userData.y, piece.userData.x);
+  moves.forEach(m=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    const mark=m.castling?t('рокировка'):(find(m.z,m.y,m.x)||m.enPassant?t('взятие'):t('ход фигуры'));
+    btn.textContent=from+' → '+formatCoord(m.z,m.y,m.x)+' · '+mark;
+    btn.addEventListener('click',()=>{ if(selected===piece) makeMove(piece, m); });
+    list.appendChild(btn);
+  });
+  box.hidden=moves.length===0;
+}
 function highlightLastMove(){
   if(spaceIntroActive) return;
   if(!lastMoveCoords){

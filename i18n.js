@@ -818,6 +818,11 @@
     'КРАСНЫЙ КРЕСТ': 'RED CROSS',
     'СИНИЙ НОЛИК': 'BLUE NOUGHT',
     'выиграл!': 'wins!',
+    'Ходы выбранной фигуры': 'Moves of the selected piece',
+    'рокировка': 'castle',
+    'взятие': 'capture',
+    'ход фигуры': 'move',
+    'Сервер не принял этот ход': 'The server did not accept this move',
     'в ряд': 'in a row',
     'цель:': 'goal:',
   });

@@ -17,6 +17,10 @@
 - Как ходить: https://bezdnachess.com/kak-hodit.html
 - Куб 8×8×8: https://bezdnachess.com/kub-8x8x8.html
 - Задачи: https://bezdnachess.com/zadachi.html
+- Rules in English: https://bezdnachess.com/pravila-en.html
+- How pieces move: https://bezdnachess.com/kak-hodit-en.html
+- Cube 8×8×8: https://bezdnachess.com/kub-8x8x8-en.html
+- Puzzles: https://bezdnachess.com/zadachi-en.html
 - Крестики-нолики: https://bezdnachess.com/tic-tac-toe.html
 - Морской бой: https://bezdnachess.com/morskoy-boy.html
 

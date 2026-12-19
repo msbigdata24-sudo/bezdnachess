@@ -23,24 +23,72 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/pravila.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/pravila-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/pravila.html"/>
+  </url>
+  <url>
+    <loc>https://bezdnachess.com/pravila-en.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/pravila.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/pravila-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/pravila.html"/>
   </url>
   <url>
     <loc>https://bezdnachess.com/kak-hodit.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/kak-hodit.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/kak-hodit-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/kak-hodit.html"/>
+  </url>
+  <url>
+    <loc>https://bezdnachess.com/kak-hodit-en.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/kak-hodit.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/kak-hodit-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/kak-hodit.html"/>
   </url>
   <url>
     <loc>https://bezdnachess.com/kub-8x8x8.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/kub-8x8x8.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/kub-8x8x8-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/kub-8x8x8.html"/>
+  </url>
+  <url>
+    <loc>https://bezdnachess.com/kub-8x8x8-en.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/kub-8x8x8.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/kub-8x8x8-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/kub-8x8x8.html"/>
   </url>
   <url>
     <loc>https://bezdnachess.com/zadachi.html</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/zadachi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/zadachi-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/zadachi.html"/>
+  </url>
+  <url>
+    <loc>https://bezdnachess.com/zadachi-en.html</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/zadachi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/zadachi-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/zadachi.html"/>
   </url>
   <url>
     <loc>https://bezdnachess.com/tic-tac-toe.html</loc>
