@@ -365,6 +365,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
 #subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
 #network-content,#subscription-content{max-height:90vh;overflow-y:auto;box-sizing:border-box}
+#match-ready-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:8000;justify-content:center;align-items:center}
+#match-ready-card{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:28px 24px;text-align:center;max-width:420px;width:90%;box-sizing:border-box}
+#match-ready-title{font-size:20px;color:gold;margin-bottom:10px;text-shadow:0 0 5px gold}
+#match-ready-color{color:#9cd9a7;font-size:16px;margin:8px 0 18px;line-height:1.4}
 #interactive-tutorial-content{border-color:#0f0;width:90%;max-width:800px}
 #donation-content{border-color:#ffaa44}
 #subscription-title{font-size:22px;color:gold;margin-bottom:15px;text-shadow:0 0 5px gold}
@@ -805,6 +809,15 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <div>• Матчмейкинг: подбор в диапазоне около ±200 рейтинга.</div>
     </div>
     <button class="subscription-btn" onclick="closeNetwork()">ЗАКРЫТЬ</button>
+  </div>
+</div>
+
+<div id="match-ready-overlay">
+  <div id="match-ready-card">
+    <div id="match-ready-title">ПАРТИЯ НАЙДЕНА</div>
+    <div id="match-ready-color">ВАШИ ФИГУРЫ: БЕЛЫЕ</div>
+    <button class="subscription-btn" type="button" onclick="goToMatchedGame()">ИГРАТЬ</button>
+    <button class="subscription-btn" type="button" onclick="refuseMatchedGame()">ОТКАЗАТЬСЯ</button>
   </div>
 </div>
 
@@ -2000,8 +2013,23 @@ function requestOnlinePlayers() {
 
 function setNetworkPlayButtonVisible(visible) {
   const btn = document.getElementById('network-play-btn');
-  if (!btn) return;
-  btn.style.display = visible ? 'inline-block' : 'none';
+  if (btn) btn.style.display = 'none';
+  if (visible) showMatchReadyOverlay();
+  else hideMatchReadyOverlay();
+}
+
+function showMatchReadyOverlay() {
+  const overlay = document.getElementById('match-ready-overlay');
+  const colorEl = document.getElementById('match-ready-color');
+  if (!overlay) return;
+  const white = currentOnlinePlayerColor === 'white';
+  if (colorEl) colorEl.textContent = white ? t('ВАШИ ФИГУРЫ: БЕЛЫЕ') : t('ВАШИ ФИГУРЫ: ЧЁРНЫЕ');
+  overlay.style.display = 'flex';
+}
+
+function hideMatchReadyOverlay() {
+  const overlay = document.getElementById('match-ready-overlay');
+  if (overlay) overlay.style.display = 'none';
 }
 
 function goToMatchedGame() {
@@ -2009,8 +2037,23 @@ function goToMatchedGame() {
     updateOnlineStatus(t('Сначала дождитесь подбора матча.'), true);
     return;
   }
+  hideMatchReadyOverlay();
   closeNetwork();
   showPage('game');
+}
+
+function refuseMatchedGame() {
+  if (!onlineMatchActive || !currentOnlineRoomId || !onlineSocket || !onlineConnected) {
+    hideMatchReadyOverlay();
+    return;
+  }
+  onlineSocket.emit('match_leave', { roomId: currentOnlineRoomId });
+  updateOnlineStatus(t('Отказ отправлен.'), false);
+  setTimeout(() => {
+    if (!onlineMatchActive || !currentOnlineRoomId) return;
+    showMatchReadyOverlay();
+    updateOnlineStatus(t('Сервер ещё не принял отказ.'), true);
+  }, 2000);
 }
 
 function isOnlineMyTurn() {
@@ -2195,11 +2238,23 @@ function initOnlineBridge() {
   });
 
   onlineSocket.on('game_finished', (data) => {
+    const leftId = data?.leftPlayerId || '';
+    const myId = localStorage.getItem(ONLINE_PLAYER_ID_KEY) || '';
     onlineMatchActive = false;
     onlineGameEndReported = true;
     currentOnlineRoomId = null;
     currentOnlinePlayerColor = null;
     setNetworkPlayButtonVisible(false);
+    if (data?.reason === 'player_left') {
+      const text = leftId && leftId === myId
+        ? t('Вы отказались от партии.')
+        : t('Соперник отказался от партии.');
+      updateOnlineStatus(text, false);
+      const info = document.getElementById('info');
+      if (info) info.textContent = text;
+      updateUndoButton();
+      return;
+    }
     const ratedText = data?.rated === false && data?.reason
       ? t(' (без рейтинга)')
       : data?.rated ? t(' (рейтинговая)') : '';

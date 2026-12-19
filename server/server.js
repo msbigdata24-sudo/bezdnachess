@@ -1477,6 +1477,23 @@ io.on('connection', (socket) => {
     if (ended) await settleOnlineGame(game, ended);
   });
 
+  socket.on('match_leave', ({ roomId } = {}) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) return;
+    const playerId = socketToPlayer.get(socket.id);
+    if (!playerId) return;
+    if (playerId !== game.whitePlayerId && playerId !== game.blackPlayerId) return;
+    game.finished = true;
+    io.to(roomId).emit('game_finished', {
+      roomId,
+      result: 'draw',
+      rated: false,
+      reason: 'player_left',
+      leftPlayerId: playerId
+    });
+    activeGames.delete(roomId);
+  });
+
   socket.on('game_end', async ({ roomId, result }) => {
     const game = activeGames.get(roomId);
     if (!game || game.finished) return;
