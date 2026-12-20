@@ -4082,12 +4082,110 @@ function squareHeldBy(z,y,x,byColor){
   if(occupant) pieces.push(occupant);
   return held;
 }
-function evaluateMove(piece,move,isBlackMove){let score=0; const target=find(move.z,move.y,move.x); if(target&&target.userData.color!==piece.userData.color){const tv=pieceValues[target.userData.type]||0,pv=pieceValues[piece.userData.type]||0; score+=tv*12; if(tv<pv) score-=(pv-tv)*6;} if(piece.userData.type==='pawn'){if(isBlackMove&&move.z<piece.userData.z) score+=(8-move.z)*3; if(!isBlackMove&&move.z>piece.userData.z) score+=move.z*3; if(isBlackMove&&move.y<piece.userData.y) score+=(8-move.y)*3;} score+=(14-(Math.abs(move.y-4.5)+Math.abs(move.x-4.5)))*0.8; const k=getKing(piece.userData.color); if(k&&Math.abs(move.z-k.userData.z)+Math.abs(move.y-k.userData.y)+Math.abs(move.x-k.userData.x)<3) score+=5; const enemy=piece.userData.color==='white'?'black':'white'; if(squareHeldBy(move.z,move.y,move.x,enemy) && !squareHeldBy(move.z,move.y,move.x,piece.userData.color)) score-=(pieceValues[piece.userData.type]||1)*8; return score;}
+function evaluateMove(piece,move,isBlackMove){let score=0; const target=find(move.z,move.y,move.x); if(target&&target.userData.color!==piece.userData.color){const tv=pieceValues[target.userData.type]||0,pv=pieceValues[piece.userData.type]||0; score+=tv*12; if(tv<pv) score-=(pv-tv)*6;} if(piece.userData.type==='pawn'){if(isBlackMove&&move.z<piece.userData.z) score+=(8-move.z)*3; if(!isBlackMove&&move.z>piece.userData.z) score+=move.z*3; if(isBlackMove&&move.y<piece.userData.y) score+=(8-move.y)*3;} score+=(14-(Math.abs(move.y-4.5)+Math.abs(move.x-4.5)))*0.8; const k=getKing(piece.userData.color); if(k&&Math.abs(move.z-k.userData.z)+Math.abs(move.y-k.userData.y)+Math.abs(move.x-k.userData.x)<3) score+=5; const enemy=piece.userData.color==='white'?'black':'white'; if(squareHeldBy(move.z,move.y,move.x,enemy) && !squareHeldBy(move.z,move.y,move.x,piece.userData.color)) score-=(pieceValues[piece.userData.type]||1)*8; if(isBlackMove&&isReverseBlackMove(piece,move)) score-=45; return score;}
 function evaluateBoardForColor(color){let score=0; const enemy=color==='white'?'black':'white'; for(const p of pieces){const val=pieceValues[p.userData.type]||0; const multiplier=p.userData.color===color?1:-1; const posBonus=(4.5-Math.abs(p.userData.z-4.5))*0.1+(4.5-Math.abs(p.userData.y-4.5))*0.1; score+=multiplier*(val+posBonus); if(p.userData.type==='king') continue; const attacked=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color===color?enemy:color); const defended=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color); if(attacked&&!defended) score-=multiplier*val*0.85; else if(attacked&&defended) score-=multiplier*val*0.15;} const ownKing=getKing(color); const foeKing=getKing(enemy); if(ownKing&&isSquareAttacked(ownKing.userData.z,ownKing.userData.y,ownKing.userData.x,color)) score-=4; if(foeKing&&isSquareAttacked(foeKing.userData.z,foeKing.userData.y,foeKing.userData.x,enemy)) score+=3; if(foeKing&&ownKing){const gap=Math.abs(foeKing.userData.z-ownKing.userData.z)+Math.abs(foeKing.userData.y-ownKing.userData.y)+Math.abs(foeKing.userData.x-ownKing.userData.x); const foeMaterial=pieces.filter(p=>p.userData.color===enemy&&p.userData.type!=='king'&&p.userData.type!=='pawn').length; if(foeMaterial<=2) score+=(12-gap)*0.15;} return score;}
-function minimax(depth,isMax,alpha,beta){if(depth===0||aiTimeUp()) return evaluateBoardForColor('black'); const color=isMax?'black':'white'; const allMoves=[]; for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});} if(allMoves.length===0){const king=getKing(color); if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,color)) return isMax?-10000+depth:10000-depth; return 0;} if(isMax){let maxEval=-Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,false,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); maxEval=Math.max(maxEval,eval); alpha=Math.max(alpha,eval); if(beta<=alpha) break;} return maxEval;}else{let minEval=Infinity; for(const {piece,move} of allMoves){const target=find(move.z,move.y,move.x); const oldZ=piece.userData.z,oldY=piece.userData.y,oldX=piece.userData.x; let removed=null; if(target&&target.userData.color!==color){removed=target; pieces=pieces.filter(p=>p!==target);} if(move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x; const eval=minimax(depth-1,true,alpha,beta); piece.userData.z=oldZ; piece.userData.y=oldY; piece.userData.x=oldX; if(removed) pieces.push(removed); minEval=Math.min(minEval,eval); beta=Math.min(beta,eval); if(beta<=alpha) break;} return minEval;}}
+function parseLastBlackMove(){
+  for(let i=moveHistory.length-1;i>=0;i--){
+    const text=moveHistory[i]&&moveHistory[i].black;
+    if(!text) continue;
+    const m=String(text).match(/([1-8])([a-h])([1-8])[-x]([1-8])([a-h])([1-8])/);
+    if(!m) return null;
+    return {fromZ:+m[1], fromX:letterToX(m[2]), fromY:+m[3], toZ:+m[4], toX:letterToX(m[5]), toY:+m[6]};
+  }
+  return null;
+}
+function isReverseBlackMove(piece,move){
+  const last=parseLastBlackMove();
+  if(!last) return false;
+  return piece.userData.z===last.toZ && piece.userData.y===last.toY && piece.userData.x===last.toX && move.z===last.fromZ && move.y===last.fromY && move.x===last.fromX;
+}
+function beginAiSim(piece,move,color){
+  const target=find(move.z,move.y,move.x);
+  const state={z:piece.userData.z,y:piece.userData.y,x:piece.userData.x,type:piece.userData.type,removed:null};
+  if(target&&target.userData.color!==color){state.removed=target; pieces=pieces.filter(p=>p!==target);}
+  if(move.enPassant&&enPassantVictim){state.removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);}
+  piece.userData.z=move.z; piece.userData.y=move.y; piece.userData.x=move.x;
+  if(piece.userData.type==='pawn'&&((color==='white'&&(move.z===8||move.y===8))||(color==='black'&&(move.z===1||move.y===1)))) piece.userData.type='queen';
+  return state;
+}
+function endAiSim(piece,state){
+  piece.userData.z=state.z; piece.userData.y=state.y; piece.userData.x=state.x; piece.userData.type=state.type;
+  if(state.removed && !pieces.includes(state.removed)) pieces.push(state.removed);
+}
+function captureHint(piece,move){
+  const target=find(move.z,move.y,move.x);
+  if(target&&target.userData.color!==piece.userData.color) return (pieceValues[target.userData.type]||0)*10-(pieceValues[piece.userData.type]||0);
+  if(move.enPassant) return 8;
+  return 0;
+}
+function minimax(depth,isMax,alpha,beta){
+  if(depth===0||aiTimeUp()) return evaluateBoardForColor('black');
+  const color=isMax?'black':'white';
+  const allMoves=[];
+  for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});}
+  if(allMoves.length===0){const king=getKing(color); if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,color)) return isMax?-10000+depth:10000-depth; return 0;}
+  allMoves.sort((a,b)=>captureHint(b.piece,b.move)-captureHint(a.piece,a.move));
+  if(isMax){
+    let maxEval=-Infinity;
+    for(const {piece,move} of allMoves){
+      const state=beginAiSim(piece,move,color);
+      const evalScore=minimax(depth-1,false,alpha,beta);
+      endAiSim(piece,state);
+      maxEval=Math.max(maxEval,evalScore); alpha=Math.max(alpha,evalScore); if(beta<=alpha) break;
+    }
+    return maxEval;
+  }
+  let minEval=Infinity;
+  for(const {piece,move} of allMoves){
+    const state=beginAiSim(piece,move,color);
+    const evalScore=minimax(depth-1,true,alpha,beta);
+    endAiSim(piece,state);
+    minEval=Math.min(minEval,evalScore); beta=Math.min(beta,evalScore); if(beta<=alpha) break;
+  }
+  return minEval;
+}
 let aiThinkUntil=0;
 function aiTimeUp(){return aiThinkUntil>0 && Date.now()>aiThinkUntil;}
-function selectBestMoveMinimax(moves,depth){let bestScore=-Infinity; let bestMove=moves[0]; for(const mv of moves){ if(aiTimeUp()&&bestMove) break;const target=find(mv.move.z,mv.move.y,mv.move.x); const oldZ=mv.piece.userData.z,oldY=mv.piece.userData.y,oldX=mv.piece.userData.x; let removed=null; if(target&&target.userData.color!=='black'){removed=target; pieces=pieces.filter(p=>p!==target);} if(mv.move.enPassant&&enPassantVictim){removed=enPassantVictim; pieces=pieces.filter(p=>p!==enPassantVictim);} mv.piece.userData.z=mv.move.z; mv.piece.userData.y=mv.move.y; mv.piece.userData.x=mv.move.x; const score=minimax(depth-1,false,-Infinity,Infinity); mv.piece.userData.z=oldZ; mv.piece.userData.y=oldY; mv.piece.userData.x=oldX; if(removed) pieces.push(removed); if(score>bestScore){bestScore=score; bestMove=mv;}} return bestMove;}
+function scoreAiRootMove(mv,searchDepth){
+  const state=beginAiSim(mv.piece,mv.move,'black');
+  const score=searchDepth<=0?evaluateBoardForColor('black'):minimax(searchDepth,false,-Infinity,Infinity);
+  endAiSim(mv.piece,state);
+  return score;
+}
+function deepenAiMoves(candidates,searchDepth){
+  let bestMove=null, bestScore=-Infinity, scored=0;
+  for(const mv of candidates){
+    if(aiTimeUp()&&scored) break;
+    const score=scoreAiRootMove(mv,searchDepth);
+    scored++;
+    if(score>bestScore){bestScore=score; bestMove=mv;}
+    if(aiTimeUp()) break;
+  }
+  return {bestMove, scored};
+}
+function selectBestMoveMinimax(moves,depth){
+  const ordered=moves.slice().sort((a,b)=>(b.score||0)-(a.score||0));
+  let bestMove=ordered[0];
+  const shallow=[];
+  for(const mv of ordered){
+    if(aiTimeUp()&&shallow.length) break;
+    let score=scoreAiRootMove(mv,0);
+    if(isReverseBlackMove(mv.piece,mv.move)) score-=8;
+    shallow.push({mv,score});
+  }
+  if(!shallow.length) return bestMove;
+  shallow.sort((a,b)=>b.score-a.score);
+  bestMove=shallow[0].mv;
+  if(depth<=1) return bestMove;
+  const reply=deepenAiMoves(shallow.slice(0,10).map(item=>item.mv),1);
+  if(reply.scored>=2&&reply.bestMove) bestMove=reply.bestMove;
+  if(depth>=3&&reply.scored>=2&&!aiTimeUp()){
+    const top=shallow.slice(0,10).map(item=>item.mv);
+    const deeper=deepenAiMoves(top.slice(0,4),2);
+    if(deeper.scored>=2&&deeper.bestMove) bestMove=deeper.bestMove;
+  }
+  return bestMove;
+}
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
 function aiMove(){if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`; aiTimeoutId=setTimeout(()=>{try{aiThinkUntil=Date.now()+(aiLevel>=10?2500:aiLevel>=7?1600:900); const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinkUntil=0; aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}},15);}
