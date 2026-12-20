@@ -1215,6 +1215,15 @@
     } catch (e) {}
   }
 
+  function profileSecretHeaders() {
+    try {
+      const secret = localStorage.getItem('bezdna_bb_profile_secret_v1') || '';
+      return secret ? { 'X-Bezdna-Profile-Secret': secret } : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
   function getPlayerId() {
     try {
       let id = localStorage.getItem(PLAYER_ID_KEY);
@@ -1260,9 +1269,13 @@
   async function syncProfilesFromServer() {
     try {
       const res = await fetch(`${ONLINE_API_URL}/battleship/profile/${encodeURIComponent(getPlayerId())}`, {
-        cache: 'no-store'
+        cache: 'no-store',
+        headers: profileSecretHeaders()
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        profileSyncReady = true;
+        return;
+      }
       const data = await res.json();
       if (!data?.profiles) {
         profileSyncReady = true;
@@ -1281,11 +1294,15 @@
   async function syncProfilesToServer() {
     if (!profiles || !profileSyncReady) return;
     try {
-      await fetch(`${ONLINE_API_URL}/battleship/profile/${encodeURIComponent(getPlayerId())}`, {
+      const putRes = await fetch(`${ONLINE_API_URL}/battleship/profile/${encodeURIComponent(getPlayerId())}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...profileSecretHeaders() },
         body: JSON.stringify({ profiles })
       });
+      const putData = await putRes.json().catch(() => ({}));
+      if (putData && putData.profileSecret) {
+        try { localStorage.setItem('bezdna_bb_profile_secret_v1', putData.profileSecret); } catch (e) {}
+      }
       if (els.rankHint) {
         els.rankHint.textContent = t('Рейтинг сохранён в браузере и на сервере Бездны.');
       }

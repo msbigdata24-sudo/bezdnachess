@@ -788,6 +788,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
         <button class="history-btn" type="button" onclick="registerNetworkAccount()">ЗАРЕГИСТРИРОВАТЬСЯ</button>
         <button class="history-btn" type="button" onclick="loginNetworkAccount()">ВОЙТИ</button>
         <button class="history-btn" type="button" onclick="resendNetworkVerification()">ВЫСЛАТЬ ССЫЛКУ</button>
+        <button class="history-btn" type="button" onclick="forgotNetworkPassword()">ЗАБЫЛИ ПАРОЛЬ</button>
         <button class="history-btn" type="button" onclick="logoutNetworkAccount()">ВЫЙТИ</button>
       </div>
       <div class="network-auth-note" id="network-auth-status"></div>
@@ -1361,6 +1362,7 @@ document.addEventListener('DOMContentLoaded', function() {
     renderNetworkAuthPanel();
     bindOnlineNicknameField();
     verifyNetworkEmailFromUrl();
+    resetNetworkPasswordFromUrl();
     loadTelegramSDKNonBlocking();
     initOnlineBridge();
     setTimeout(layoutRightPanels, 0);
@@ -1692,6 +1694,7 @@ const ONLINE_PLAYER_CALIBRATION_LEFT_KEY = 'bezdna_online_player_calibration_lef
 const ONLINE_AUTH_TOKEN_KEY = 'bezdna_online_auth_token_v1';
 const ONLINE_AUTH_EMAIL_KEY = 'bezdna_online_auth_email_v1';
 const ONLINE_AUTH_VERIFIED_KEY = 'bezdna_online_auth_verified_v1';
+const ONLINE_GUEST_SECRET_KEY = 'bezdna_online_guest_secret_v1';
 let onlineSocket = null;
 let onlineSearching = false;
 let onlineConnected = false;
@@ -1783,7 +1786,9 @@ function networkAuthErrorMessage(error) {
     email_taken: t('Этот email уже зарегистрирован.'),
     invalid_credentials: t('Неверный email или пароль.'),
     invalid_or_expired: t('Ссылка подтверждения устарела или неверна.'),
-    bad_request: t('Заполните email и пароль.')
+    bad_request: t('Заполните email и пароль.'),
+    too_many: t('Слишком много попыток. Подождите и попробуйте снова.'),
+    bad_token: t('Ссылка подтверждения устарела или неверна.')
   };
   return map[error] || `Ошибка: ${error || 'сервер не ответил'}`;
 }
@@ -1853,12 +1858,53 @@ async function resendNetworkVerification() {
   }
 }
 
+function newGuestPlayerId() {
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function logoutNetworkAccount() {
   localStorage.removeItem(ONLINE_AUTH_TOKEN_KEY);
   localStorage.removeItem(ONLINE_AUTH_EMAIL_KEY);
   localStorage.removeItem(ONLINE_AUTH_VERIFIED_KEY);
+  localStorage.removeItem(ONLINE_GUEST_SECRET_KEY);
+  localStorage.setItem(ONLINE_PLAYER_ID_KEY, newGuestPlayerId());
   renderNetworkAuthPanel();
   setNetworkAuthStatus(t('Вы вышли из аккаунта. Можно играть как гость.'));
+  if (onlineSocket && onlineConnected) onlineSocket.emit('register', ensureOnlineIdentity());
+}
+
+async function forgotNetworkPassword() {
+  const email = (document.getElementById('auth-email')?.value || '').trim();
+  if (!email) {
+    setNetworkAuthStatus(t('Укажите email, куда выслать ссылку.'), true);
+    return;
+  }
+  try {
+    setNetworkAuthStatus(t('Отправляем ссылку для нового пароля...'));
+    await postOnlineAuth('/auth/forgot-password', { email });
+    setNetworkAuthStatus(t('Если такой email есть, ссылка для нового пароля уже отправлена.'));
+  } catch (e) {
+    setNetworkAuthStatus(e.message, true);
+  }
+}
+
+async function resetNetworkPasswordFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('reset_password');
+  if (!token) return;
+  const password = window.prompt(t('Введите новый пароль, не короче 8 символов.'));
+  params.delete('reset_password');
+  const clean = `${window.location.pathname}${params.toString() ? '?' + params.toString() : ''}${window.location.hash}`;
+  window.history.replaceState({}, '', clean);
+  if (!password) return;
+  try {
+    const data = await postOnlineAuth('/auth/reset-password', { token, password });
+    applyNetworkAuthSession(data, data.email || '');
+    setNetworkAuthStatus(t('✅ Пароль обновлён. Вы вошли в аккаунт.'));
+  } catch (e) {
+    setNetworkAuthStatus(e.message, true);
+    updateOnlineStatus(e.message, true);
+  }
 }
 
 async function verifyNetworkEmailFromUrl() {
@@ -1890,9 +1936,10 @@ function ensureOnlineIdentity() {
   }
 
   let playerId = localStorage.getItem(ONLINE_PLAYER_ID_KEY);
-  if (!playerId) {
-    playerId = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  if (!playerId || !/^p_[A-Za-z0-9_-]{6,62}$/.test(playerId)) {
+    playerId = newGuestPlayerId();
     localStorage.setItem(ONLINE_PLAYER_ID_KEY, playerId);
+    localStorage.removeItem(ONLINE_GUEST_SECRET_KEY);
   }
 
   let username = localStorage.getItem(ONLINE_PLAYER_NAME_KEY);
@@ -1902,7 +1949,11 @@ function ensureOnlineIdentity() {
   } else {
     username = localizeDefaultGuestNick(username);
   }
-  return { playerId, username };
+  return {
+    playerId,
+    username,
+    guestSecret: localStorage.getItem(ONLINE_GUEST_SECRET_KEY) || ''
+  };
 }
 
 function getRankInfo(rating) {
@@ -2129,6 +2180,7 @@ function initOnlineBridge() {
   onlineSocket.on('registered', (data) => {
     const name = data?.username || ensureOnlineIdentity().username;
     if (data?.playerId) localStorage.setItem(ONLINE_PLAYER_ID_KEY, data.playerId);
+    if (data?.guestSecret) localStorage.setItem(ONLINE_GUEST_SECRET_KEY, data.guestSecret);
     const nickInput = document.getElementById('waitlist-nick');
     const typedNow = (nickInput?.value || '').trim();
     const localizedName = localizeDefaultGuestNick(name);
@@ -2286,6 +2338,12 @@ function initOnlineBridge() {
     const message = data?.message || 'Ошибка сети';
     if (String(message).includes('ник уже занят') && lastRegisteredOnlineNick) {
       localStorage.setItem(ONLINE_PLAYER_NAME_KEY, lastRegisteredOnlineNick);
+    }
+    if (!localStorage.getItem(ONLINE_AUTH_TOKEN_KEY) && String(message).includes('Гостевой вход не подтверждён')) {
+      localStorage.setItem(ONLINE_PLAYER_ID_KEY, newGuestPlayerId());
+      localStorage.removeItem(ONLINE_GUEST_SECRET_KEY);
+      if (onlineSocket && onlineConnected) onlineSocket.emit('register', ensureOnlineIdentity());
+      return;
     }
     if (onlineSearching) {
       onlineSearching = false;

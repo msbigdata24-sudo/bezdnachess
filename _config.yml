@@ -1,0 +1,5 @@
+exclude:
+  - server
+  - server-render-v2.js
+  - battleship-socket.js
+  - Сетевая игра
