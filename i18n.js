@@ -445,6 +445,8 @@
     'Соперник не вернулся за 3 минуты. Партия остановлена без рейтинга.': 'The opponent did not return within 3 minutes. The game was stopped without rating.',
     '✅ Email подтвержден. Можно играть рейтинговые партии.': '✅ Email verified. You can play rated games.',
     '✅ Аккаунт создан. Проверьте почту и подтвердите email.': '✅ Account created. Check email and confirm it.',
+    'Аккаунт создан. Письмо не ушло. Попробуйте «Выслать ссылку снова» чуть позже.': 'Account created. The email did not go out. Try “Send the link again” a bit later.',
+    'Письмо не ушло. Попробуйте ещё раз чуть позже.': 'The email did not go out. Try again a bit later.',
     'Без автосписания: год от оплаты, потом прежняя сила AI.': 'No auto-renewal: one year from payment, then previous AI strength.',
     'Опишите баг или идею. Это отправится разработчику на почту.': 'Describe a bug or idea. It will be emailed to the developer.',
     'Для бага опишите шаги воспроизведения (хотя бы 20 символов).': 'For a bug, describe the steps to reproduce (at least 20 characters).',

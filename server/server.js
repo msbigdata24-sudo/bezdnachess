@@ -465,8 +465,8 @@ async function sendVerificationEmail(toEmail, token) {
   const text = `Здравствуйте!\n\nПодтвердите адрес, перейдя по ссылке (действует 48 ч.):\n${verifyUrl}\n\nЕсли это не вы, проигнорируйте письмо.\n`;
   const html = `<p>Подтвердите email для аккаунта <strong>Бездна</strong>:</p><p><a href="${verifyUrl}">${verifyUrl}</a></p>`;
   if (!mailTransport || !MAIL_FROM) {
-    console.warn('[bezdna-api] Письмо не отправлено (нет SMTP_URL или MAIL_FROM). Ссылка:', verifyUrl);
-    return { sent: false, verifyUrl };
+    console.warn('[bezdna-api] Письмо не отправлено (нет SMTP_URL или MAIL_FROM).');
+    return { sent: false };
   }
   try {
     await mailTransport.sendMail({
@@ -479,7 +479,7 @@ async function sendVerificationEmail(toEmail, token) {
     return { sent: true };
   } catch (e) {
     console.error('[bezdna-api] sendMail failed:', e.message);
-    return { sent: false, verifyUrl };
+    return { sent: false };
   }
 }
 
@@ -1187,8 +1187,7 @@ app.post('/auth/register', rateLimit('register', 8, 60 * 60 * 1000), async (req,
       ok: true,
       playerId,
       username,
-      emailSent: mail.sent,
-      ...(mail.verifyUrl && !mail.sent ? { devVerificationUrl: mail.verifyUrl } : {})
+      emailSent: mail.sent
     });
   } catch (e) {
     if (e.code === '23505') return res.status(409).json({ error: 'conflict' });
@@ -1333,7 +1332,7 @@ app.post('/auth/resend-verification', rateLimit('resend', 5, 60 * 60 * 1000), as
       [row.id, verification_token, verification_expires_at]
     );
     const mail = await sendVerificationEmail(email, verification_token);
-    res.json({ ok: true, emailSent: mail.sent, ...(mail.verifyUrl && !mail.sent ? { devVerificationUrl: mail.verifyUrl } : {}) });
+    res.json({ ok: true, emailSent: mail.sent });
   } catch (e) {
     console.error('resend', e);
     res.status(500).json({ error: 'server' });

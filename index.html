@@ -1823,7 +1823,12 @@ async function registerNetworkAccount() {
     localStorage.setItem(ONLINE_AUTH_EMAIL_KEY, email);
     localStorage.setItem(ONLINE_AUTH_VERIFIED_KEY, '0');
     renderNetworkAuthPanel();
-    setNetworkAuthStatus(data.emailSent ? t('✅ Аккаунт создан. Проверьте почту и подтвердите email.') : `✅ Аккаунт создан. SMTP не отправил письмо${data.devVerificationUrl ? ': ' + data.devVerificationUrl : '.'}`);
+    setNetworkAuthStatus(
+      data.emailSent
+        ? t('✅ Аккаунт создан. Проверьте почту и подтвердите email.')
+        : t('Аккаунт создан. Письмо не ушло. Попробуйте «Выслать ссылку снова» чуть позже.'),
+      !data.emailSent
+    );
   } catch (e) {
     setNetworkAuthStatus(e.message, true);
   }
@@ -1855,7 +1860,12 @@ async function resendNetworkVerification() {
   try {
     setNetworkAuthStatus(t('Отправляем ссылку подтверждения...'));
     const data = await postOnlineAuth('/auth/resend-verification', { email });
-    setNetworkAuthStatus(data.emailSent ? t('✅ Ссылка отправлена. Проверьте почту.') : `✅ Запрос принят${data.devVerificationUrl ? ': ' + data.devVerificationUrl : '.'}`);
+    setNetworkAuthStatus(
+      data.emailSent
+        ? t('✅ Ссылка отправлена. Проверьте почту.')
+        : t('Письмо не ушло. Попробуйте ещё раз чуть позже.'),
+      !data.emailSent
+    );
   } catch (e) {
     setNetworkAuthStatus(e.message, true);
   }
