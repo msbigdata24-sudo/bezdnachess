@@ -1701,6 +1701,9 @@ let onlineConnected = false;
 let currentOnlineRoomId = null;
 let currentOnlinePlayerColor = null;
 let onlineMatchActive = false;
+let onlineLinkPaused = false;
+let onlineResumeLock = false;
+let pendingOnlineResume = null;
 let onlineRemoteMoveLock = false;
 let onlineForcedPromotion = null;
 let onlineGameEndReported = false;
@@ -2109,11 +2112,12 @@ function refuseMatchedGame() {
 
 function isOnlineMyTurn() {
   if (!onlineMatchActive || !currentOnlinePlayerColor) return true;
+  if (onlineLinkPaused || onlineResumeLock) return false;
   return turn === currentOnlinePlayerColor;
 }
 
 function sendOnlineMove(movePayload) {
-  if (!onlineMatchActive || onlineRemoteMoveLock) return;
+  if (!onlineMatchActive || onlineRemoteMoveLock || onlineResumeLock || onlineLinkPaused) return;
   if (!onlineSocket || !currentOnlineRoomId) return;
   onlineSocket.emit('make_move', {
     roomId: currentOnlineRoomId,
@@ -2130,26 +2134,76 @@ function notifyOnlineGameEnd(result) {
 }
 
 function applyRemoteMove(moveData) {
-  if (!moveData || !moveData.from || !moveData.to) return;
+  if (!moveData || !moveData.from || !moveData.to) return Promise.resolve();
   const src = moveData.from;
   const dst = moveData.to;
   const piece = find(src.z, src.y, src.x);
   if (!piece) {
     updateOnlineStatus(t('❌ Не найдена фигура соперника для применения хода.'), true);
-    return;
+    return Promise.resolve();
   }
   const moves = getAllMoves(piece);
   const targetMove = moves.find(m => m.z === dst.z && m.y === dst.y && m.x === dst.x);
   if (!targetMove) {
     updateOnlineStatus(t('❌ Ход соперника не прошел локальную проверку.'), true);
-    return;
+    return Promise.resolve();
   }
   onlineRemoteMoveLock = true;
   onlineForcedPromotion = moveData.promotedTo || null;
-  Promise.resolve(makeMove(piece, targetMove)).finally(() => {
+  return Promise.resolve(makeMove(piece, targetMove)).finally(() => {
     onlineRemoteMoveLock = false;
     onlineForcedPromotion = null;
   });
+}
+
+function showOnlineLinkMessage(text, isError) {
+  updateOnlineStatus(text, isError);
+  const info = document.getElementById('info');
+  if (info) info.textContent = text;
+}
+
+async function restoreOnlineMatch(data) {
+  if (!data || !data.roomId) return;
+  if (typeof scene === 'undefined' || !scene) {
+    pendingOnlineResume = data;
+    return;
+  }
+  const identity = ensureOnlineIdentity();
+  currentOnlineRoomId = data.roomId;
+  currentOnlinePlayerColor = (data.white && data.white.playerId === identity.playerId) ? 'white' : 'black';
+  onlineMatchActive = true;
+  onlineGameEndReported = false;
+  onlineSearching = false;
+  onlineResumeLock = true;
+  try { sessionStorage.setItem('bezdna_online_room_v1', data.roomId); } catch (e) {}
+  hideMatchReadyOverlay();
+  setMode('pvp');
+  showPage('game');
+  pieces.forEach((p) => scene.remove(p));
+  pieces = [];
+  setupPieces();
+  turn = 'white';
+  moveHistory = [];
+  capturedByWhite = [];
+  capturedByBlack = [];
+  renderCapturesPanel();
+  gameEnded = false;
+  const historyList = document.getElementById('history-list');
+  if (historyList) historyList.innerHTML = '';
+  const moves = Array.isArray(data.moves) ? data.moves : [];
+  for (const mv of moves) {
+    await applyRemoteMove(mv);
+  }
+  if (data.turn === 'white' || data.turn === 'black') turn = data.turn;
+  onlineResumeLock = false;
+  onlineLinkPaused = !!data.opponentAway;
+  updateTurnDisplay();
+  updateUndoButton();
+  if (onlineLinkPaused) {
+    showOnlineLinkMessage(t('Связь у соперника пропала. Ждём возвращения до 3 минут.'), true);
+  } else {
+    showOnlineLinkMessage(t('Связь восстановлена. Партия продолжается.'), false);
+  }
 }
 
 function initOnlineBridge() {
@@ -2174,6 +2228,11 @@ function initOnlineBridge() {
 
   onlineSocket.on('disconnect', () => {
     onlineConnected = false;
+    if (onlineMatchActive) {
+      onlineLinkPaused = true;
+      showOnlineLinkMessage(t('⚠️ Соединение потеряно. Пытаемся переподключиться...'), true);
+      return;
+    }
     updateOnlineStatus(t('⚠️ Соединение потеряно. Пытаемся переподключиться...'), true);
   });
 
@@ -2242,6 +2301,8 @@ function initOnlineBridge() {
     setMode('pvp');
     updateUndoButton();
     onlineSearching = false;
+    onlineLinkPaused = false;
+    try { sessionStorage.setItem('bezdna_online_room_v1', currentOnlineRoomId || ''); } catch (e) {}
     updateOnlineStatus(`✅ Матч найден! Комната: ${currentOnlineRoomId}. Ваш цвет: ${currentOnlinePlayerColor === 'white' ? 'белые' : 'черные'}.`, false);
     document.getElementById('info').textContent = currentOnlinePlayerColor === 'white'
       ? t('🌐 СЕТЕВАЯ ИГРА: ВЫ БЕЛЫЕ, ВАШ ПЕРВЫЙ ХОД.')
@@ -2276,6 +2337,22 @@ function initOnlineBridge() {
     updateOnlineStatus(`❌ ${data?.message || 'Ошибка приглашения'}`, true);
   });
 
+  onlineSocket.on('match_resume', (data) => {
+    restoreOnlineMatch(data);
+  });
+
+  onlineSocket.on('opponent_away', () => {
+    if (!onlineMatchActive) return;
+    onlineLinkPaused = true;
+    showOnlineLinkMessage(t('Связь у соперника пропала. Ждём возвращения до 3 минут.'), true);
+  });
+
+  onlineSocket.on('opponent_back', () => {
+    if (!onlineMatchActive) return;
+    onlineLinkPaused = false;
+    showOnlineLinkMessage(t('Связь восстановлена. Партия продолжается.'), false);
+  });
+
   onlineSocket.on('opponent_move', (data) => {
     applyRemoteMove(data?.move);
   });
@@ -2294,9 +2371,20 @@ function initOnlineBridge() {
     const myId = localStorage.getItem(ONLINE_PLAYER_ID_KEY) || '';
     onlineMatchActive = false;
     onlineGameEndReported = true;
+    onlineLinkPaused = false;
+    onlineResumeLock = false;
     currentOnlineRoomId = null;
     currentOnlinePlayerColor = null;
+    try { sessionStorage.removeItem('bezdna_online_room_v1'); } catch (e) {}
     setNetworkPlayButtonVisible(false);
+    if (data?.reason === 'disconnect_timeout') {
+      const text = t('Соперник не вернулся за 3 минуты. Партия остановлена без рейтинга.');
+      updateOnlineStatus(text, true);
+      const info = document.getElementById('info');
+      if (info) info.textContent = text;
+      updateUndoButton();
+      return;
+    }
     if (data?.reason === 'player_left') {
       const text = leftId && leftId === myId
         ? t('Вы отказались от партии.')
@@ -5141,6 +5229,11 @@ function init(){
     hl=new THREE.Group(); scene.add(hl);
     threatLines=new THREE.Group(); scene.add(threatLines);
     setupPieces(); saveState(); animate();
+    if (pendingOnlineResume) {
+      const resumeData = pendingOnlineResume;
+      pendingOnlineResume = null;
+      restoreOnlineMatch(resumeData);
+    }
     trackEvent('game_started', { mode: gameMode, level: aiLevel });
     
     document.getElementById('tutorial-canvas-container')?.addEventListener('click', onTutorialClick);

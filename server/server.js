@@ -617,7 +617,11 @@ function createRoomAndNotifyPlayers({
     finished: false,
     createdAt: Date.now(),
     board: bezdnaRules.createStartBoard(),
-    moves: []
+    moves: [],
+    whiteAway: false,
+    blackAway: false,
+    whiteAwayTimer: null,
+    blackAwayTimer: null
   };
   activeGames.set(roomId, game);
   io.sockets.sockets.get(whiteSocketId)?.join(roomId);
@@ -629,6 +633,107 @@ function createRoomAndNotifyPlayers({
     white: { playerId: whitePlayerId },
     black: { playerId: blackPlayerId }
   });
+}
+
+const RECONNECT_WAIT_MS = 3 * 60 * 1000;
+
+function findActiveGameByPlayer(playerId) {
+  for (const game of activeGames.values()) {
+    if (game.finished) continue;
+    if (game.whitePlayerId === playerId || game.blackPlayerId === playerId) return game;
+  }
+  return null;
+}
+
+function gameSide(game, playerId) {
+  if (game.whitePlayerId === playerId) return 'white';
+  if (game.blackPlayerId === playerId) return 'black';
+  return null;
+}
+
+function clearAwayTimer(game, side) {
+  const key = side === 'white' ? 'whiteAwayTimer' : 'blackAwayTimer';
+  if (game[key]) {
+    clearTimeout(game[key]);
+    game[key] = null;
+  }
+}
+
+function emitMatchResume(socket, game, playerId) {
+  const side = gameSide(game, playerId);
+  if (!side) return;
+  socket.join(game.roomId);
+  if (side === 'white') game.whiteSocketId = socket.id;
+  else game.blackSocketId = socket.id;
+  const opponentAway = side === 'white' ? game.blackAway : game.whiteAway;
+  socket.emit('match_resume', {
+    roomId: game.roomId,
+    mode: game.mode,
+    white: { playerId: game.whitePlayerId },
+    black: { playerId: game.blackPlayerId },
+    turn: game.turn,
+    moves: game.moves || [],
+    opponentAway: !!opponentAway,
+    waitSeconds: Math.round(RECONNECT_WAIT_MS / 1000)
+  });
+}
+
+function markPlayerAway(playerId) {
+  const game = findActiveGameByPlayer(playerId);
+  if (!game) return;
+  const side = gameSide(game, playerId);
+  if (!side) return;
+  if (side === 'white') game.whiteAway = true;
+  else game.blackAway = true;
+  clearAwayTimer(game, side);
+  const opponentId = side === 'white' ? game.blackPlayerId : game.whitePlayerId;
+  const opponentSocketId = playerToSocket.get(opponentId);
+  if (opponentSocketId) {
+    io.to(opponentSocketId).emit('opponent_away', {
+      roomId: game.roomId,
+      waitSeconds: Math.round(RECONNECT_WAIT_MS / 1000)
+    });
+  }
+  const timer = setTimeout(() => {
+    const live = activeGames.get(game.roomId);
+    if (!live || live.finished) return;
+    const stillAway = side === 'white' ? live.whiteAway : live.blackAway;
+    if (!stillAway) return;
+    live.finished = true;
+    clearAwayTimer(live, 'white');
+    clearAwayTimer(live, 'black');
+    const timeoutPayload = {
+      roomId: live.roomId,
+      result: 'draw',
+      rated: false,
+      reason: 'disconnect_timeout'
+    };
+    const whiteSock = playerToSocket.get(live.whitePlayerId);
+    const blackSock = playerToSocket.get(live.blackPlayerId);
+    if (whiteSock) io.to(whiteSock).emit('game_finished', timeoutPayload);
+    if (blackSock) io.to(blackSock).emit('game_finished', timeoutPayload);
+    activeGames.delete(live.roomId);
+  }, RECONNECT_WAIT_MS);
+  if (side === 'white') game.whiteAwayTimer = timer;
+  else game.blackAwayTimer = timer;
+}
+
+function markPlayerBack(socket, playerId) {
+  const game = findActiveGameByPlayer(playerId);
+  if (!game) return false;
+  const side = gameSide(game, playerId);
+  if (!side) return false;
+  const wasAway = side === 'white' ? game.whiteAway : game.blackAway;
+  if (side === 'white') game.whiteAway = false;
+  else game.blackAway = false;
+  clearAwayTimer(game, side);
+  emitMatchResume(socket, game, playerId);
+  const opponentId = side === 'white' ? game.blackPlayerId : game.whitePlayerId;
+  const opponentSocketId = playerToSocket.get(opponentId);
+  if (wasAway && opponentSocketId) {
+    io.to(opponentSocketId).emit('opponent_back', { roomId: game.roomId });
+  }
+  return true;
 }
 
 function buildOnlinePlayersList() {
@@ -1350,6 +1455,7 @@ io.on('connection', (socket) => {
         ...(issuedGuestSecret ? { guestSecret: issuedGuestSecret } : {})
       });
       emitOnlinePlayersToAll();
+      markPlayerBack(socket, playerId);
     } catch (e) {
       socket.emit('error_message', { message: 'Ошибка регистрации' });
     }
@@ -1613,6 +1719,8 @@ io.on('connection', (socket) => {
       }
     }
 
+    clearAwayTimer(game, 'white');
+    clearAwayTimer(game, 'black');
     io.to(roomId).emit('game_finished', { roomId, result, rated: game.mode === 'ranked' });
     activeGames.delete(roomId);
   }
@@ -1626,6 +1734,10 @@ io.on('connection', (socket) => {
     const side = playerId === game.whitePlayerId ? 'white' : playerId === game.blackPlayerId ? 'black' : null;
     if (!side) return;
     if (game.turn !== side) return socket.emit('error_message', { message: 'Не ваш ход' });
+    const opponentAway = side === 'white' ? game.blackAway : game.whiteAway;
+    if (opponentAway) {
+      return socket.emit('error_message', { message: 'Соперник отключился. Ждём возвращения.' });
+    }
 
     if (!game.board) game.board = bezdnaRules.createStartBoard();
     const applied = bezdnaRules.applyClientMove(game.board, move || {});
@@ -1657,6 +1769,8 @@ io.on('connection', (socket) => {
     if (!playerId) return;
     if (playerId !== game.whitePlayerId && playerId !== game.blackPlayerId) return;
     game.finished = true;
+    clearAwayTimer(game, 'white');
+    clearAwayTimer(game, 'black');
     io.to(roomId).emit('game_finished', {
       roomId,
       result: 'draw',
@@ -1682,7 +1796,9 @@ io.on('connection', (socket) => {
     const playerId = socketToPlayer.get(socket.id);
     socketToPlayer.delete(socket.id);
     if (!playerId) return;
+    if (playerToSocket.get(playerId) && playerToSocket.get(playerId) !== socket.id) return;
 
+    markPlayerAway(playerId);
     clearQueueForPlayer(playerId);
     playerToSocket.delete(playerId);
     playerIdToUsername.delete(playerId);
