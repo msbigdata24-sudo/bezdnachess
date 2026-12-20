@@ -56,9 +56,49 @@ if (SMTP_URL) {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({ origin: CLIENT_ORIGIN === '*' ? true : CLIENT_ORIGIN, credentials: true }));
+
+const rateBuckets = new Map();
+function rateLimit(name, max, windowMs) {
+  return (req, res, next) => {
+    const ip = String(req.ip || 'unknown');
+    const key = `${name}:${ip}`;
+    const now = Date.now();
+    let bucket = rateBuckets.get(key);
+    if (!bucket || now > bucket.reset) {
+      bucket = { count: 0, reset: now + windowMs };
+      rateBuckets.set(key, bucket);
+    }
+    bucket.count += 1;
+    if (bucket.count > max) return res.status(429).json({ error: 'too_many' });
+    next();
+  };
+}
+
+const GUEST_ID_RE = /^p_[A-Za-z0-9_-]{6,62}$/;
+
+function isAccountPlayer(row) {
+  return !!((row && row.email && String(row.email).trim()) || (row && row.password_hash));
+}
+
+function newGuestSecret() {
+  return crypto.randomBytes(24).toString('hex');
+}
+
+async function battleshipSecretOk(playerId, secret) {
+  const r = await pool.query(
+    `SELECT profile_secret_hash FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
+    [playerId]
+  );
+  const hash = r.rows[0] && r.rows[0].profile_secret_hash;
+  if (!hash) return { ok: true, needsSecret: false, exists: !!r.rows[0] };
+  if (!secret) return { ok: false, needsSecret: true, exists: true };
+  const match = await bcrypt.compare(String(secret), hash);
+  return { ok: match, needsSecret: true, exists: true };
+}
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -116,6 +156,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT false;`);
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS verification_token TEXT;`);
   await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS verification_expires_at TIMESTAMPTZ;`);
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS guest_secret_hash TEXT;`);
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS reset_token TEXT;`);
+  await pool.query(`ALTER TABLE players ADD COLUMN IF NOT EXISTS reset_expires_at TIMESTAMPTZ;`);
 
   try {
     await pool.query(
@@ -139,6 +182,7 @@ async function initDb() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+  await pool.query(`ALTER TABLE battleship_profiles ADD COLUMN IF NOT EXISTS profile_secret_hash TEXT;`);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS site_stats (
@@ -395,6 +439,24 @@ function bearerToken(req) {
   const h = req.headers.authorization || '';
   const m = /^Bearer\s+(.+)$/i.exec(h);
   return m ? m[1].trim() : '';
+}
+
+async function sendPasswordResetEmail(toEmail, token) {
+  const resetUrl = `${FRONTEND_BASE_URL}/?reset_password=${encodeURIComponent(token)}`;
+  const subject = 'Бездна — новый пароль';
+  const text = `Здравствуйте!\n\nЧтобы задать новый пароль, откройте ссылку (действует 2 часа):\n${resetUrl}\n\nЕсли это не вы, проигнорируйте письмо.\n`;
+  const html = `<p>Задайте новый пароль для аккаунта <strong>Бездна</strong>:</p><p><a href="${resetUrl}">${resetUrl}</a></p>`;
+  if (!mailTransport || !MAIL_FROM) {
+    console.warn('[bezdna-api] Письмо сброса пароля не отправлено (нет SMTP_URL или MAIL_FROM).');
+    return { sent: false };
+  }
+  try {
+    await mailTransport.sendMail({ from: MAIL_FROM, to: toEmail, subject, text, html });
+    return { sent: true };
+  } catch (e) {
+    console.error('[bezdna-api] reset mail failed:', e.message);
+    return { sent: false };
+  }
 }
 
 async function sendVerificationEmail(toEmail, token) {
@@ -911,6 +973,9 @@ app.get('/battleship/profile/:playerId', async (req, res) => {
     if (!BB_PLAYER_ID_RE.test(playerId)) {
       return res.status(400).json({ error: 'invalid_player_id' });
     }
+    const secret = String(req.headers['x-bezdna-profile-secret'] || '');
+    const access = await battleshipSecretOk(playerId, secret);
+    if (!access.ok) return res.status(401).json({ error: 'profile_secret_required' });
     const r = await pool.query(
       `SELECT data, updated_at FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
       [playerId]
@@ -935,21 +1000,30 @@ app.put('/battleship/profile/:playerId', async (req, res) => {
       return res.status(400).json({ error: 'invalid_player_id' });
     }
     const incoming = sanitizeBattleshipProfiles(req.body);
+    const secret = String(req.headers['x-bezdna-profile-secret'] || '');
+    const access = await battleshipSecretOk(playerId, secret);
+    if (!access.ok) return res.status(401).json({ error: 'profile_secret_required' });
     const existing = await pool.query(
-      `SELECT data FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
+      `SELECT data, profile_secret_hash FROM battleship_profiles WHERE player_id = $1 LIMIT 1`,
       [playerId]
     );
     const merged = existing.rows.length
       ? mergeBattleshipProfiles(incoming, sanitizeBattleshipProfiles(existing.rows[0].data))
       : incoming;
+    let issuedSecret = null;
+    let secretHash = existing.rows[0] && existing.rows[0].profile_secret_hash;
+    if (!secretHash) {
+      issuedSecret = newGuestSecret();
+      secretHash = await bcrypt.hash(issuedSecret, 10);
+    }
     await pool.query(
-      `INSERT INTO battleship_profiles (player_id, data, updated_at)
-       VALUES ($1, $2::jsonb, NOW())
+      `INSERT INTO battleship_profiles (player_id, data, profile_secret_hash, updated_at)
+       VALUES ($1, $2::jsonb, $3, NOW())
        ON CONFLICT (player_id)
-       DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
-      [playerId, JSON.stringify(merged)]
+       DO UPDATE SET data = EXCLUDED.data, profile_secret_hash = COALESCE(battleship_profiles.profile_secret_hash, EXCLUDED.profile_secret_hash), updated_at = NOW()`,
+      [playerId, JSON.stringify(merged), secretHash]
     );
-    res.json({ ok: true, profiles: merged });
+    res.json({ ok: true, profiles: merged, ...(issuedSecret ? { profileSecret: issuedSecret } : {}) });
   } catch (e) {
     res.status(500).json({ error: 'server' });
   }
@@ -969,7 +1043,7 @@ app.get('/auth/username-available', async (req, res) => {
   }
 });
 
-app.post('/auth/register', async (req, res) => {
+app.post('/auth/register', rateLimit('register', 8, 60 * 60 * 1000), async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const password = String(req.body?.password || '');
@@ -1018,7 +1092,7 @@ app.post('/auth/register', async (req, res) => {
   }
 });
 
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', rateLimit('login', 12, 15 * 60 * 1000), async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     const password = String(req.body?.password || '');
@@ -1078,7 +1152,65 @@ app.post('/auth/verify-email', async (req, res) => {
   }
 });
 
-app.post('/auth/resend-verification', async (req, res) => {
+app.post('/auth/forgot-password', rateLimit('forgot', 5, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    if (!isValidEmail(email)) return res.status(400).json({ error: 'invalid_email' });
+    const p = await pool.query(
+      `SELECT id FROM players WHERE LOWER(TRIM(email)) = $1 AND password_hash IS NOT NULL LIMIT 1`,
+      [email]
+    );
+    const row = p.rows[0];
+    if (row) {
+      const reset_token = crypto.randomBytes(32).toString('hex');
+      const reset_expires_at = new Date(Date.now() + 2 * 60 * 60 * 1000);
+      await pool.query(
+        `UPDATE players SET reset_token = $2, reset_expires_at = $3, updated_at = NOW() WHERE id = $1`,
+        [row.id, reset_token, reset_expires_at]
+      );
+      await sendPasswordResetEmail(email, reset_token);
+    }
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('forgot-password', e);
+    res.status(500).json({ error: 'server' });
+  }
+});
+
+app.post('/auth/reset-password', rateLimit('reset', 8, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const token = String(req.body?.token || '').trim();
+    const password = String(req.body?.password || '');
+    if (!token || token.length < 10) return res.status(400).json({ error: 'bad_token' });
+    if (password.length < 8) return res.status(400).json({ error: 'password_short' });
+    const password_hash = await bcrypt.hash(password, 10);
+    const r = await pool.query(
+      `UPDATE players
+       SET password_hash = $2, reset_token = NULL, reset_expires_at = NULL, updated_at = NOW()
+       WHERE reset_token = $1 AND reset_expires_at > NOW()
+       RETURNING id, username, email, rating, peak_rating, calibration_games_remaining, email_verified`,
+      [token, password_hash]
+    );
+    if (!r.rows.length) return res.status(400).json({ error: 'invalid_or_expired' });
+    const row = r.rows[0];
+    res.json({
+      ok: true,
+      token: signAccessToken(row.id),
+      playerId: row.id,
+      username: row.username,
+      email: row.email,
+      emailVerified: !!row.email_verified,
+      rating: row.rating,
+      peakRating: row.peak_rating,
+      calibrationRemaining: row.calibration_games_remaining
+    });
+  } catch (e) {
+    console.error('reset-password', e);
+    res.status(500).json({ error: 'server' });
+  }
+});
+
+app.post('/auth/resend-verification', rateLimit('resend', 5, 60 * 60 * 1000), async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!isValidEmail(email)) return res.status(400).json({ error: 'invalid_email' });
@@ -1108,6 +1240,7 @@ io.on('connection', (socket) => {
     try {
       let playerId;
       let normalized;
+      let issuedGuestSecret = null;
 
       if (payload && payload.authToken) {
         let decoded;
@@ -1129,10 +1262,14 @@ io.on('connection', (socket) => {
           return;
         }
       } else {
-        playerId = payload?.playerId;
+        playerId = String(payload?.playerId || '').trim();
         const username = payload?.username;
         if (!playerId || !username) {
           socket.emit('error_message', { message: 'playerId и username обязательны' });
+          return;
+        }
+        if (!GUEST_ID_RE.test(playerId)) {
+          socket.emit('error_message', { message: 'Этот игрок входит через аккаунт. Войдите с почтой и паролем.' });
           return;
         }
         normalized = String(username).trim().slice(0, 30);
@@ -1140,16 +1277,51 @@ io.on('connection', (socket) => {
           socket.emit('error_message', { message: 'Никнейм пустой' });
           return;
         }
+        const guestSecret = String(payload?.guestSecret || '');
         try {
-          await pool.query(
-            `
-          INSERT INTO players(id, username)
-          VALUES ($1, $2)
-          ON CONFLICT(id) DO UPDATE
-          SET username = EXCLUDED.username, updated_at = NOW()
-        `,
-            [playerId, normalized]
+          const existing = await pool.query(
+            `SELECT id, email, password_hash, guest_secret_hash FROM players WHERE id = $1`,
+            [playerId]
           );
+          const row = existing.rows[0];
+          if (row && isAccountPlayer(row)) {
+            socket.emit('error_message', { message: 'Этот игрок входит через аккаунт. Войдите с почтой и паролем.' });
+            return;
+          }
+          if (row && row.guest_secret_hash) {
+            const secretOk = guestSecret && await bcrypt.compare(guestSecret, row.guest_secret_hash);
+            if (!secretOk) {
+              socket.emit('error_message', { message: 'Гостевой вход не подтверждён. Обновите страницу.' });
+              return;
+            }
+            await pool.query(
+              `UPDATE players SET username = $2, updated_at = NOW()
+               WHERE id = $1 AND password_hash IS NULL AND (email IS NULL OR TRIM(email) = '')`,
+              [playerId, normalized]
+            );
+          } else {
+            issuedGuestSecret = newGuestSecret();
+            const guestHash = await bcrypt.hash(issuedGuestSecret, 10);
+            if (row) {
+              const claimed = await pool.query(
+                `UPDATE players
+                 SET username = $2, guest_secret_hash = $3, updated_at = NOW()
+                 WHERE id = $1 AND guest_secret_hash IS NULL AND password_hash IS NULL
+                   AND (email IS NULL OR TRIM(email) = '')
+                 RETURNING id`,
+                [playerId, normalized, guestHash]
+              );
+              if (!claimed.rows.length) {
+                socket.emit('error_message', { message: 'Гостевой вход не подтверждён. Обновите страницу.' });
+                return;
+              }
+            } else {
+              await pool.query(
+                `INSERT INTO players(id, username, guest_secret_hash) VALUES ($1, $2, $3)`,
+                [playerId, normalized, guestHash]
+              );
+            }
+          }
         } catch (err) {
           if (err.code === '23505') {
             socket.emit('error_message', {
@@ -1174,7 +1346,8 @@ io.on('connection', (socket) => {
         rating: row.rating,
         calibrationRemaining: row.calibration_games_remaining,
         title: rankTitle(row.rating),
-        emailVerified: !!(row.email && String(row.email).trim() && row.email_verified)
+        emailVerified: !!(row.email && String(row.email).trim() && row.email_verified),
+        ...(issuedGuestSecret ? { guestSecret: issuedGuestSecret } : {})
       });
       emitOnlinePlayersToAll();
     } catch (e) {
@@ -1283,7 +1456,7 @@ io.on('connection', (socket) => {
       const fromPlayer = await pool.query(`SELECT username FROM players WHERE id = $1`, [fromPlayerId]);
       const fromNickname = fromPlayer.rows[0]?.username || 'Игрок';
 
-      io.to(toSocketId).emit('invite_received', { inviteId, fromPlayerId, fromNickname });
+      io.to(toSocketId).emit('invite_received', { inviteId, fromNickname });
       socket.emit('invite_result', { status: 'sent', targetNickname });
 
       setTimeout(() => {
