@@ -1,0 +1,322 @@
+/* Расчёт хода компьютера в фоне. Правила те же, что на доске в index.html. */
+(function (root) {
+  const VALUES = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 100 };
+
+  function onBoard(z, y, x) {
+    return z >= 1 && y >= 1 && x >= 1 && z <= 8 && y <= 8 && x <= 8;
+  }
+  function findPiece(board, z, y, x) {
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.z === z && p.y === y && p.x === x) return p;
+    }
+    return null;
+  }
+  function getKing(board, color) {
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.type === 'king' && p.color === color) return p;
+    }
+    return null;
+  }
+  function pawnDelta(color) { return color === 'white' ? 1 : -1; }
+  function pawnCaptures(z, y, x, color) {
+    const d = pawnDelta(color);
+    return [
+      [z + d, y, x - 1], [z + d, y, x + 1],
+      [z, y + d, x - 1], [z, y + d, x + 1],
+      [z + d, y + d, x - 1], [z + d, y + d, x + 1],
+      [z + d, y + d, x]
+    ];
+  }
+
+  function rawMoves(board, piece) {
+    const res = [];
+    const z = piece.z, y = piece.y, x = piece.x, type = piece.type, color = piece.color;
+    const push = (nz, ny, nx) => {
+      if (!onBoard(nz, ny, nx)) return false;
+      const t = findPiece(board, nz, ny, nx);
+      if (!t) { res.push({ z: nz, y: ny, x: nx }); return true; }
+      if (t.color !== color) { res.push({ z: nz, y: ny, x: nx }); return false; }
+      return false;
+    };
+    const ray = (dz, dy, dx) => {
+      let nz = z, ny = y, nx = x;
+      while (true) {
+        nz += dz; ny += dy; nx += dx;
+        if (!push(nz, ny, nx)) break;
+      }
+    };
+    if (type === 'rook' || type === 'queen') [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach((d) => ray(d[0], d[1], d[2]));
+    if (type === 'bishop' || type === 'queen') [[1, 1, 0], [1, -1, 0], [-1, 1, 0], [-1, -1, 0], [1, 0, 1], [1, 0, -1], [-1, 0, 1], [-1, 0, -1], [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1]].forEach((d) => ray(d[0], d[1], d[2]));
+    if (type === 'bishop' || type === 'queen') [[1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]].forEach((d) => ray(d[0], d[1], d[2]));
+    if (type === 'king') {
+      for (let dz = -1; dz <= 1; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dz || dy || dx) push(z + dz, y + dy, x + dx);
+    }
+    if (type === 'knight') {
+      const off = [[2, 1, 0], [1, 2, 0], [2, 0, 1], [0, 2, 1], [1, 0, 2], [0, 1, 2]];
+      off.forEach((base) => {
+        [[base[0], base[1], base[2]], [-base[0], base[1], base[2]], [base[0], -base[1], base[2]], [base[0], base[1], -base[2]], [-base[0], -base[1], base[2]], [-base[0], base[1], -base[2]], [base[0], -base[1], -base[2]], [-base[0], -base[1], -base[2]]].forEach((d) => push(z + d[0], y + d[1], x + d[2]));
+      });
+    }
+    if (type === 'pawn') {
+      const dz = pawnDelta(color), dy = dz;
+      if (!findPiece(board, z + dz, y, x)) {
+        push(z + dz, y, x);
+        if (!piece.hasMoved && !findPiece(board, z + dz * 2, y, x)) push(z + dz * 2, y, x);
+      }
+      if (!findPiece(board, z, y + dy, x)) {
+        push(z, y + dy, x);
+        if (!piece.hasMoved && !findPiece(board, z, y + dy * 2, x)) push(z, y + dy * 2, x);
+      }
+      if (!findPiece(board, z + dz, y + dy, x)) {
+        push(z + dz, y + dy, x);
+        if (!piece.hasMoved && !findPiece(board, z + dz * 2, y + dy * 2, x)) push(z + dz * 2, y + dy * 2, x);
+      }
+      pawnCaptures(z, y, x, color).forEach((c) => {
+        const t = findPiece(board, c[0], c[1], c[2]);
+        if (t && t.color !== color) push(c[0], c[1], c[2]);
+      });
+      if (board.enPassant) {
+        pawnCaptures(z, y, x, color).forEach((c) => {
+          if (board.enPassant.z === c[0] && board.enPassant.y === c[1] && board.enPassant.x === c[2] && !findPiece(board, c[0], c[1], c[2])) {
+            res.push({ z: c[0], y: c[1], x: c[2], enPassant: true });
+          }
+        });
+      }
+    }
+    return res;
+  }
+
+  function attacked(board, z, y, x, color) {
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color === color) continue;
+      const moves = rawMoves(board, p);
+      for (let j = 0; j < moves.length; j++) if (moves[j].z === z && moves[j].y === y && moves[j].x === x) return true;
+    }
+    return false;
+  }
+
+  function applyMove(board, piece, move) {
+    const state = {
+      z: piece.z, y: piece.y, x: piece.x, type: piece.type, hasMoved: piece.hasMoved,
+      captured: null, rook: null, rookX: 0, rookMoved: false,
+      enPassant: board.enPassant, turn: board.turn
+    };
+    if (move.enPassant && board.enPassant) {
+      state.captured = findPiece(board, board.enPassant.victimZ, board.enPassant.victimY, board.enPassant.victimX);
+    } else {
+      const target = findPiece(board, move.z, move.y, move.x);
+      if (target && target !== piece) state.captured = target;
+    }
+    if (state.captured) board.pieces = board.pieces.filter((p) => p !== state.captured);
+    const fromZ = piece.z, fromY = piece.y, fromX = piece.x;
+    piece.z = move.z; piece.y = move.y; piece.x = move.x; piece.hasMoved = true;
+    if (move.castling) {
+      const rook = findPiece(board, fromZ, fromY, move.rookFromX);
+      if (rook) {
+        state.rook = rook;
+        state.rookX = rook.x;
+        state.rookMoved = rook.hasMoved;
+        rook.x = move.rookTargetX;
+        rook.hasMoved = true;
+      }
+    }
+    if (piece.type === 'pawn' && ((piece.color === 'white' && (piece.z === 8 || piece.y === 8)) || (piece.color === 'black' && (piece.z === 1 || piece.y === 1)))) {
+      piece.type = 'queen';
+    }
+    const doubled = state.type === 'pawn' && (Math.abs(piece.z - fromZ) === 2 || Math.abs(piece.y - fromY) === 2);
+    board.enPassant = doubled ? {
+      z: (fromZ + piece.z) / 2, y: (fromY + piece.y) / 2, x: (fromX + piece.x) / 2,
+      victimZ: piece.z, victimY: piece.y, victimX: piece.x
+    } : null;
+    board.turn = board.turn === 'white' ? 'black' : 'white';
+    return state;
+  }
+
+  function undoMove(board, piece, state) {
+    piece.z = state.z; piece.y = state.y; piece.x = state.x; piece.type = state.type; piece.hasMoved = state.hasMoved;
+    if (state.rook) { state.rook.x = state.rookX; state.rook.hasMoved = state.rookMoved; }
+    if (state.captured) board.pieces.push(state.captured);
+    board.enPassant = state.enPassant;
+    board.turn = state.turn;
+  }
+
+  function legalMoves(board, piece) {
+    const out = [];
+    const raw = rawMoves(board, piece);
+    for (let i = 0; i < raw.length; i++) {
+      const move = raw[i];
+      const state = applyMove(board, piece, move);
+      const king = getKing(board, piece.color);
+      if (!king || !attacked(board, king.z, king.y, king.x, piece.color)) out.push(move);
+      undoMove(board, piece, state);
+    }
+    if (piece.type === 'king' && !piece.hasMoved) {
+      const startZ = piece.color === 'white' ? 1 : 8;
+      const startY = piece.color === 'white' ? 1 : 8;
+      if (piece.z === startZ && piece.y === startY && piece.x === 4) {
+        const tryCastle = (rookX, kingX, rookTargetX, clearFrom, clearTo, safeX) => {
+          const rook = findPiece(board, startZ, startY, rookX);
+          if (!rook || rook.hasMoved || rook.type !== 'rook' || rook.color !== piece.color) return;
+          for (let cx = clearFrom; cx <= clearTo; cx++) if (findPiece(board, startZ, startY, cx)) return;
+          for (let i = 0; i < safeX.length; i++) if (attacked(board, startZ, startY, safeX[i], piece.color)) return;
+          out.push({ z: startZ, y: startY, x: kingX, castling: true, rookFromX: rookX, rookTargetX: rookTargetX });
+        };
+        tryCastle(8, 6, 5, 5, 7, [4, 5, 6]);
+        tryCastle(1, 2, 3, 2, 3, [4, 3, 2]);
+      }
+    }
+    return out;
+  }
+
+  function allMoves(board, color) {
+    const out = [];
+    for (let i = 0; i < board.pieces.length; i++) {
+      const piece = board.pieces[i];
+      if (piece.color !== color) continue;
+      const moves = legalMoves(board, piece);
+      for (let j = 0; j < moves.length; j++) out.push({ piece: piece, move: moves[j] });
+    }
+    return out;
+  }
+
+  function evaluate(board) {
+    let score = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      const sign = p.color === 'black' ? 1 : -1;
+      const val = VALUES[p.type] || 0;
+      score += sign * val;
+      score += sign * ((4.5 - Math.abs(p.z - 4.5)) + (4.5 - Math.abs(p.y - 4.5)) + (4.5 - Math.abs(p.x - 4.5))) * 0.03;
+      if (p.type === 'pawn') {
+        const advanced = p.color === 'black' ? ((8 - p.z) + (8 - p.y)) : ((p.z - 1) + (p.y - 1));
+        score += sign * advanced * 0.04;
+      }
+      if (p.type !== 'king' && attacked(board, p.z, p.y, p.x, p.color === 'black' ? 'white' : 'black') && !attacked(board, p.z, p.y, p.x, p.color)) {
+        score -= sign * val * 0.7;
+      }
+    }
+    const bk = getKing(board, 'black');
+    const wk = getKing(board, 'white');
+    if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
+    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.45;
+    return score;
+  }
+
+  function orderScore(board, item) {
+    const target = findPiece(board, item.move.z, item.move.y, item.move.x);
+    let score = 0;
+    if (target) score += (VALUES[target.type] || 0) * 10 - (VALUES[item.piece.type] || 0);
+    if (item.move.enPassant) score += 8;
+    if (item.piece.type === 'pawn') score += 0.2;
+    return score;
+  }
+
+  function search(board, depth, alpha, beta, maximizing, deadline) {
+    if (Date.now() > deadline || depth === 0) return evaluate(board);
+    const color = maximizing ? 'black' : 'white';
+    const moves = allMoves(board, color);
+    if (!moves.length) {
+      const king = getKing(board, color);
+      if (king && attacked(board, king.z, king.y, king.x, color)) return maximizing ? -1000 - depth : 1000 + depth;
+      return 0;
+    }
+    moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
+    if (maximizing) {
+      let best = -Infinity;
+      for (let i = 0; i < moves.length; i++) {
+        const state = applyMove(board, moves[i].piece, moves[i].move);
+        const score = search(board, depth - 1, alpha, beta, false, deadline);
+        undoMove(board, moves[i].piece, state);
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+        if (beta <= alpha || Date.now() > deadline) break;
+      }
+      return best;
+    }
+    let best = Infinity;
+    for (let i = 0; i < moves.length; i++) {
+      const state = applyMove(board, moves[i].piece, moves[i].move);
+      const score = search(board, depth - 1, alpha, beta, true, deadline);
+      undoMove(board, moves[i].piece, state);
+      if (score < best) best = score;
+      if (best < beta) beta = best;
+      if (beta <= alpha || Date.now() > deadline) break;
+    }
+    return best;
+  }
+
+  function isReverse(item, last) {
+    if (!last) return false;
+    return item.piece.z === last.toZ && item.piece.y === last.toY && item.piece.x === last.toX && item.move.z === last.fromZ && item.move.y === last.fromY && item.move.x === last.fromX;
+  }
+
+  function chooseMove(snapshot, level, timeMs) {
+    const board = {
+      turn: 'black',
+      enPassant: snapshot.enPassant || null,
+      pieces: snapshot.pieces.map((p) => ({ type: p.type, color: p.color, z: p.z, y: p.y, x: p.x, hasMoved: !!p.hasMoved }))
+    };
+    const moves = allMoves(board, 'black');
+    if (!moves.length) return null;
+    const last = snapshot.lastBlack || null;
+    moves.forEach((item) => {
+      item.score = orderScore(board, item);
+      if (isReverse(item, last)) item.score -= 40;
+    });
+    moves.sort((a, b) => b.score - a.score);
+    if (level <= 4) {
+      const span = level === 1 ? moves.length : Math.max(1, Math.floor(moves.length * (level === 2 ? 0.5 : level === 3 ? 0.3 : 0.2)));
+      return pack(moves[Math.floor(Math.random() * span)]);
+    }
+    const deadline = Date.now() + Math.max(200, timeMs || 900);
+    const maxDepth = level >= 10 ? 4 : level >= 7 ? 3 : 2;
+    let best = moves[0];
+    for (let depth = 1; depth <= maxDepth; depth++) {
+      if (Date.now() > deadline) break;
+      let depthBest = null;
+      let depthScore = -Infinity;
+      let finished = 0;
+      for (let i = 0; i < moves.length; i++) {
+        if (Date.now() > deadline && finished) break;
+        const state = applyMove(board, moves[i].piece, moves[i].move);
+        const score = search(board, depth - 1, -Infinity, Infinity, false, deadline);
+        undoMove(board, moves[i].piece, state);
+        finished++;
+        const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
+        if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
+      }
+      if (depthBest && finished >= Math.min(2, moves.length)) best = depthBest;
+      if (Date.now() > deadline) break;
+    }
+    return pack(best);
+  }
+
+  function pack(item) {
+    return {
+      fromZ: item.piece.z, fromY: item.piece.y, fromX: item.piece.x,
+      z: item.move.z, y: item.move.y, x: item.move.x,
+      castling: !!item.move.castling,
+      rookFromX: item.move.rookFromX || 0,
+      rookTargetX: item.move.rookTargetX || 0,
+      enPassant: !!item.move.enPassant
+    };
+  }
+
+  root.BezdnaAi = { chooseMove: chooseMove };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.BezdnaAi;
+})(typeof self !== 'undefined' ? self : global);
+
+if (typeof self !== 'undefined' && typeof importScripts === 'function') {
+  self.onmessage = function (event) {
+    const data = event.data || {};
+    try {
+      const move = self.BezdnaAi.chooseMove(data.board, data.level || 5, data.timeMs || 900);
+      self.postMessage({ id: data.id, move: move });
+    } catch (err) {
+      self.postMessage({ id: data.id, error: String(err && err.message ? err.message : err) });
+    }
+  };
+}

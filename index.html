@@ -4180,7 +4180,61 @@ function selectBestMoveMinimax(moves,depth){
 }
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
-function aiMove(){if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return; aiThinking=true; document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`; aiTimeoutId=setTimeout(()=>{try{aiThinkUntil=Date.now()+(aiLevel>=10?2500:aiLevel>=7?1600:900); const all=[]; for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)}); if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}}catch(e){console.error('AI ERROR:',e);} finally{aiThinkUntil=0; aiThinking=false; document.getElementById('ai-status').textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}},15);}
+let aiWorker=null, aiRequestId=0;
+function aiThinkBudget(){return aiLevel>=10?2500:aiLevel>=7?1600:900;}
+function snapshotForAi(){
+  return {
+    pieces: pieces.filter(p=>p.userData&&!p.userData.spaceDemo).map(p=>({type:p.userData.type,color:p.userData.color,z:p.userData.z,y:p.userData.y,x:p.userData.x,hasMoved:!!p.userData.hasMoved})),
+    enPassant: (enPassantTarget&&enPassantVictim)?{z:enPassantTarget.z,y:enPassantTarget.y,x:enPassantTarget.x,victimZ:enPassantVictim.userData.z,victimY:enPassantVictim.userData.y,victimX:enPassantVictim.userData.x}:null,
+    lastBlack: parseLastBlackMove()
+  };
+}
+function playAiChoice(choice){
+  if(!choice) return false;
+  const piece=find(choice.fromZ,choice.fromY,choice.fromX);
+  if(!piece||piece.userData.color!=='black') return false;
+  const legal=getAllMoves(piece).find(m=>m.z===choice.z&&m.y===choice.y&&m.x===choice.x&&!!m.enPassant===!!choice.enPassant&&!!m.castling===!!choice.castling);
+  if(!legal) return false;
+  makeMove(piece,legal);
+  return true;
+}
+function finishAiThink(){aiThinkUntil=0; aiThinking=false; const el=document.getElementById('ai-status'); if(el) el.textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}
+function aiMoveFallback(){
+  try{
+    aiThinkUntil=Date.now()+aiThinkBudget();
+    const all=[];
+    for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)});
+    if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}
+  }catch(e){console.error('AI ERROR:',e);}
+  finally{finishAiThink();}
+}
+function ensureAiWorker(){
+  if(aiWorker||typeof Worker==='undefined') return aiWorker;
+  try{
+    aiWorker=new Worker('bezdna-ai-worker.js');
+    aiWorker.onmessage=(event)=>{
+      const data=event.data||{};
+      if(data.id!==aiRequestId) return;
+      if(data.error||!data.move){aiMoveFallback(); return;}
+      try{if(!playAiChoice(data.move)){aiMoveFallback(); return;}}catch(e){console.error('AI ERROR:',e); aiMoveFallback(); return;}
+      finishAiThink();
+    };
+    aiWorker.onerror=()=>{aiWorker=null; if(aiThinking) aiMoveFallback();};
+  }catch(e){aiWorker=null;}
+  return aiWorker;
+}
+function aiMove(){
+  if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return;
+  aiThinking=true;
+  document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`;
+  const worker=ensureAiWorker();
+  if(!worker){aiTimeoutId=setTimeout(aiMoveFallback,15); return;}
+  const id=++aiRequestId;
+  aiTimeoutId=setTimeout(()=>{
+    if(id!==aiRequestId||!aiThinking) return;
+    worker.postMessage({id:id,board:snapshotForAi(),level:aiLevel,timeMs:aiThinkBudget()});
+  },15);
+}
 
 function saveState(){
   const state = {
