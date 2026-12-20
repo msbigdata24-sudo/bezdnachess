@@ -102,8 +102,26 @@
 <!-- Telegram SDK загружаем позже и неблокирующе -->
 
 <style>
-*{-webkit-tap-highlight-color:transparent;touch-action:none}
+*{-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;font-family:'Courier New',monospace;background:#000;color:#0f0;user-select:none;-webkit-user-select:none;text-transform:uppercase}
+canvas,#game-page{touch-action:none}
+#menu-drawer,#menu-drawer *,
+#tutorial-page,#tutorial-page *,
+#rules-page,#rules-page *,
+#about-page,#about-page *,
+#rating-page,#rating-page *,
+#tournament-page,#tournament-page *,
+#network-modal,#network-modal *,
+#subscription-modal,#subscription-modal *,
+#donation-modal,#donation-modal *,
+#gift-modal,#gift-modal *,
+#feedback-modal,#feedback-modal *,
+#interactive-tutorial-modal,#interactive-tutorial-modal *,
+#history-panel,#history-panel *,
+#history-list,#piece-moves-list,#online-players-box{
+  touch-action:pan-y;
+}
+#tournament-page .tn-table-wrap{touch-action:pan-x pan-y}
 
 #main-menu{position:fixed;top:0;left:0;width:100%;background:rgba(0,0,0,0.96);border-bottom:1px solid #0f0;padding:4px 8px;z-index:7600;display:flex;align-items:center;gap:8px;height:38px;box-sizing:border-box}
 #menu-toggle{background:transparent;color:#0f0;border:1px solid #0f0;padding:2px 10px;font-family:'Courier New',monospace;font-size:18px;line-height:1;cursor:pointer;touch-action:manipulation}
@@ -112,7 +130,7 @@ body{margin:0;overflow:hidden;font-family:'Courier New',monospace;background:#00
 #seo-nav a{color:#88ff88;font-size:11px;text-decoration:none;white-space:nowrap;touch-action:manipulation}
 #seo-drawer-note{margin:4px 2px 2px;color:#9ad79a;font-size:11px;line-height:1.35;text-transform:none}
 #seo-nav a:hover{color:#0f0;text-decoration:underline}
-#menu-drawer{position:fixed;top:42px;left:8px;width:230px;max-height:78vh;overflow-y:auto;background:rgba(0,0,0,0.96);border:1px solid #0f0;border-radius:8px;padding:8px;z-index:7590;display:none;flex-direction:column;gap:6px}
+#menu-drawer{position:fixed;top:42px;left:8px;width:230px;max-height:78vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(0,0,0,0.96);border:1px solid #0f0;border-radius:8px;padding:8px;z-index:7590;display:none;flex-direction:column;gap:6px}
 #menu-drawer.open{display:flex}
 .menu-btn{background:transparent;color:#0f0;border:1px solid #0f0;padding:6px 10px;font-family:'Courier New',monospace;font-size:12px;cursor:pointer;text-shadow:0 0 3px #0f0;transition:all 0.3s;white-space:nowrap;touch-action:manipulation;text-align:left}
 a.menu-btn{display:block;text-decoration:none;box-sizing:border-box}
@@ -154,6 +172,7 @@ a.menu-btn{display:block;text-decoration:none;box-sizing:border-box}
   overflow-x:hidden;
   touch-action:pan-y;
   -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
 }
 #tutorial-page > div, #rules-page > div, #about-page > div, #rating-page > div, #tournament-page > div{
   padding:24px 30px 40px !important;
@@ -363,8 +382,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #captures-panel .captures-icons{color:#f5d742;word-break:break-word}
 
 #subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
-#subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px}
-#network-content,#subscription-content{max-height:90vh;overflow-y:auto;box-sizing:border-box}
+#subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+#network-content,#subscription-content{max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box}
 #match-ready-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:8000;justify-content:center;align-items:center}
 #match-ready-card{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:28px 24px;text-align:center;max-width:420px;width:90%;box-sizing:border-box}
 #match-ready-title{font-size:20px;color:gold;margin-bottom:10px;text-shadow:0 0 5px gold}
@@ -394,7 +413,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .control-btn:hover{background:#0f0;color:#000}
 .control-btn.disabled{opacity:0.5;cursor:not-allowed;border-color:#666;color:#666}
 .control-btn.disabled:hover{background:#111;color:#666}
-#feedback-content{background:#10141f;border:2px solid #0f0;border-radius:10px;padding:14px;max-width:460px;width:min(92vw,460px);box-shadow:0 0 22px rgba(0,255,0,0.28)}
+#feedback-content{background:#10141f;border:2px solid #0f0;border-radius:10px;padding:14px;max-width:460px;width:min(92vw,460px);max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 0 22px rgba(0,255,0,0.28)}
 #feedback-title{color:#0f0;font-size:14px;margin-bottom:10px;text-shadow:0 0 6px rgba(0,255,0,0.35)}
 #feedback-form{display:flex;flex-direction:column;gap:8px}
 .feedback-row{display:flex;gap:8px}
@@ -492,7 +511,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #menu-toggle{padding:2px 8px;font-size:16px}
   #top-strip-title{font-size:10px}
   #seo-nav{display:none}
-  #menu-drawer{top:38px;left:5px;width:210px;max-height:72vh;padding:6px}
+  #menu-drawer{top:38px;left:5px;width:min(210px, calc(100vw - 10px));max-height:calc(100dvh - 48px);padding:6px}
   .menu-btn{font-size:11px;padding:5px 8px}
   #stats-panel{bottom:24px;right:5px;padding:5px 6px;min-width:96px}
   #captures-panel{left:5px;bottom:46px;max-width:170px;padding:4px 6px}
@@ -4698,7 +4717,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #puzzle-bank, #puzzle-hud'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
   );
 }
 
