@@ -447,6 +447,8 @@
     '✅ Аккаунт создан. Проверьте почту и подтвердите email.': '✅ Account created. Check email and confirm it.',
     'Аккаунт создан. Письмо не ушло. Попробуйте «Выслать ссылку снова» чуть позже.': 'Account created. The email did not go out. Try “Send the link again” a bit later.',
     'Письмо не ушло. Попробуйте ещё раз чуть позже.': 'The email did not go out. Try again a bit later.',
+    'Проверьте почту. Если адрес свободен, придёт ссылка подтверждения. Если аккаунт уже есть, придёт другое письмо.': 'Check your email. If the address is free, a confirmation link will arrive. If the account already exists, a different letter will arrive.',
+    'Если такой email есть и ещё не подтверждён, ссылка отправлена. Проверьте почту.': 'If that email exists and is not confirmed yet, a link has been sent. Check your email.',
     'Без автосписания: год от оплаты, потом прежняя сила AI.': 'No auto-renewal: one year from payment, then previous AI strength.',
     'Опишите баг или идею. Это отправится разработчику на почту.': 'Describe a bug or idea. It will be emailed to the developer.',
     'Для бага опишите шаги воспроизведения (хотя бы 20 символов).': 'For a bug, describe the steps to reproduce (at least 20 characters).',

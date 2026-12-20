@@ -459,6 +459,23 @@ async function sendPasswordResetEmail(toEmail, token) {
   }
 }
 
+async function sendExistingAccountEmail(toEmail) {
+  const subject = 'Бездна — этот email уже есть';
+  const text = `Здравствуйте!\n\nКто-то пытался зарегистрировать аккаунт Бездна на этот адрес. Аккаунт уже есть.\n\nЕсли это вы, просто войдите на ${FRONTEND_BASE_URL}/. Если забыли пароль, нажмите на сайте «Забыли пароль».\n\nЕсли это не вы, ничего делать не нужно.\n`;
+  const html = `<p>Кто-то пытался зарегистрировать аккаунт <strong>Бездна</strong> на этот адрес. Аккаунт уже есть.</p><p>Если это вы, войдите на <a href="${FRONTEND_BASE_URL}/">${FRONTEND_BASE_URL}/</a>. Если забыли пароль, нажмите на сайте «Забыли пароль».</p><p>Если это не вы, ничего делать не нужно.</p>`;
+  if (!mailTransport || !MAIL_FROM) {
+    console.warn('[bezdna-api] Письмо о существующем аккаунте не отправлено (нет SMTP_URL или MAIL_FROM).');
+    return { sent: false };
+  }
+  try {
+    await mailTransport.sendMail({ from: MAIL_FROM, to: toEmail, subject, text, html });
+    return { sent: true };
+  } catch (e) {
+    console.error('[bezdna-api] existing-account mail failed:', e.message);
+    return { sent: false };
+  }
+}
+
 async function sendVerificationEmail(toEmail, token) {
   const verifyUrl = `${FRONTEND_BASE_URL}/?verify_email=${encodeURIComponent(token)}`;
   const subject = 'Бездна — подтвердите email';
@@ -1157,40 +1174,56 @@ app.post('/auth/register', rateLimit('register', 8, 60 * 60 * 1000), async (req,
     if (password.length < 8) return res.status(400).json({ error: 'password_short' });
     if (username.length < 2) return res.status(400).json({ error: 'username_short' });
 
+    const emailUsed = await pool.query(
+      `SELECT 1 FROM players WHERE LOWER(TRIM(email)) = $1 LIMIT 1`,
+      [email]
+    );
+    if (emailUsed.rows.length) {
+      await bcrypt.hash(password, 10);
+      const mail = await sendExistingAccountEmail(email);
+      return res.json({ ok: true, emailSent: mail.sent });
+    }
+
     const taken = await pool.query(
       `SELECT 1 FROM players WHERE LOWER(TRIM(username)) = LOWER(TRIM($1)) LIMIT 1`,
       [username]
     );
     if (taken.rows.length) return res.status(409).json({ error: 'username_taken' });
 
-    const emailUsed = await pool.query(
-      `SELECT 1 FROM players WHERE LOWER(TRIM(email)) = $1 LIMIT 1`,
-      [email]
-    );
-    if (emailUsed.rows.length) return res.status(409).json({ error: 'email_taken' });
-
     const playerId = uuidv4();
     const password_hash = await bcrypt.hash(password, 10);
     const verification_token = crypto.randomBytes(32).toString('hex');
     const verification_expires_at = new Date(Date.now() + 48 * 60 * 60 * 1000);
 
-    await pool.query(
-      `INSERT INTO players(
-        id, username, email, password_hash, email_verified,
-        verification_token, verification_expires_at
-      ) VALUES ($1,$2,$3,$4,false,$5,$6)`,
-      [playerId, username, email, password_hash, verification_token, verification_expires_at]
-    );
+    try {
+      await pool.query(
+        `INSERT INTO players(
+          id, username, email, password_hash, email_verified,
+          verification_token, verification_expires_at
+        ) VALUES ($1,$2,$3,$4,false,$5,$6)`,
+        [playerId, username, email, password_hash, verification_token, verification_expires_at]
+      );
+    } catch (e) {
+      if (e.code === '23505') {
+        const emailAgain = await pool.query(
+          `SELECT 1 FROM players WHERE LOWER(TRIM(email)) = $1 LIMIT 1`,
+          [email]
+        );
+        if (emailAgain.rows.length) {
+          const mail = await sendExistingAccountEmail(email);
+          return res.json({ ok: true, emailSent: mail.sent });
+        }
+        return res.status(409).json({ error: 'username_taken' });
+      }
+      throw e;
+    }
 
     const mail = await sendVerificationEmail(email, verification_token);
     res.json({
       ok: true,
-      playerId,
-      username,
       emailSent: mail.sent
     });
   } catch (e) {
-    if (e.code === '23505') return res.status(409).json({ error: 'conflict' });
     console.error('register', e);
     res.status(500).json({ error: 'server' });
   }
@@ -1331,8 +1364,8 @@ app.post('/auth/resend-verification', rateLimit('resend', 5, 60 * 60 * 1000), as
       `UPDATE players SET verification_token = $2, verification_expires_at = $3, updated_at = NOW() WHERE id = $1`,
       [row.id, verification_token, verification_expires_at]
     );
-    const mail = await sendVerificationEmail(email, verification_token);
-    res.json({ ok: true, emailSent: mail.sent });
+    await sendVerificationEmail(email, verification_token);
+    res.json({ ok: true });
   } catch (e) {
     console.error('resend', e);
     res.status(500).json({ error: 'server' });

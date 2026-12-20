@@ -1818,15 +1818,12 @@ async function registerNetworkAccount() {
   try {
     setNetworkAuthStatus(t('Регистрируем аккаунт...'));
     const data = await postOnlineAuth('/auth/register', { username, email, password });
-    localStorage.setItem(ONLINE_PLAYER_ID_KEY, data.playerId);
-    localStorage.setItem(ONLINE_PLAYER_NAME_KEY, data.username || username);
     localStorage.setItem(ONLINE_AUTH_EMAIL_KEY, email);
-    localStorage.setItem(ONLINE_AUTH_VERIFIED_KEY, '0');
     renderNetworkAuthPanel();
     setNetworkAuthStatus(
       data.emailSent
-        ? t('✅ Аккаунт создан. Проверьте почту и подтвердите email.')
-        : t('Аккаунт создан. Письмо не ушло. Попробуйте «Выслать ссылку снова» чуть позже.'),
+        ? t('Проверьте почту. Если адрес свободен, придёт ссылка подтверждения. Если аккаунт уже есть, придёт другое письмо.')
+        : t('Письмо не ушло. Попробуйте ещё раз чуть позже.'),
       !data.emailSent
     );
   } catch (e) {
@@ -1859,13 +1856,8 @@ async function resendNetworkVerification() {
   }
   try {
     setNetworkAuthStatus(t('Отправляем ссылку подтверждения...'));
-    const data = await postOnlineAuth('/auth/resend-verification', { email });
-    setNetworkAuthStatus(
-      data.emailSent
-        ? t('✅ Ссылка отправлена. Проверьте почту.')
-        : t('Письмо не ушло. Попробуйте ещё раз чуть позже.'),
-      !data.emailSent
-    );
+    await postOnlineAuth('/auth/resend-verification', { email });
+    setNetworkAuthStatus(t('Если такой email есть и ещё не подтверждён, ссылка отправлена. Проверьте почту.'));
   } catch (e) {
     setNetworkAuthStatus(e.message, true);
   }
