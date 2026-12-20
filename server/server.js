@@ -223,6 +223,22 @@ async function initDb() {
     `CREATE UNIQUE INDEX IF NOT EXISTS sub_claims_order_id_uidx ON sub_claims (order_id) WHERE order_id IS NOT NULL;`
   );
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tournament_entries (
+      tournament_id TEXT NOT NULL,
+      player_id TEXT NOT NULL,
+      username TEXT NOT NULL,
+      claim_id TEXT NOT NULL,
+      points NUMERIC NOT NULL DEFAULT 0,
+      games INTEGER NOT NULL DEFAULT 0,
+      joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (tournament_id, player_id)
+    );
+  `);
+  await pool.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS tournament_entries_claim_uidx ON tournament_entries (tournament_id, claim_id);`
+  );
+
   console.log('DB ready');
 }
 
@@ -439,6 +455,47 @@ function bearerToken(req) {
   const h = req.headers.authorization || '';
   const m = /^Bearer\s+(.+)$/i.exec(h);
   return m ? m[1].trim() : '';
+}
+
+const FIRST_TOURNAMENT_ID = 'first';
+
+async function playerFromAccessToken(req) {
+  const token = bearerToken(req);
+  if (!token) return null;
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (!payload || payload.typ !== 'access' || !payload.sub) return null;
+    const r = await pool.query(
+      `SELECT id, username, email, email_verified FROM players WHERE id = $1`,
+      [payload.sub]
+    );
+    return r.rows[0] || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function readTournamentTable(playerId) {
+  const r = await pool.query(
+    `SELECT player_id, username, points, games
+     FROM tournament_entries
+     WHERE tournament_id = $1
+     ORDER BY points DESC, games ASC, joined_at ASC`,
+    [FIRST_TOURNAMENT_ID]
+  );
+  const entries = r.rows.map((row, index) => ({
+    place: index + 1,
+    username: row.username,
+    points: Number(row.points) || 0,
+    games: Number(row.games) || 0,
+    you: !!(playerId && row.player_id === playerId)
+  }));
+  return {
+    ok: true,
+    tournamentId: FIRST_TOURNAMENT_ID,
+    registrationOpen: true,
+    entries
+  };
 }
 
 async function sendPasswordResetEmail(toEmail, token) {
@@ -1029,6 +1086,63 @@ async function readVisitStats(client) {
     online: onlineNowCount()
   };
 }
+
+app.get('/tournament', async (req, res) => {
+  try {
+    const player = await playerFromAccessToken(req);
+    res.json(await readTournamentTable(player && player.id));
+  } catch (e) {
+    console.error('tournament', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+app.post('/tournament/join', rateLimit('tournament-join', 12, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const player = await playerFromAccessToken(req);
+    if (!player) return res.status(401).json({ ok: false, error: 'login_required' });
+    if (!(player.email && String(player.email).trim() && player.email_verified)) {
+      return res.status(403).json({ ok: false, error: 'email_required' });
+    }
+    const claimId = String(req.body?.claimId || '').trim().toLowerCase();
+    if (!/^[a-f0-9-]{36}$/.test(claimId)) {
+      return res.status(400).json({ ok: false, error: 'subscription_required' });
+    }
+    const claim = await pool.query(
+      `SELECT status, until_ms FROM sub_claims WHERE claim_id = $1`,
+      [claimId]
+    );
+    const row = claim.rows[0];
+    const until = row ? Number(row.until_ms) || 0 : 0;
+    if (!row || row.status !== 'paid' || !(until > Date.now())) {
+      return res.status(403).json({ ok: false, error: 'subscription_required' });
+    }
+    const existing = await pool.query(
+      `SELECT player_id FROM tournament_entries WHERE tournament_id = $1 AND player_id = $2`,
+      [FIRST_TOURNAMENT_ID, player.id]
+    );
+    if (!existing.rows[0]) {
+      const claimUsed = await pool.query(
+        `SELECT player_id FROM tournament_entries WHERE tournament_id = $1 AND claim_id = $2`,
+        [FIRST_TOURNAMENT_ID, claimId]
+      );
+      if (claimUsed.rows[0] && claimUsed.rows[0].player_id !== player.id) {
+        return res.status(409).json({ ok: false, error: 'claim_used' });
+      }
+      await pool.query(
+        `INSERT INTO tournament_entries (tournament_id, player_id, username, claim_id)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (tournament_id, player_id) DO NOTHING`,
+        [FIRST_TOURNAMENT_ID, player.id, player.username, claimId]
+      );
+    }
+    const table = await readTournamentTable(player.id);
+    res.json({ ...table, joined: true });
+  } catch (e) {
+    console.error('tournament/join', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
 
 app.get('/stats/visit', async (_req, res) => {
   try {

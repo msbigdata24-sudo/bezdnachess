@@ -1098,7 +1098,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <h1>Первый турнир Бездны</h1>
     <div class="tn-prize">100 000 ₽</div>
     <p style="margin:0 0 8px;">Вход: только с годовой подпиской</p>
-    <div class="tn-status" id="tournament-status">Статус: запись ещё не открыта</div>
+    <div class="tn-status" id="tournament-status">Статус: проверяем запись</div>
     <p style="max-width:720px;margin:0 auto 14px;">Таблицу можно смотреть без оплаты. Сесть за доску — только с живой годовой подпиской.</p>
     <div class="tn-actions" id="tournament-actions"></div>
     <div class="tn-block">
@@ -1122,7 +1122,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
         </tbody>
       </table>
       </div>
-      <div class="tn-empty">Запись ещё не открыта — в таблице пока пусто.</div>
+      <div class="tn-empty" id="tournament-empty">Загружаем таблицу.</div>
     </div>
     <div class="tn-block">
       <h2>Пары тура</h2>
@@ -1136,7 +1136,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     </div>
     <div class="tn-block">
       <h2>Если записалось мало</h2>
-      <p style="margin:0;">Если игроков с подпиской будет мало, турнир не стартует. Точное число скажем до открытия записи.</p>
+      <p style="margin:0;">Если игроков с подпиской будет мало, турнир не стартует. Пары появятся, когда начнётся первый тур.</p>
     </div>
     <p id="tournament-join-note" style="max-width:720px;margin:0 auto 12px;color:#f5d742;min-height:18px;"></p>
     <button class="menu-btn" onclick="showPage('game')" style="margin-top:8px;">← ВЕРНУТЬСЯ К ИГРЕ</button>
@@ -3181,10 +3181,24 @@ function showBattleFeed(text) {
   }, 1800);
 }
 
+let tournamentJoined = false;
+let tournamentTableReady = false;
+
+function tournamentEscape(text) {
+  return String(text || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function setTournamentNote(text) {
+  const note = document.getElementById('tournament-join-note');
+  if (note) note.textContent = text || '';
+}
+
 function renderTournamentActions() {
   const box = document.getElementById('tournament-actions');
   if (!box) return;
-  if (hasSubscription) {
+  if (tournamentJoined) {
+    box.innerHTML = '<button class="subscription-btn" type="button" onclick="scrollTournamentTable()">ВЫ ЗАПИСАНЫ</button>';
+  } else if (hasSubscription) {
     box.innerHTML = '<button class="subscription-btn" type="button" onclick="tournamentJoinClick()">ЗАПИСАТЬСЯ В ТУРНИР</button>';
   } else {
     box.innerHTML = '<button class="menu-btn" type="button" onclick="scrollTournamentTable()">СМОТРЕТЬ ТАБЛИЦУ</button>'
@@ -3193,10 +3207,46 @@ function renderTournamentActions() {
   if (typeof applyDomI18n === 'function') applyDomI18n();
 }
 
+function renderTournamentTable(entries) {
+  const body = document.getElementById('tournament-table-body');
+  const empty = document.getElementById('tournament-empty');
+  if (!body) return;
+  if (!entries || !entries.length) {
+    body.innerHTML = '<tr><td colspan="4">' + tournamentEscape(t('Пока никого нет')) + '</td></tr>';
+    if (empty) empty.textContent = t('Пока никто не записался.');
+    return;
+  }
+  body.innerHTML = entries.map((row) => '<tr><td>' + row.place + '</td><td>' + tournamentEscape(row.username) + (row.you ? ' · ' + tournamentEscape(t('вы')) : '') + '</td><td>' + row.points + '</td><td>' + row.games + '</td></tr>').join('');
+  if (empty) empty.textContent = t('Запись открыта. Очки появятся после партий.');
+}
+
 function renderTournamentPage() {
   renderTournamentActions();
-  const note = document.getElementById('tournament-join-note');
-  if (note) note.textContent = '';
+  setTournamentNote('');
+  loadTournamentTable();
+}
+
+async function loadTournamentTable() {
+  const status = document.getElementById('tournament-status');
+  const token = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY) || '';
+  try {
+    const res = await fetch(`${ONLINE_API_URL}/tournament`, {
+      headers: token ? { Authorization: 'Bearer ' + token } : {}
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || 'server');
+    tournamentTableReady = true;
+    tournamentJoined = !!(data.entries || []).some((row) => row.you);
+    if (status) status.textContent = t(data.registrationOpen ? 'Статус: запись открыта' : 'Статус: запись ещё не открыта');
+    renderTournamentTable(data.entries || []);
+    renderTournamentActions();
+  } catch (e) {
+    tournamentTableReady = false;
+    if (status) status.textContent = t('Статус: запись ещё не открыта');
+    const empty = document.getElementById('tournament-empty');
+    if (empty) empty.textContent = t('Таблицу сейчас не удалось загрузить.');
+    setTournamentNote(t('Сервер турнира ещё не обновлён. Таблицу можно смотреть, запись заработает после обновления сервера.'));
+  }
 }
 
 function scrollTournamentTable() {
@@ -3204,13 +3254,69 @@ function scrollTournamentTable() {
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function tournamentJoinClick() {
+function openTournamentAccount() {
+  showPage('game');
+  document.body.classList.remove('right-panel-collapsed');
+  const box = document.getElementById('network-auth-box');
+  if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function tournamentJoinClick() {
   if (!hasSubscription) {
     openTournamentNeedSub();
     return;
   }
-  const note = document.getElementById('tournament-join-note');
-  if (note) note.textContent = t('Запись в турнир ещё не открыта. Таблицу уже можно смотреть.');
+  const token = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY) || '';
+  const verified = localStorage.getItem(ONLINE_AUTH_VERIFIED_KEY) === '1';
+  if (!token) {
+    setTournamentNote(t('Чтобы записаться, войдите в аккаунт. Сейчас откроется блок аккаунта.'));
+    openTournamentAccount();
+    return;
+  }
+  if (!verified) {
+    setTournamentNote(t('Чтобы записаться, подтвердите почту аккаунта.'));
+    return;
+  }
+  const claimId = typeof readSubClaim === 'function' ? readSubClaim() : '';
+  if (!claimId) {
+    setTournamentNote(t('Подписка на этом устройстве не найдена. Откройте окно подписки и проверьте, что год действует.'));
+    return;
+  }
+  setTournamentNote(t('Записываем...'));
+  try {
+    const res = await fetch(`${ONLINE_API_URL}/tournament/join`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ claimId })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 404) {
+      setTournamentNote(t('Сервер турнира ещё не обновлён. Таблицу можно смотреть, запись заработает после обновления сервера.'));
+      return;
+    }
+    if (!res.ok || !data.ok) {
+      const map = {
+        login_required: 'Чтобы записаться, войдите в аккаунт. Сейчас откроется блок аккаунта.',
+        email_required: 'Чтобы записаться, подтвердите почту аккаунта.',
+        subscription_required: 'Для записи нужна живая годовая подписка на этом устройстве.',
+        claim_used: 'Эта подписка уже записана на другой аккаунт.',
+        too_many: 'Слишком много попыток. Подождите и нажмите ещё раз.'
+      };
+      setTournamentNote(t(map[data.error] || 'Записаться не получилось. Попробуйте ещё раз.'));
+      if (data.error === 'login_required') openTournamentAccount();
+      return;
+    }
+    tournamentJoined = true;
+    tournamentTableReady = true;
+    const status = document.getElementById('tournament-status');
+    if (status) status.textContent = t('Статус: запись открыта');
+    renderTournamentTable(data.entries || []);
+    renderTournamentActions();
+    setTournamentNote(t('Вы записаны в турнир.'));
+    scrollTournamentTable();
+  } catch (e) {
+    setTournamentNote(t('Записаться не получилось. Попробуйте ещё раз.'));
+  }
 }
 
 function openTournamentNeedSub() {

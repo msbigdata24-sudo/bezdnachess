@@ -583,6 +583,8 @@
     'Первый турнир Бездны': 'First Bezdna tournament',
     'Вход: только с годовой подпиской': 'Entry: yearly subscription only',
     'Статус: запись ещё не открыта': 'Status: registration is not open yet',
+    'Статус: проверяем запись': 'Status: checking registration',
+    'Статус: запись открыта': 'Status: registration is open',
     'Таблицу можно смотреть без оплаты. Сесть за доску — только с живой годовой подпиской.':
       'Anyone can view the table. Sitting at the board needs a live yearly subscription.',
     'Правила': 'Rules',
@@ -599,6 +601,11 @@
     'Партии': 'Games',
     'Пока никого нет': 'Nobody yet',
     'Запись ещё не открыта — в таблице пока пусто.': 'Registration is not open yet — the table is still empty.',
+    'Загружаем таблицу.': 'Loading the table.',
+    'Таблицу сейчас не удалось загрузить.': 'The table could not be loaded just now.',
+    'Пока никто не записался.': 'Nobody has signed up yet.',
+    'Запись открыта. Очки появятся после партий.': 'Registration is open. Points will appear after the games.',
+    'вы': 'you',
     'Пары тура': 'Round pairings',
     'Пары появятся, когда начнётся тур.': 'Pairings will appear when the round starts.',
     'Призы': 'Prizes',
@@ -606,13 +613,33 @@
     '2 место — 30 000 ₽': '2nd place — 30,000 ₽',
     '3 место — 20 000 ₽': '3rd place — 20,000 ₽',
     'Если записалось мало': 'If too few sign up',
-    'Если игроков с подпиской будет мало, турнир не стартует. Точное число скажем до открытия записи.':
-      'If too few players have a subscription, the tournament will not start. We will name the exact number before registration opens.',
+    'Если игроков с подпиской будет мало, турнир не стартует. Пары появятся, когда начнётся первый тур.':
+      'If too few players have a subscription, the tournament will not start. Pairings will appear when the first round starts.',
     'СМОТРЕТЬ ТАБЛИЦУ': 'VIEW TABLE',
     'КУПИТЬ ПОДПИСКУ, ЧТОБЫ ИГРАТЬ': 'BUY A SUBSCRIPTION TO PLAY',
     'ЗАПИСАТЬСЯ В ТУРНИР': 'SIGN UP FOR THE TOURNAMENT',
+    'ВЫ ЗАПИСАНЫ': 'YOU ARE SIGNED UP',
     'Запись в турнир ещё не открыта. Таблицу уже можно смотреть.':
       'Tournament registration is not open yet. You can already view the table.',
+    'Сервер турнира ещё не обновлён. Таблицу можно смотреть, запись заработает после обновления сервера.':
+      'The tournament server is not updated yet. You can view the table; sign-up will work after the server update.',
+    'Чтобы записаться, войдите в аккаунт. Сейчас откроется блок аккаунта.':
+      'To sign up, log in to your account. The account box will open now.',
+    'Чтобы записаться, подтвердите почту аккаунта.':
+      'To sign up, confirm the account email.',
+    'Подписка на этом устройстве не найдена. Откройте окно подписки и проверьте, что год действует.':
+      'No subscription was found on this device. Open the subscription window and check that the year is active.',
+    'Записываем...': 'Signing up...',
+    'Для записи нужна живая годовая подписка на этом устройстве.':
+      'Sign-up needs a live yearly subscription on this device.',
+    'Эта подписка уже записана на другой аккаунт.':
+      'This subscription is already signed up on another account.',
+    'Слишком много попыток. Подождите и нажмите ещё раз.':
+      'Too many attempts. Wait and press again.',
+    'Записаться не получилось. Попробуйте ещё раз.':
+      'Sign-up did not work. Try again.',
+    'Вы записаны в турнир.':
+      'You are signed up for the tournament.',
     'Турнирная таблица открыта всем.': 'The tournament table is open to everyone.',
     'Чтобы сесть за доску, нужна годовая подписка — 10 000 ₽.':
       'To sit at the board you need a yearly subscription — 10,000 ₽.',
