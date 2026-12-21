@@ -195,13 +195,17 @@
         score += sign * advanced * 0.04;
       }
       if (p.type !== 'king' && attacked(board, p.z, p.y, p.x, p.color === 'black' ? 'white' : 'black') && !attacked(board, p.z, p.y, p.x, p.color)) {
-        score -= sign * val * 0.7;
+        score -= sign * val;
       }
     }
     const bk = getKing(board, 'black');
     const wk = getKing(board, 'white');
     if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
-    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.45;
+    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.8;
+    const whiteLeft = board.pieces.filter((p) => p.color === 'white' && p.type !== 'king').length;
+    if (wk && whiteLeft <= 1) {
+      score += (26 - legalMoves(board, wk).length) * 0.08;
+    }
     return score;
   }
 
@@ -211,11 +215,62 @@
     if (target) score += (VALUES[target.type] || 0) * 10 - (VALUES[item.piece.type] || 0);
     if (item.move.enPassant) score += 8;
     if (item.piece.type === 'pawn') score += 0.2;
+    if (item.givesCheck) score += 6;
     return score;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline) {
-    if (Date.now() > deadline || depth === 0) return evaluate(board);
+  let searchAborted = false;
+
+  function captureMoves(board, color) {
+    return allMoves(board, color).filter((item) => item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
+  }
+
+  function quiesce(board, alpha, beta, maximizing, deadline, left) {
+    const stand = evaluate(board);
+    if (left <= 0 || Date.now() > deadline) {
+      if (Date.now() > deadline) searchAborted = true;
+      return stand;
+    }
+    if (maximizing) {
+      if (stand >= beta) return stand;
+      if (stand > alpha) alpha = stand;
+      const moves = captureMoves(board, 'black');
+      moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
+      let best = stand;
+      for (let i = 0; i < moves.length; i++) {
+        if (Date.now() > deadline) { searchAborted = true; break; }
+        const state = applyMove(board, moves[i].piece, moves[i].move);
+        const score = quiesce(board, alpha, beta, false, deadline, left - 1);
+        undoMove(board, moves[i].piece, state);
+        if (score > best) best = score;
+        if (best > alpha) alpha = best;
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
+    if (stand <= alpha) return stand;
+    if (stand < beta) beta = stand;
+    const moves = captureMoves(board, 'white');
+    moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
+    let best = stand;
+    for (let i = 0; i < moves.length; i++) {
+      if (Date.now() > deadline) { searchAborted = true; break; }
+      const state = applyMove(board, moves[i].piece, moves[i].move);
+      const score = quiesce(board, alpha, beta, true, deadline, left - 1);
+      undoMove(board, moves[i].piece, state);
+      if (score < best) best = score;
+      if (best < beta) beta = best;
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
+
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft) {
+    if (Date.now() > deadline) {
+      searchAborted = true;
+      return evaluate(board);
+    }
+    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft);
     const color = maximizing ? 'black' : 'white';
     const moves = allMoves(board, color);
     if (!moves.length) {
@@ -228,23 +283,25 @@
       let best = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, beta, false, deadline);
+        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft);
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
         if (beta <= alpha || Date.now() > deadline) break;
       }
+      if (Date.now() > deadline) searchAborted = true;
       return best;
     }
     let best = Infinity;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = search(board, depth - 1, alpha, beta, true, deadline);
+      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft);
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
       if (beta <= alpha || Date.now() > deadline) break;
     }
+    if (Date.now() > deadline) searchAborted = true;
     return best;
   }
 
@@ -253,15 +310,53 @@
     return item.piece.z === last.toZ && item.piece.y === last.toY && item.piece.x === last.toX && item.move.z === last.fromZ && item.move.y === last.fromY && item.move.x === last.fromX;
   }
 
+  function markChecks(board, moves) {
+    for (let i = 0; i < moves.length; i++) {
+      const state = applyMove(board, moves[i].piece, moves[i].move);
+      const king = getKing(board, 'white');
+      moves[i].givesCheck = !!(king && attacked(board, king.z, king.y, king.x, 'white'));
+      undoMove(board, moves[i].piece, state);
+    }
+  }
+
+  function findMate(board, moves) {
+    for (let i = 0; i < moves.length; i++) {
+      const state = applyMove(board, moves[i].piece, moves[i].move);
+      const king = getKing(board, 'white');
+      const mate = !!(king && attacked(board, king.z, king.y, king.x, 'white') && allMoves(board, 'white').length === 0);
+      undoMove(board, moves[i].piece, state);
+      if (mate) return moves[i];
+    }
+    return null;
+  }
+
+  function hangValue(board, color) {
+    let worst = 0;
+    const foe = color === 'black' ? 'white' : 'black';
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color !== color || p.type === 'king') continue;
+      if (attacked(board, p.z, p.y, p.x, color) && !attacked(board, p.z, p.y, p.x, foe)) {
+        worst = Math.max(worst, VALUES[p.type] || 0);
+      }
+    }
+    return worst;
+  }
+
   function chooseMove(snapshot, level, timeMs) {
     const board = {
       turn: 'black',
       enPassant: snapshot.enPassant || null,
       pieces: snapshot.pieces.map((p) => ({ type: p.type, color: p.color, z: p.z, y: p.y, x: p.x, hasMoved: !!p.hasMoved }))
     };
-    const moves = allMoves(board, 'black');
+    let moves = allMoves(board, 'black');
     if (!moves.length) return null;
     const last = snapshot.lastBlack || null;
+    if (level >= 5) {
+      const mate = findMate(board, moves);
+      if (mate) return pack(mate);
+    }
+    markChecks(board, moves);
     moves.forEach((item) => {
       item.score = orderScore(board, item);
       if (isReverse(item, last)) item.score -= 40;
@@ -271,25 +366,40 @@
       const span = level === 1 ? moves.length : Math.max(1, Math.floor(moves.length * (level === 2 ? 0.5 : level === 3 ? 0.3 : 0.2)));
       return pack(moves[Math.floor(Math.random() * span)]);
     }
+    if (level >= 7) {
+      moves.forEach((item) => {
+        const state = applyMove(board, item.piece, item.move);
+        item.hang = hangValue(board, 'black');
+        undoMove(board, item.piece, state);
+      });
+      const safe = moves.filter((item) => item.hang < 3);
+      if (safe.length) moves = safe;
+      moves.sort((a, b) => b.score - a.score);
+    }
     const deadline = Date.now() + Math.max(200, timeMs || 900);
-    const maxDepth = level >= 10 ? 4 : level >= 7 ? 3 : 2;
+    const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
+    const qLeft = level >= 8 ? 3 : 2;
     let best = moves[0];
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (Date.now() > deadline) break;
+      searchAborted = false;
       let depthBest = null;
       let depthScore = -Infinity;
       let finished = 0;
+      let alpha = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, -Infinity, Infinity, false, deadline);
+        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft);
         undoMove(board, moves[i].piece, state);
         finished++;
         const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
+        if (adjusted > alpha) alpha = adjusted;
       }
-      if (depthBest && finished >= Math.min(2, moves.length)) best = depthBest;
-      if (Date.now() > deadline) break;
+      if (!searchAborted && depthBest && finished === moves.length) best = depthBest;
+      else if (depthBest && depthScore >= 900) best = depthBest;
+      if (searchAborted || Date.now() > deadline) break;
     }
     return pack(best);
   }

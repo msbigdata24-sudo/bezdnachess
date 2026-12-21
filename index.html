@@ -1188,6 +1188,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script src="i18n.js"></script>
+<script src="bezdna-ai-worker.js?v=20261221ms"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -4306,7 +4307,7 @@ function selectBestMoveMinimax(moves,depth){
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
 let aiWorker=null, aiRequestId=0;
-function aiThinkBudget(){return aiLevel>=10?2500:aiLevel>=7?1600:900;}
+function aiThinkBudget(){return aiLevel>=10?5000:aiLevel>=9?3500:aiLevel>=8?2500:aiLevel>=7?1600:900;}
 function snapshotForAi(){
   return {
     pieces: pieces.filter(p=>p.userData&&!p.userData.spaceDemo).map(p=>({type:p.userData.type,color:p.userData.color,z:p.userData.z,y:p.userData.y,x:p.userData.x,hasMoved:!!p.userData.hasMoved})),
@@ -4327,6 +4328,10 @@ function finishAiThink(){aiThinkUntil=0; aiThinking=false; const el=document.get
 function aiMoveFallback(){
   try{
     aiThinkUntil=Date.now()+aiThinkBudget();
+    if(window.BezdnaAi&&typeof BezdnaAi.chooseMove==='function'){
+      const choice=BezdnaAi.chooseMove(snapshotForAi(),aiLevel,aiThinkBudget());
+      if(choice&&playAiChoice(choice)) return;
+    }
     const all=[];
     for(const p of pieces.filter(p=>p.userData.color==='black')) for(const m of getAllMoves(p)) all.push({piece:p,move:m,score:evaluateMove(p,m,true)});
     if(all.length){const best=selectBestMove(all); makeMove(best.piece,best.move);}
@@ -4336,7 +4341,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261221ms');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;
