@@ -609,9 +609,9 @@
     'Пары тура': 'Round pairings',
     'Пары появятся, когда начнётся тур.': 'Pairings will appear when the round starts.',
     'Призы': 'Prizes',
-    '1 место — 50 000 ₽': '1st place — 50,000 ₽',
-    '2 место — 30 000 ₽': '2nd place — 30,000 ₽',
-    '3 место — 20 000 ₽': '3rd place — 20,000 ₽',
+    '1 место — 100 000 ₽': '1st place — 100,000 ₽',
+    '2 место — 35 000 ₽': '2nd place — 35,000 ₽',
+    '3 место — 15 000 ₽': '3rd place — 15,000 ₽',
     'Если записалось мало': 'If too few sign up',
     'Турнир стартует, когда запишутся 30 игроков с подпиской. Если наберётся меньше, турнир не стартует. Пары появятся, когда начнётся первый тур.':
       'The tournament starts when 30 players with a subscription have signed up. If fewer sign up, it will not start. Pairings will appear when the first round starts.',
