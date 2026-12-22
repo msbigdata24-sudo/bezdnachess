@@ -479,6 +479,7 @@
 
     // template fragments
     'ДУМАЕТ...': 'THINKING...',
+    'Компьютер думает': 'Computer is thinking',
     'ШАХ': 'CHECK',
     'Пат в партии с AI': 'Stalemate vs AI',
     'Прогресс:': 'Progress:',

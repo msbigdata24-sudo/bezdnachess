@@ -408,6 +408,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #difficulty-slider{width:100%;margin:5px 0;cursor:pointer}
 #difficulty-value{font-size:10px;font-weight:bold;color:#f5d742}
 #ai-status{font-size:8px;color:#666;margin-top:5px}
+#ai-think-clock{display:none;position:fixed;top:78px;left:50%;transform:translateX(-50%);z-index:7050;background:rgba(0,0,0,0.9);border:1px solid #f5d742;color:#f5d742;padding:5px 12px;border-radius:4px;font-family:'Courier New',monospace;font-size:14px;font-weight:bold;pointer-events:none;letter-spacing:0.4px;white-space:nowrap}
+#ai-think-clock.on{display:block}
 
 .control-btn{background:#111;color:#0f0;border:1px solid #0f0;padding:4px 8px;border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px;transition:0.2s;width:100%;touch-action:manipulation}
 .control-btn:hover{background:#0f0;color:#000}
@@ -525,6 +527,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #ig-note{right:108px;bottom:40px;font-size:9px;padding:4px 6px;max-width:46vw}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
   #battle-feed{top:40px;font-size:10px;padding:5px 8px;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ai-think-clock{top:70px;font-size:12px;padding:4px 8px;max-width:94vw}
   #mode-panel{right:5px;top:66px;min-width:120px}
   #premium-hint{font-size:7px;padding:2px 3px}
   #premium-hint .premium-label,#premium-hint .premium-levels{font-size:7px}
@@ -684,6 +687,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 
 <div id="camera-control" class="game-ui">🔄 ПКМ + DRAG: КАМЕРА<br>🖱️ ЛКМ + DRAG: ВРАЩЕНИЕ</div>
 <div id="turn" class="game-ui">⚪ ХОД БЕЛЫХ</div>
+<div id="ai-think-clock" aria-live="polite"></div>
 <div id="check" class="game-ui">⚠️ ШАХ! ⚠️</div>
 <div id="info" class="game-ui">🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ</div>
 <div id="copyright-note">© 2026 Иван Савельев. Все права защищены.</div>
@@ -3483,6 +3487,7 @@ function lookAtWhiteCorner() {
 function parkBoardForIntro() {
   if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
   aiThinking = false;
+  if (typeof stopAiThinkClock === 'function') stopAiThinkClock();
   clearHL();
   selected = null;
   if (parkedPieces) return;
@@ -4324,7 +4329,35 @@ function playAiChoice(choice){
   makeMove(piece,legal);
   return true;
 }
-function finishAiThink(){aiThinkUntil=0; aiThinking=false; const el=document.getElementById('ai-status'); if(el) el.textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}
+let aiThinkClockStart=0, aiThinkClockTimer=0;
+function formatAiThinkTime(ms){
+  const safe=Math.max(0, ms|0);
+  return Math.floor(safe/1000)+'.'+String(safe%1000).padStart(3,'0');
+}
+function paintAiThinkClock(){
+  if(!aiThinking||!aiThinkClockStart) return;
+  const stamp=formatAiThinkTime(Date.now()-aiThinkClockStart);
+  const clock=document.getElementById('ai-think-clock');
+  if(clock){
+    clock.textContent=`${t('Компьютер думает')} ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
+    clock.classList.add('on');
+  }
+  const el=document.getElementById('ai-status');
+  if(el) el.textContent=`🤖 AI (${levelNames[aiLevel]}) ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
+}
+function startAiThinkClock(){
+  aiThinkClockStart=Date.now();
+  if(aiThinkClockTimer) clearInterval(aiThinkClockTimer);
+  paintAiThinkClock();
+  aiThinkClockTimer=setInterval(paintAiThinkClock, 32);
+}
+function stopAiThinkClock(){
+  aiThinkClockStart=0;
+  if(aiThinkClockTimer){clearInterval(aiThinkClockTimer); aiThinkClockTimer=0;}
+  const clock=document.getElementById('ai-think-clock');
+  if(clock){clock.classList.remove('on'); clock.textContent='';}
+}
+function finishAiThink(){aiThinkUntil=0; aiThinking=false; stopAiThinkClock(); const el=document.getElementById('ai-status'); if(el) el.textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}
 function aiMoveFallback(){
   try{
     aiThinkUntil=Date.now()+aiThinkBudget();
@@ -4356,7 +4389,7 @@ function ensureAiWorker(){
 function aiMove(){
   if(spaceIntroActive||aiThinking||gameMode!=='ai'||turn!=='black'||gameEnded||isUndoMode) return;
   aiThinking=true;
-  document.getElementById('ai-status').textContent=`🤖 AI (${levelNames[aiLevel]}) ${t('ДУМАЕТ...')}`;
+  startAiThinkClock();
   const worker=ensureAiWorker();
   if(!worker){aiTimeoutId=setTimeout(aiMoveFallback,15); return;}
   const id=++aiRequestId;
@@ -4447,6 +4480,7 @@ function undoMove(){
   }
   if (aiTimeoutId) clearTimeout(aiTimeoutId);
   aiThinking = false;
+  stopAiThinkClock();
   historyIndex--;
   restoreState(gameHistory[historyIndex]);
   gameEnded = false;
