@@ -362,15 +362,15 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-panel.collapsed #collapse-history-btn{writing-mode:vertical-rl;text-orientation:mixed;margin:10px auto;display:block;background:transparent;border:none;color:#0f0;font-size:14px;cursor:pointer}
 #history-panel:not(.collapsed) #collapse-history-btn{background:transparent;border:none;color:#0f0;cursor:pointer;font-size:14px;margin-left:0;line-height:1}
 
-#info{bottom:10px;left:270px;font-size:10px}
+#info{bottom:14px;left:270px;font-size:10px;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #check{top:80px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
-#copyright-note{position:fixed;right:8px;bottom:4px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
-#ig-note{position:fixed;right:128px;bottom:10px;z-index:960;color:#c8ffc8;font-size:10px;line-height:1.2;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.8);border:none;border-radius:4px;padding:6px 10px;pointer-events:auto}
+#copyright-note{position:fixed;right:8px;bottom:3px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
+#ig-note{position:fixed;right:150px;bottom:14px;z-index:960;color:#c8ffc8;font-size:10px;line-height:1.2;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.8);border:none;border-radius:4px;padding:6px 10px;pointer-events:auto}
 #ig-note a{color:#ffffff;text-decoration:underline;text-underline-offset:2px;touch-action:manipulation}
 #battle-feed{position:fixed;top:46px;left:50%;transform:translateX(-50%);background:rgba(20,0,0,0.9);border:1px solid #ff5555;color:#ffcc88;padding:6px 12px;border-radius:6px;font-size:12px;z-index:7100;display:none;pointer-events:none;text-shadow:0 0 4px rgba(255,120,80,0.6)}
 
-#stats-panel{position:fixed;bottom:34px;right:10px;background:rgba(0,0,0,0.88);color:#f5d742;padding:6px 8px;border-radius:8px;font-family:'Courier New',monospace;font-size:10px;font-weight:bold;z-index:1000;border:2px solid #f5d742;pointer-events:none;min-width:104px}
+#stats-panel{position:fixed;bottom:44px;right:10px;background:rgba(0,0,0,0.88);color:#f5d742;padding:6px 8px;border-radius:8px;font-family:'Courier New',monospace;font-size:10px;font-weight:bold;z-index:1000;border:2px solid #f5d742;pointer-events:none;min-width:104px}
 #stats-panel .stats-user{color:#88aaff;font-size:9px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
 #stats-panel .stats-row{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:1px 0}
 #stats-panel .stats-label{color:#f5d742;font-size:9px}
@@ -505,6 +505,14 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .network-auth-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .network-auth-note{color:#9cd9a7;font-size:9px;margin-top:5px;min-height:14px}
 
+@media(max-width:1180px){
+  #stats-panel{bottom:18px;right:8px}
+  #captures-panel{left:8px;bottom:42px;max-width:min(200px, calc(100vw - 140px))}
+  #camera-control{left:8px;bottom:6px;max-width:calc(100vw - 140px)}
+  #copyright-note{right:6px;bottom:2px;max-width:42vw}
+  #ig-note{left:8px;right:auto;bottom:102px;max-width:calc(100vw - 16px);white-space:normal}
+  #info{left:8px;right:8px;bottom:134px;max-width:calc(100vw - 16px);white-space:normal;line-height:1.25}
+}
 @media(max-width:980px){
   #seo-nav{display:none}
 }
@@ -515,16 +523,16 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #seo-nav{display:none}
   #menu-drawer{top:38px;left:5px;width:min(210px, calc(100vw - 10px));max-height:calc(100dvh - 48px);padding:6px}
   .menu-btn{font-size:11px;padding:5px 8px}
-  #stats-panel{bottom:24px;right:5px;padding:5px 6px;min-width:96px}
-  #captures-panel{left:5px;bottom:46px;max-width:170px;padding:4px 6px}
+  #stats-panel{bottom:16px;right:5px;padding:5px 6px;min-width:96px;max-width:108px}
+  #captures-panel{left:5px;bottom:36px;max-width:min(168px, calc(100vw - 124px));padding:4px 6px}
   #captures-panel .captures-title{font-size:9px}
   #captures-panel .captures-row{font-size:8px}
   #history-panel{width:158px;left:5px;top:44px;max-height:50vh;padding:4px 2px}
   #history-panel.collapsed{width:30px}
-  #info{left:5px;bottom:40px;font-size:9px}
-  #camera-control{left:5px;bottom:5px;font-size:7px}
-  #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5}
-  #ig-note{right:108px;bottom:40px;font-size:9px;padding:4px 6px;max-width:46vw}
+  #info{left:5px;right:5px;bottom:122px;font-size:9px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
+  #camera-control{left:5px;bottom:4px;font-size:7px;max-width:calc(100vw - 120px)}
+  #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5;max-width:42vw}
+  #ig-note{left:5px;right:auto;bottom:94px;font-size:9px;padding:4px 6px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
   #battle-feed{top:40px;font-size:10px;padding:5px 8px;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ai-think-clock{top:70px;font-size:12px;padding:4px 8px;max-width:94vw}
@@ -532,10 +540,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #premium-hint{font-size:7px;padding:2px 3px}
   #premium-hint .premium-label,#premium-hint .premium-levels{font-size:7px}
   #premium-unlock{font-size:7px;padding:2px 3px}
-  #undo-panel{right:5px;top:auto;bottom:48px;left:5px;max-width:54vw}
+  #undo-panel{right:5px;top:auto;bottom:168px;left:5px;max-width:54vw}
   #undo-panel.compact{padding:5px 6px}
   #undo-panel.compact .control-btn{font-size:9px;padding:5px 6px}
-  #quick-onboarding{bottom:56px}
+  #quick-onboarding{bottom:156px}
   #space-intro{top:44px}
   .game-ui{font-size:9px;padding:4px 6px}
   #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #tictactoe-page, #battleship-page{inset:38px 0 0 0;}
@@ -1254,7 +1262,7 @@ function layoutRightPanels() {
   undoPanel.classList.toggle('compact', isMobile);
   if (isMobile) {
     undoPanel.style.top = 'auto';
-    undoPanel.style.bottom = '48px';
+    undoPanel.style.bottom = '168px';
     return;
   }
   const gap = 8;
