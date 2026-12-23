@@ -3711,7 +3711,8 @@ function addHomeFloors() {
   for (const z of [1, 8]) {
     for (let y = 1; y <= 8; y++) {
       for (let x = 1; x <= 8; x++) {
-        const tile = new THREE.Mesh(geo, ((x + y) % 2 === 0) ? dark : lite);
+        // Как на обычной доске: a1 тёмная. Буква a — это x=8, поэтому тёмная клетка при нечётной сумме x+y.
+        const tile = new THREE.Mesh(geo, ((x + y) % 2 === 1) ? dark : lite);
         const center = pos(z, y, x);
         tile.position.set(center.x, (z - 5) + 0.025, center.z);
         tile.rotation.x = -Math.PI / 2;
