@@ -638,7 +638,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <button class="history-btn" onclick="saveTXT()" title="Сохранить историю в TXT">📄 TXT</button>
     <button class="history-btn" onclick="clearHistory()" title="Очистить историю ходов">🗑</button>
   </div>
-  <div id="history-save-hint">Нужна запись партии? Скачайте PGN или TXT — в аккаунте архива нет.</div>
+  <div id="history-save-hint">Законченную партию сайт кладёт в архив без почты и ника. PGN можно скачать себе.</div>
   <div id="piece-moves" hidden>
     <div id="piece-moves-title">Ходы выбранной фигуры</div>
     <div id="piece-moves-list"></div>
@@ -730,7 +730,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="result-message">МАТ!<br>ПОБЕДИЛИ БЕЛЫЕ</div>
     <div id="result-level">УРОВЕНЬ ПРОТИВНИКА: 2 РАЗРЯД</div>
     <div id="result-stats"></div>
-    <div id="result-save-hint">Нужна запись партии? Скачайте PGN до новой игры — в аккаунте архива нет.</div>
+    <div id="result-save-hint">Законченную партию сайт кладёт в архив без почты и ника. PGN можно скачать себе.</div>
     <div id="result-buttons">
       <button class="result-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
       <button type="button" class="result-btn" onclick="shareGameResult()" title="Отправить друзьям или опубликовать">📣 ПОДЕЛИТЬСЯ</button>
@@ -1159,7 +1159,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
         <li>Отбор: все играют все туры. Победа 1, ничья ½, поражение 0.</li>
         <li>В финал выходят лучшие 16.</li>
         <li>Финал: на вылет, до чемпиона.</li>
-        <li>Запись партии: скачать PGN самому. В аккаунте архива нет.</li>
+        <li>Запись партии: сетевые партии остаются на сервере. PGN можно скачать себе.</li>
       </ul>
     </div>
     <div class="tn-block" id="tournament-table-block">
@@ -1220,8 +1220,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261223demo"></script>
-<script src="bezdna-ai-worker.js?v=20261223god2"></script>
+<script src="i18n.js?v=20261223arch"></script>
+<script src="bezdna-ai-worker.js?v=20261223arch"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -2198,6 +2198,25 @@ function notifyOnlineGameEnd(result) {
   onlineSocket.emit('game_end', { roomId: currentOnlineRoomId, result });
 }
 
+function sendLocalArchive(result) {
+  if (onlineMatchActive || localArchiveSent) return;
+  if (typeof puzzleMode !== 'undefined' && puzzleMode) return;
+  if (!['white', 'black', 'draw'].includes(result)) return;
+  if (!playedMoves.length || playedMoves.length < 4) return;
+  localArchiveSent = true;
+  const api = typeof ONLINE_API_URL === 'string' ? ONLINE_API_URL : 'https://bezdna-api.onrender.com';
+  fetch(`${api}/archive/local`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: gameMode === 'pvp' ? 'pvp' : 'ai',
+      result,
+      aiLevel,
+      moves: playedMoves.map((mv) => ({ from: mv.from, to: mv.to, promotedTo: mv.promotedTo || null }))
+    })
+  }).catch(() => {});
+}
+
 function applyRemoteMove(moveData) {
   if (!moveData || !moveData.from || !moveData.to) return Promise.resolve();
   const src = moveData.from;
@@ -3067,6 +3086,7 @@ function openGameOverMate() {
   if (statsEl) statsEl.textContent = moves > 0 ? `Ходов: ${moves}` : '';
   lastResultForShare = composeMateShareText(winnerColor, moves);
   if (onlineMatchActive) notifyOnlineGameEnd(winnerColor);
+  else sendLocalArchive(winnerColor);
   document.getElementById('result-modal').style.display = 'flex';
 }
 
@@ -3090,12 +3110,14 @@ function openGameOverStalemate() {
   if (statsEl) statsEl.textContent = moves > 0 ? `Ходов: ${moves}` : '';
   lastResultForShare = composePatShareText(moves);
   if (onlineMatchActive) notifyOnlineGameEnd('draw');
+  else sendLocalArchive('draw');
   document.getElementById('result-modal').style.display = 'flex';
 }
 
 // ========== ОСНОВНАЯ ЛОГИКА ИГРЫ ==========
 let scene, camera, renderer, controls, raycaster, mouse;
 let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1;
+let playedMoves = [], localArchiveSent = false;
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
 const CINEMATIC_DURATION = 12;
@@ -4175,6 +4197,12 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
     }, 1400);
   }
   addToHistory(moveText,turn==='white');
+  playedMoves.push({
+    from: { z: fromZ, y: fromY, x: fromX },
+    to: { z: toZ, y: toY, x: toX },
+    promotedTo: promotedTo || null,
+    by: turn
+  });
   if (onlineMatchActive && piece.userData.color === currentOnlinePlayerColor) {
     sendOnlineMove({
       from: { z: fromZ, y: fromY, x: fromX },
@@ -4455,7 +4483,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223god2');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223arch');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;
@@ -4564,6 +4592,8 @@ function undoMove(){
   stopAiThinkClock();
   historyIndex--;
   restoreState(gameHistory[historyIndex]);
+  playedMoves = playedMoves.slice(0, Math.max(0, historyIndex));
+  localArchiveSent = false;
   gameEnded = false;
   const resultModal = document.getElementById('result-modal');
   if (resultModal) resultModal.style.display = 'none';

@@ -142,6 +142,35 @@ async function initDb() {
   await pool.query(`ALTER TABLE rated_games ADD COLUMN IF NOT EXISTS moves_json TEXT;`);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS archive_games (
+      id TEXT PRIMARY KEY,
+      source TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      result TEXT NOT NULL CHECK (result IN ('white','black','draw')),
+      rated BOOLEAN NOT NULL DEFAULT false,
+      reason TEXT,
+      white_player_id TEXT,
+      black_player_id TEXT,
+      ai_level INTEGER,
+      moves_count INTEGER NOT NULL DEFAULT 0,
+      moves_json TEXT NOT NULL,
+      played_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+  await pool.query(`CREATE INDEX IF NOT EXISTS archive_games_played_at_idx ON archive_games (played_at);`);
+  await pool.query(`
+    INSERT INTO archive_games (
+      id, source, mode, result, rated, white_player_id, black_player_id, moves_count, moves_json, played_at
+    )
+    SELECT
+      'rated:' || id, 'online', 'ranked', result, true, white_player_id, black_player_id,
+      COALESCE(moves_count, 0), COALESCE(moves_json, '[]'), played_at
+    FROM rated_games
+    WHERE moves_json IS NOT NULL AND moves_json <> '' AND moves_json <> '[]'
+    ON CONFLICT (id) DO NOTHING;
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS player_vs_daily (
       day_key TEXT NOT NULL,
       player_a TEXT NOT NULL,
@@ -824,6 +853,69 @@ function emitOnlinePlayersToAll() {
   io.emit('online_players', { players: buildOnlinePlayersList() });
 }
 
+function archiveSquare(value) {
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null;
+}
+
+function parseArchiveMoves(raw) {
+  if (!Array.isArray(raw) || raw.length < 4 || raw.length > 400) return null;
+  const moves = [];
+  for (const item of raw) {
+    const fromZ = archiveSquare(item && item.from && item.from.z);
+    const fromY = archiveSquare(item && item.from && item.from.y);
+    const fromX = archiveSquare(item && item.from && item.from.x);
+    const toZ = archiveSquare(item && item.to && item.to.z);
+    const toY = archiveSquare(item && item.to && item.to.y);
+    const toX = archiveSquare(item && item.to && item.to.x);
+    if (!fromZ || !fromY || !fromX || !toZ || !toY || !toX) return null;
+    const promotedTo = item && ['queen', 'rook', 'bishop', 'knight'].includes(item.promotedTo) ? item.promotedTo : null;
+    moves.push({
+      from: { z: fromZ, y: fromY, x: fromX },
+      to: { z: toZ, y: toY, x: toX },
+      promotedTo
+    });
+  }
+  return moves;
+}
+
+function replayArchiveMoves(moves) {
+  const board = bezdnaRules.createStartBoard();
+  for (const move of moves) {
+    const applied = bezdnaRules.applyClientMove(board, move);
+    if (!applied.ok) return { ok: false, error: applied.error };
+  }
+  return { ok: true, result: bezdnaRules.positionResult(board) };
+}
+
+async function archiveOnlineGame(game, result, extra) {
+  try {
+    if (!game || !['white', 'black', 'draw'].includes(result)) return;
+    const moves = Array.isArray(game.moves) ? game.moves : [];
+    if (!moves.length) return;
+    await pool.query(
+      `INSERT INTO archive_games (
+        id, source, mode, result, rated, reason, white_player_id, black_player_id, moves_count, moves_json
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+      ON CONFLICT (id) DO NOTHING`,
+      [
+        game.roomId,
+        'online',
+        game.mode || 'casual',
+        result,
+        !!(extra && extra.rated),
+        extra && extra.reason ? String(extra.reason).slice(0, 64) : null,
+        game.whitePlayerId || null,
+        game.blackPlayerId || null,
+        moves.length,
+        JSON.stringify(moves)
+      ]
+    );
+  } catch (e) {
+    console.error('archiveOnlineGame', e);
+  }
+}
+
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -834,6 +926,86 @@ app.get('/health', async (_req, res) => {
     });
   } catch (e) {
     res.status(500).json({ ok: false, error: 'db_unavailable' });
+  }
+});
+
+app.get('/archive/stats', async (_req, res) => {
+  try {
+    const total = await pool.query(`SELECT COUNT(*)::int AS cnt FROM archive_games`);
+    const day = await pool.query(`SELECT COUNT(*)::int AS cnt FROM archive_games WHERE played_at >= NOW() - INTERVAL '1 day'`);
+    const bySource = await pool.query(`SELECT source, COUNT(*)::int AS cnt FROM archive_games GROUP BY source`);
+    res.json({
+      ok: true,
+      total: total.rows[0]?.cnt || 0,
+      lastDay: day.rows[0]?.cnt || 0,
+      bySource: bySource.rows
+    });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: 'archive_unavailable' });
+  }
+});
+
+app.post('/archive/local', rateLimit('archive-local', 40, 60 * 60 * 1000), async (req, res) => {
+  try {
+    const mode = req.body?.mode === 'pvp' ? 'pvp' : 'ai';
+    const result = String(req.body?.result || '');
+    if (!['white', 'black', 'draw'].includes(result)) {
+      return res.status(400).json({ ok: false, error: 'bad_result' });
+    }
+    const moves = parseArchiveMoves(req.body?.moves);
+    if (!moves) return res.status(400).json({ ok: false, error: 'bad_moves' });
+    const replay = replayArchiveMoves(moves);
+    if (!replay.ok) return res.status(400).json({ ok: false, error: 'illegal_moves' });
+    if (replay.result !== result) return res.status(400).json({ ok: false, error: 'result_mismatch' });
+    const aiLevel = mode === 'ai' ? Math.max(1, Math.min(10, Number(req.body?.aiLevel) || 0)) : null;
+    const id = uuidv4();
+    await pool.query(
+      `INSERT INTO archive_games (
+        id, source, mode, result, rated, ai_level, moves_count, moves_json
+      ) VALUES ($1,'local',$2,$3,false,$4,$5,$6)`,
+      [id, mode, result, aiLevel, moves.length, JSON.stringify(moves)]
+    );
+    res.json({ ok: true, id });
+  } catch (e) {
+    console.error('archive local', e);
+    res.status(500).json({ ok: false, error: 'archive_unavailable' });
+  }
+});
+
+app.post('/archive/export', async (req, res) => {
+  try {
+    if (!SUB_ADMIN_KEY || String(req.body?.secret || '') !== SUB_ADMIN_KEY) {
+      return res.status(403).json({ ok: false, error: 'forbidden' });
+    }
+    const limit = Math.min(2000, Math.max(1, Number(req.body?.limit) || 500));
+    const offset = Math.max(0, Number(req.body?.offset) || 0);
+    const rows = await pool.query(
+      `SELECT id, source, mode, result, rated, reason, ai_level, moves_count, moves_json, played_at
+       FROM archive_games
+       ORDER BY played_at ASC
+       LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+    res.json({
+      ok: true,
+      offset,
+      count: rows.rows.length,
+      games: rows.rows.map((row) => ({
+        id: row.id,
+        source: row.source,
+        mode: row.mode,
+        result: row.result,
+        rated: row.rated,
+        reason: row.reason,
+        aiLevel: row.ai_level,
+        movesCount: row.moves_count,
+        playedAt: row.played_at,
+        moves: JSON.parse(row.moves_json || '[]')
+      }))
+    });
+  } catch (e) {
+    console.error('archive export', e);
+    res.status(500).json({ ok: false, error: 'archive_unavailable' });
   }
 });
 
@@ -1755,6 +1927,7 @@ io.on('connection', (socket) => {
     game.finished = true;
     const roomId = game.roomId;
     if (!['white', 'black', 'draw'].includes(result)) return;
+    await archiveOnlineGame(game, result, { rated: false, reason: null });
 
     if (game.mode === 'ranked') {
       try {
@@ -1763,6 +1936,7 @@ io.on('connection', (socket) => {
           getDailyRatedCount(game.blackPlayerId)
         ]);
         if (dailyWhite >= MAX_RATED_GAMES_PER_DAY_PER_PLAYER || dailyBlack >= MAX_RATED_GAMES_PER_DAY_PER_PLAYER) {
+          await pool.query(`UPDATE archive_games SET reason = $2 WHERE id = $1`, [roomId, 'daily_limit_reached']).catch(() => {});
           io.to(roomId).emit('game_finished', {
             roomId,
             result,
@@ -1775,6 +1949,7 @@ io.on('connection', (socket) => {
 
         const suspiciousPair = await isSuspiciousPair(game.whitePlayerId, game.blackPlayerId);
         if (suspiciousPair) {
+          await pool.query(`UPDATE archive_games SET reason = $2 WHERE id = $1`, [roomId, 'suspicious_pair_locked']).catch(() => {});
           io.to(roomId).emit('game_finished', {
             roomId,
             result,
@@ -1794,6 +1969,7 @@ io.on('connection', (socket) => {
         const whiteAccount = !!(w.email && String(w.email).trim() && w.email_verified);
         const blackAccount = !!(b.email && String(b.email).trim() && b.email_verified);
         if (!whiteAccount || !blackAccount) {
+          await pool.query(`UPDATE archive_games SET reason = $2 WHERE id = $1`, [roomId, 'account_required']).catch(() => {});
           io.to(roomId).emit('game_finished', {
             roomId,
             result,
@@ -1835,6 +2011,10 @@ io.on('connection', (socket) => {
             white_rating_before, white_rating_after, black_rating_before, black_rating_after, moves_count, moves_json
           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
           [uuidv4(), roomId, w.id, b.id, result, w.rating, wNew, b.rating, bNew, game.movesCount || 0, JSON.stringify(game.moves || [])]
+        );
+        await pool.query(
+          `UPDATE archive_games SET rated = true, reason = NULL WHERE id = $1`,
+          [roomId]
         );
         await increasePairDailyCount(w.id, b.id);
         await pool.query('COMMIT');
@@ -1908,7 +2088,7 @@ io.on('connection', (socket) => {
     if (ended) await settleOnlineGame(game, ended);
   });
 
-  socket.on('match_leave', ({ roomId } = {}) => {
+  socket.on('match_leave', async ({ roomId } = {}) => {
     const game = activeGames.get(roomId);
     if (!game || game.finished) return;
     const playerId = socketToPlayer.get(socket.id);
@@ -1917,6 +2097,7 @@ io.on('connection', (socket) => {
     game.finished = true;
     clearAwayTimer(game, 'white');
     clearAwayTimer(game, 'black');
+    await archiveOnlineGame(game, 'draw', { rated: false, reason: 'player_left' });
     io.to(roomId).emit('game_finished', {
       roomId,
       result: 'draw',

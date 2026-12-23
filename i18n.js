@@ -121,6 +121,8 @@
     'Очистить историю ходов': 'Clear move history',
     'Сохранить историю в формате PGN': 'Save history as PGN',
     'Сохранить историю в TXT': 'Save history as TXT',
+    'Законченную партию сайт кладёт в архив без почты и ника. PGN можно скачать себе.':
+      'A finished game goes into the archive without email or nickname. You can still download the PGN.',
     'Нужна запись партии? Скачайте PGN или TXT — в аккаунте архива нет.':
       'Need a game record? Download PGN or TXT — there is no archive in the account.',
     'Нужна запись партии? Скачайте PGN до новой игры — в аккаунте архива нет.':
@@ -600,6 +602,8 @@
       'Qualifying: everyone plays every round. Win 1, draw ½, loss 0.',
     'В финал выходят лучшие 16.': 'The top 16 go to the final.',
     'Финал: на вылет, до чемпиона.': 'Final: knockout, down to a champion.',
+    'Запись партии: сетевые партии остаются на сервере. PGN можно скачать себе.':
+      'Game record: online games stay on the server. You can still download the PGN.',
     'Запись партии: скачать PGN самому. В аккаунте архива нет.':
       'Game record: download the PGN yourself. There is no archive in the account.',
     'Таблица': 'Table',
