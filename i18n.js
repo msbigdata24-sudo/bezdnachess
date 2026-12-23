@@ -194,6 +194,9 @@
     'Как долго?': 'How long?',
     'Турнир без подписки?': 'Tournament without a subscription?',
     'Когда сеть?': 'When is online play?',
+    'Сеть?': 'Online play?',
+    '— Игра с человеком открыта без подписки. Подписка нужна для сильных уровней компьютера и для турнира.':
+      '— Playing a person is open without a subscription. A subscription is for the stronger computer levels and the tournament.',
     '— Сильные уровни AI и право играть в турнире. Таблицу турнира можно смотреть без оплаты.':
       '— Strong AI levels and the right to play in the tournament. You can view the tournament table without paying.',
     '— Смотреть можно. Играть — нет. Нужна живая годовая подписка.':
@@ -480,6 +483,7 @@
     // template fragments
     'ДУМАЕТ...': 'THINKING...',
     'Компьютер думает': 'Computer is thinking',
+    'Соперник думает': 'Opponent is thinking',
     'ШАХ': 'CHECK',
     'Пат в партии с AI': 'Stalemate vs AI',
     'Прогресс:': 'Progress:',
@@ -572,8 +576,8 @@
       '3) Tournament without a subscription? — You can watch. You cannot play. You need a live yearly subscription.',
     '3) Когда сеть? — Сначала ранний доступ по waitlist, затем публичная бета.':
       '3) When is online play? — Early access via waitlist first, then public beta.',
-    '4) Когда сеть? — Сначала ранний доступ по waitlist, затем публичная бета.':
-      '4) When is online play? — Early access via waitlist first, then public beta.',
+    '4) Сеть? — Игра с человеком открыта без подписки. Подписка нужна для сильных уровней компьютера и для турнира.':
+      '4) Online play? — Playing a person is open without a subscription. A subscription is for the stronger computer levels and the tournament.',
     '— Расширенные уровни AI и ранний доступ к тестам.': '— Extra AI levels and early access to tests.',
     '— Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.':
       '— One year from payment, no auto-renewal. Then the previous AI level returns. Renew by paying again.',

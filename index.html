@@ -535,7 +535,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #ig-note{left:5px;right:auto;bottom:94px;font-size:9px;padding:4px 6px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
   #battle-feed{top:40px;font-size:10px;padding:5px 8px;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #ai-think-clock{top:70px;font-size:12px;padding:4px 8px;max-width:94vw}
+  #ai-think-clock{top:42%;bottom:auto;left:50%;font-size:12px;padding:4px 8px;max-width:calc(100vw - 16px);box-sizing:border-box;white-space:normal;text-align:center}
   #mode-panel{right:5px;top:66px;min-width:120px}
   #premium-hint{font-size:7px;padding:2px 3px}
   #premium-hint .premium-label,#premium-hint .premium-levels{font-size:7px}
@@ -753,7 +753,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       1) <strong>Что получаю сразу?</strong> — Сильные уровни AI и право играть в турнире. Таблицу турнира можно смотреть без оплаты.<br>
       2) <strong>Как долго?</strong> — Год от оплаты, без автосписания. Потом вернётся разряд, который стоял до покупки. Продлить — снова оплатить.<br>
       3) <strong>Турнир без подписки?</strong> — Смотреть можно. Играть — нет. Нужна живая годовая подписка.<br>
-      4) <strong>Когда сеть?</strong> — Сначала ранний доступ по waitlist, затем публичная бета.<br>
+      4) <strong>Сеть?</strong> — Игра с человеком открыта без подписки. Подписка нужна для сильных уровней компьютера и для турнира.<br>
       5) <strong>Условия</strong> — <a href="oferta.html" target="_blank" rel="noopener" style="color:#9fff9f;">оферта</a>, <a href="vozvrat.html" target="_blank" rel="noopener" style="color:#9fff9f;">возврат</a>, <a href="kontakty.html" target="_blank" rel="noopener" style="color:#9fff9f;">контакты</a>.
     </div>
     <button class="subscription-btn" onclick="buySubscription()">КУПИТЬ</button>
@@ -1207,8 +1207,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js"></script>
-<script src="bezdna-ai-worker.js?v=20261223see"></script>
+<script src="i18n.js?v=20261223god2"></script>
+<script src="bezdna-ai-worker.js?v=20261223god2"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -2282,6 +2282,7 @@ function initOnlineBridge() {
     onlineConnected = false;
     if (onlineMatchActive) {
       onlineLinkPaused = true;
+      syncOpponentThinkClock();
       showOnlineLinkMessage(t('⚠️ Соединение потеряно. Пытаемся переподключиться...'), true);
       return;
     }
@@ -2359,6 +2360,7 @@ function initOnlineBridge() {
     document.getElementById('info').textContent = currentOnlinePlayerColor === 'white'
       ? t('🌐 СЕТЕВАЯ ИГРА: ВЫ БЕЛЫЕ, ВАШ ПЕРВЫЙ ХОД.')
       : t('🌐 СЕТЕВАЯ ИГРА: ВЫ ЧЕРНЫЕ, ОЖИДАЙТЕ ХОД БЕЛЫХ.');
+    updateTurnDisplay();
   });
 
   onlineSocket.on('invite_received', (data) => {
@@ -2396,12 +2398,14 @@ function initOnlineBridge() {
   onlineSocket.on('opponent_away', () => {
     if (!onlineMatchActive) return;
     onlineLinkPaused = true;
+    syncOpponentThinkClock();
     showOnlineLinkMessage(t('Связь у соперника пропала. Ждём возвращения до 3 минут.'), true);
   });
 
   onlineSocket.on('opponent_back', () => {
     if (!onlineMatchActive) return;
     onlineLinkPaused = false;
+    syncOpponentThinkClock();
     showOnlineLinkMessage(t('Связь восстановлена. Партия продолжается.'), false);
   });
 
@@ -2427,6 +2431,7 @@ function initOnlineBridge() {
     onlineResumeLock = false;
     currentOnlineRoomId = null;
     currentOnlinePlayerColor = null;
+    syncOpponentThinkClock();
     try { sessionStorage.removeItem('bezdna_online_room_v1'); } catch (e) {}
     setNetworkPlayButtonVisible(false);
     if (data?.reason === 'disconnect_timeout') {
@@ -3029,6 +3034,7 @@ function openGameOverMate() {
   const moves = countPlayedMoves();
   document.getElementById('info').innerHTML = `🏆 МАТ! ПОБЕДА ${winnerRu}! 🏆`;
   gameEnded = true;
+  syncOpponentThinkClock();
   const titleEl = document.getElementById('result-title');
   const levelEl = document.getElementById('result-level');
   const msgEl = document.getElementById('result-message');
@@ -3055,6 +3061,7 @@ function openGameOverStalemate() {
   const moves = countPlayedMoves();
   document.getElementById('info').innerHTML = t('🌌 ПАТ! НИЧЬЯ! 🌌');
   gameEnded = true;
+  syncOpponentThinkClock();
   const titleEl = document.getElementById('result-title');
   const levelEl = document.getElementById('result-level');
   const msgEl = document.getElementById('result-message');
@@ -4344,7 +4351,7 @@ function selectBestMoveMinimax(moves,depth){
 function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiLevel===7) return 2; if(aiLevel===8) return 2; if(aiLevel===9) return 2; if(aiLevel===10) return 3; return 0;}
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
 let aiWorker=null, aiRequestId=0;
-function aiThinkBudget(){return aiLevel>=10?5000:aiLevel>=9?3500:aiLevel>=8?2500:aiLevel>=7?1600:900;}
+function aiThinkBudget(){return aiLevel>=10?7000:aiLevel>=9?5000:aiLevel>=8?3500:aiLevel>=7?1600:900;}
 function snapshotForAi(){
   return {
     pieces: pieces.filter(p=>p.userData&&!p.userData.spaceDemo).map(p=>({type:p.userData.type,color:p.userData.color,z:p.userData.z,y:p.userData.y,x:p.userData.x,hasMoved:!!p.userData.hasMoved})),
@@ -4389,6 +4396,35 @@ function stopAiThinkClock(){
   const clock=document.getElementById('ai-think-clock');
   if(clock){clock.classList.remove('on'); clock.textContent='';}
 }
+let opponentThinkStart=0, opponentThinkTimer=0;
+function opponentIsThinking(){
+  return !!(onlineMatchActive && !gameEnded && !onlineLinkPaused && !onlineResumeLock && currentOnlinePlayerColor && turn!==currentOnlinePlayerColor);
+}
+function paintOpponentThinkClock(){
+  if(!opponentIsThinking()||!opponentThinkStart) return;
+  const stamp=formatAiThinkTime(Date.now()-opponentThinkStart);
+  const clock=document.getElementById('ai-think-clock');
+  if(clock){
+    clock.textContent=`${t('Соперник думает')} ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
+    clock.classList.add('on');
+  }
+}
+function stopOpponentThinkClock(){
+  opponentThinkStart=0;
+  if(opponentThinkTimer){clearInterval(opponentThinkTimer); opponentThinkTimer=0;}
+  if(aiThinking) return;
+  const clock=document.getElementById('ai-think-clock');
+  if(clock){clock.classList.remove('on'); clock.textContent='';}
+}
+function syncOpponentThinkClock(){
+  if(opponentIsThinking()){
+    if(!opponentThinkStart) opponentThinkStart=Date.now();
+    if(!opponentThinkTimer) opponentThinkTimer=setInterval(paintOpponentThinkClock, 32);
+    paintOpponentThinkClock();
+    return;
+  }
+  stopOpponentThinkClock();
+}
 function finishAiThink(){aiThinkUntil=0; aiThinking=false; stopAiThinkClock(); const el=document.getElementById('ai-status'); if(el) el.textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}
 function aiMoveFallback(){
   try{
@@ -4406,7 +4442,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223see');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223god2');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;
@@ -4815,7 +4851,7 @@ e.preventDefault();
 function setMode(mode){gameMode=mode; document.getElementById('mode-pvp').classList.toggle('active',mode==='pvp'); document.getElementById('mode-ai').classList.toggle('active',mode==='ai'); document.getElementById('ai-status').textContent=mode==='pvp'?'👥 PvP':`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`; updateUndoButton(); if(mode==='ai'&&turn==='black'&&!gameEnded) aiMove();}
 function updateLevel(){aiLevel=parseInt(document.getElementById('difficulty-slider').value); document.getElementById('difficulty-value').textContent=levelNames[aiLevel]; if(isPremiumLevel()&&!hasSubscription){alert(`⚠️ ${t('Уровень')} ${levelNames[aiLevel]} ${t('доступен только по подписке!')}
 ${t('Доступный максимум без подписки:')} ${levelNames[6]}.`); aiLevel=6; document.getElementById('difficulty-slider').value=6; document.getElementById('difficulty-value').textContent=levelNames[6];} persistAiLevel(); updateUndoButton(); layoutRightPanels(); if(gameMode==='ai') document.getElementById('ai-status').textContent=`🤖 AI: ${t('ЧЁРНЫЕ')} (${levelNames[aiLevel]})`;}
-function updateTurnDisplay(){document.getElementById('turn').textContent=turn==='white'?t('⚪ ХОД БЕЛЫХ'):t('⚫ ХОД ЧЁРНЫХ');}
+function updateTurnDisplay(){document.getElementById('turn').textContent=turn==='white'?t('⚪ ХОД БЕЛЫХ'):t('⚫ ХОД ЧЁРНЫХ'); if(typeof syncOpponentThinkClock==='function') syncOpponentThinkClock();}
 
 function savePGN() {
   const d = new Date().toISOString().slice(0, 19).replace('T', ' ');

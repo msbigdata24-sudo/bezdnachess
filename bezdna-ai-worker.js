@@ -5,7 +5,22 @@
   function onBoard(z, y, x) {
     return z >= 1 && y >= 1 && x >= 1 && z <= 8 && y <= 8 && x <= 8;
   }
+  function cellIndex(z, y, x) {
+    return ((z - 1) << 6) + ((y - 1) << 3) + (x - 1);
+  }
+  function rebuildOcc(board) {
+    const occ = new Array(512);
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      occ[cellIndex(p.z, p.y, p.x)] = p;
+    }
+    board.occ = occ;
+  }
   function findPiece(board, z, y, x) {
+    if (board.occ) {
+      if (!onBoard(z, y, x)) return null;
+      return board.occ[cellIndex(z, y, x)] || null;
+    }
     for (let i = 0; i < board.pieces.length; i++) {
       const p = board.pieces[i];
       if (p.z === z && p.y === y && p.x === x) return p;
@@ -154,17 +169,22 @@
     if (state.captured) {
       state.capturedIndex = board.pieces.indexOf(state.captured);
       if (state.capturedIndex >= 0) board.pieces.splice(state.capturedIndex, 1);
+      if (board.occ) board.occ[cellIndex(state.captured.z, state.captured.y, state.captured.x)] = null;
     }
     const fromZ = piece.z, fromY = piece.y, fromX = piece.x;
+    if (board.occ) board.occ[cellIndex(fromZ, fromY, fromX)] = null;
     piece.z = move.z; piece.y = move.y; piece.x = move.x; piece.hasMoved = true;
+    if (board.occ) board.occ[cellIndex(piece.z, piece.y, piece.x)] = piece;
     if (move.castling) {
       const rook = findPiece(board, fromZ, fromY, move.rookFromX);
       if (rook) {
         state.rook = rook;
         state.rookX = rook.x;
         state.rookMoved = rook.hasMoved;
+        if (board.occ) board.occ[cellIndex(rook.z, rook.y, rook.x)] = null;
         rook.x = move.rookTargetX;
         rook.hasMoved = true;
+        if (board.occ) board.occ[cellIndex(rook.z, rook.y, rook.x)] = rook;
       }
     }
     if (piece.type === 'pawn' && ((piece.color === 'white' && (piece.z === 8 || piece.y === 8)) || (piece.color === 'black' && (piece.z === 1 || piece.y === 1)))) {
@@ -180,9 +200,18 @@
   }
 
   function undoMove(board, piece, state) {
+    if (board.occ) {
+      board.occ[cellIndex(piece.z, piece.y, piece.x)] = null;
+      if (state.rook) board.occ[cellIndex(state.rook.z, state.rook.y, state.rook.x)] = null;
+    }
     piece.z = state.z; piece.y = state.y; piece.x = state.x; piece.type = state.type; piece.hasMoved = state.hasMoved;
     if (state.rook) { state.rook.x = state.rookX; state.rook.hasMoved = state.rookMoved; }
     if (state.captured && state.capturedIndex >= 0) board.pieces.splice(state.capturedIndex, 0, state.captured);
+    if (board.occ) {
+      board.occ[cellIndex(piece.z, piece.y, piece.x)] = piece;
+      if (state.rook) board.occ[cellIndex(state.rook.z, state.rook.y, state.rook.x)] = state.rook;
+      if (state.captured) board.occ[cellIndex(state.captured.z, state.captured.y, state.captured.x)] = state.captured;
+    }
     board.enPassant = state.enPassant;
     board.turn = state.turn;
   }
@@ -427,25 +456,36 @@
     return best;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra) {
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit) {
     if (Date.now() > deadline) {
       searchAborted = true;
       return evaluate(board);
     }
     if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra);
     const color = maximizing ? 'black' : 'white';
-    const moves = allMoves(board, color);
+    let moves = allMoves(board, color);
     if (!moves.length) {
       const king = getKing(board, color);
       if (king && attacked(board, king.z, king.y, king.x, color)) return maximizing ? -1000 - depth : 1000 + depth;
       return 0;
     }
     moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
+    if (quietLimit > 0 && moves.length > quietLimit) {
+      const kept = [];
+      let quiet = 0;
+      for (let i = 0; i < moves.length; i++) {
+        const item = moves[i];
+        const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
+        if (capture || item.givesCheck) kept.push(item);
+        else if (quiet < quietLimit) { kept.push(item); quiet++; }
+      }
+      if (kept.length) moves = kept;
+    }
     if (maximizing) {
       let best = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra);
+        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit);
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -457,7 +497,7 @@
     let best = Infinity;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra);
+      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit);
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
@@ -511,6 +551,7 @@
       enPassant: snapshot.enPassant || null,
       pieces: snapshot.pieces.map((p) => ({ type: p.type, color: p.color, z: p.z, y: p.y, x: p.x, hasMoved: !!p.hasMoved }))
     };
+    rebuildOcc(board);
     let moves = allMoves(board, 'black');
     if (!moves.length) return null;
     const last = snapshot.lastBlack || null;
@@ -541,12 +582,18 @@
       for (let i = 0; i < moves.length; i++) if (moves[i].loss < bestLoss) bestLoss = moves[i].loss;
       const safe = moves.filter((item) => item.loss === bestLoss);
       if (safe.length) moves = safe;
+      moves.forEach((item) => {
+        const state = applyMove(board, item.piece, item.move);
+        item.score = evaluate(board) - (isReverse(item, last) ? 2 : 0);
+        undoMove(board, item.piece, state);
+      });
       moves.sort((a, b) => b.score - a.score);
     }
     const deadline = Date.now() + Math.max(200, timeMs || 900);
     const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
     const qLeft = level >= 8 ? 3 : 2;
     const extra = level >= 5 ? 3 : 0;
+    const quietLimit = 0;
     let best = moves[0];
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (Date.now() > deadline) break;
@@ -558,7 +605,7 @@
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra);
+        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit);
         undoMove(board, moves[i].piece, state);
         finished++;
         const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
@@ -566,7 +613,7 @@
         if (adjusted > alpha) alpha = adjusted;
       }
       if (!searchAborted && depthBest && finished === moves.length) best = depthBest;
-      else if (depthBest && depthScore >= 900) best = depthBest;
+      else if (depthBest && (depthScore >= 900 || finished >= Math.min(8, moves.length))) best = depthBest;
       if (searchAborted || Date.now() > deadline) break;
     }
     return pack(best);
