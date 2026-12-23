@@ -98,6 +98,47 @@
     return false;
   }
 
+  // Своя фигура на клетке не попадает в rawMoves, поэтому защиту считаем отдельно.
+  function pieceControls(board, piece, z, y, x) {
+    if (piece.z === z && piece.y === y && piece.x === x) return false;
+    const dz = z - piece.z, dy = y - piece.y, dx = x - piece.x;
+    const adz = Math.abs(dz), ady = Math.abs(dy), adx = Math.abs(dx);
+    if (piece.type === 'pawn') {
+      const cells = pawnCaptures(piece.z, piece.y, piece.x, piece.color);
+      for (let i = 0; i < cells.length; i++) if (cells[i][0] === z && cells[i][1] === y && cells[i][2] === x) return true;
+      return false;
+    }
+    if (piece.type === 'king') return Math.max(adz, ady, adx) === 1;
+    if (piece.type === 'knight') {
+      const axes = [adz, ady, adx].sort((a, b) => a - b);
+      return axes[0] === 0 && axes[1] === 1 && axes[2] === 2;
+    }
+    const axes = [adz, ady, adx];
+    const used = axes.filter((v) => v !== 0);
+    if (!used.length || used.some((v) => v !== used[0])) return false;
+    const rookLike = used.length === 1;
+    const bishopLike = used.length === 2 || used.length === 3;
+    if (piece.type === 'rook' && !rookLike) return false;
+    if (piece.type === 'bishop' && !bishopLike) return false;
+    if (piece.type === 'queen' && !rookLike && !bishopLike) return false;
+    if (piece.type !== 'rook' && piece.type !== 'bishop' && piece.type !== 'queen') return false;
+    const sz = Math.sign(dz), sy = Math.sign(dy), sx = Math.sign(dx);
+    let cz = piece.z, cy = piece.y, cx = piece.x;
+    while (true) {
+      cz += sz; cy += sy; cx += sx;
+      if (cz === z && cy === y && cx === x) return true;
+      if (!onBoard(cz, cy, cx) || findPiece(board, cz, cy, cx)) return false;
+    }
+  }
+
+  function controls(board, z, y, x, byColor) {
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color === byColor && pieceControls(board, p, z, y, x)) return true;
+    }
+    return false;
+  }
+
   function applyMove(board, piece, move) {
     const state = {
       z: piece.z, y: piece.y, x: piece.x, type: piece.type, hasMoved: piece.hasMoved,
@@ -194,7 +235,8 @@
         const advanced = p.color === 'black' ? ((8 - p.z) + (8 - p.y)) : ((p.z - 1) + (p.y - 1));
         score += sign * advanced * 0.04;
       }
-      if (p.type !== 'king' && attacked(board, p.z, p.y, p.x, p.color === 'black' ? 'white' : 'black') && !attacked(board, p.z, p.y, p.x, p.color)) {
+      const foe = p.color === 'black' ? 'white' : 'black';
+      if (p.type !== 'king' && controls(board, p.z, p.y, p.x, foe) && !controls(board, p.z, p.y, p.x, p.color)) {
         score -= sign * val;
       }
     }
@@ -336,7 +378,7 @@
     for (let i = 0; i < board.pieces.length; i++) {
       const p = board.pieces[i];
       if (p.color !== color || p.type === 'king') continue;
-      if (attacked(board, p.z, p.y, p.x, color) && !attacked(board, p.z, p.y, p.x, foe)) {
+      if (controls(board, p.z, p.y, p.x, foe) && !controls(board, p.z, p.y, p.x, color)) {
         worst = Math.max(worst, VALUES[p.type] || 0);
       }
     }
@@ -366,7 +408,7 @@
       const span = level === 1 ? moves.length : Math.max(1, Math.floor(moves.length * (level === 2 ? 0.5 : level === 3 ? 0.3 : 0.2)));
       return pack(moves[Math.floor(Math.random() * span)]);
     }
-    if (level >= 7) {
+    if (level >= 5) {
       moves.forEach((item) => {
         const state = applyMove(board, item.piece, item.move);
         item.hang = hangValue(board, 'black');
