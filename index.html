@@ -475,6 +475,9 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 .tutorial-arena-btn:hover{background:#0f0;color:#000}
 #tutorial-status{color:#0f0;font-size:12px;margin-left:auto;padding:8px}
 #tutorial-hud{position:absolute;top:16px;left:16px;z-index:10;width:360px;max-width:calc(100% - 32px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#tutorial-hud-toggle{pointer-events:auto;align-self:flex-start;background:rgba(0,0,0,0.88);color:#0f0;border:1px solid #0f0;border-radius:8px;padding:6px 10px;font-family:'Courier New',monospace;font-size:12px;cursor:pointer;touch-action:manipulation}
+#tutorial-hud-body{display:flex;flex-direction:column;gap:8px}
+#tutorial-hud.collapsed #tutorial-hud-body{display:none}
 #tutorial-message,#tutorial-moves-box,#tutorial-status,#tutorial-camera{background:rgba(0,0,0,0.88);border:1px solid #0f0;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.45;text-transform:none}
 #tutorial-moves-title{color:#9ad79a;font-size:11px;margin-bottom:4px}
 #tutorial-moves-note{color:#c8ffc8;font-size:12px;margin-bottom:6px}
@@ -548,6 +551,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   .game-ui{font-size:9px;padding:4px 6px}
   #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #tictactoe-page, #battleship-page{inset:38px 0 0 0;}
   #tutorial-page > div, #rules-page > div, #about-page > div, #rating-page > div, #tournament-page > div{padding:14px 14px 28px !important;}
+  #tutorial-hud{top:8px;left:8px;right:8px;width:auto;max-width:none}
+  #tutorial-hud-toggle{font-size:11px;padding:5px 8px}
+  #tutorial-message,#tutorial-moves-box,#tutorial-camera{padding:7px 8px;font-size:11px;line-height:1.3}
+  #tutorial-moves{max-height:72px;font-size:12px}
+  #tutorial-controls{padding:6px;gap:4px}
+  #tutorial-controls .tutorial-arena-btn{padding:6px 8px;font-size:11px}
+  #tutorial-status{width:100%;margin:0;padding:4px;text-align:center;font-size:11px}
   #tournament-page .tn-prize{font-size:30px;}
   #tournament-page h1{font-size:18px;}
   #tournament-page .tn-status{display:block;}
@@ -860,15 +870,18 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="tutorial-arena">
   <div id="tutorial-canvas-container"></div>
   <div id="tutorial-hud">
-    <div id="tutorial-message">Нажмите фигуру. Потом зелёный шар — это ход.</div>
-    <div id="tutorial-warn"></div>
-    <div id="tutorial-moves-box">
-      <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
-      <div id="tutorial-moves-note">Кто, откуда и куда. x — кого взяли.</div>
-      <div id="tutorial-moves">Пока пусто. После хода запись появится здесь.</div>
-      <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Вернуть фигуру и убрать последнюю строку">↩️ ОТМЕНИТЬ ХОД</button>
+    <button type="button" id="tutorial-hud-toggle" onclick="toggleTutorialHud()">СВЕРНУТЬ ПОДСКАЗКИ</button>
+    <div id="tutorial-hud-body">
+      <div id="tutorial-message">Нажмите фигуру. Потом зелёный шар — это ход.</div>
+      <div id="tutorial-warn"></div>
+      <div id="tutorial-moves-box">
+        <div id="tutorial-moves-title">ЗАПИСЬ ХОДА</div>
+        <div id="tutorial-moves-note">Кто, откуда и куда. x — кого взяли.</div>
+        <div id="tutorial-moves">Пока пусто. После хода запись появится здесь.</div>
+        <button class="tutorial-arena-btn" id="tutorial-undo-btn" onclick="tutorialUndo()" disabled title="Вернуть фигуру и убрать последнюю строку">↩️ ОТМЕНИТЬ ХОД</button>
+      </div>
+      <div id="tutorial-camera">Левая кнопка мыши крутит куб. Колесо приближает.</div>
     </div>
-    <div id="tutorial-camera">Левая кнопка мыши крутит куб. Колесо приближает.</div>
   </div>
   <div id="tutorial-controls">
     <button class="tutorial-arena-btn" onclick="tutorialSelectPiece('pawn')">♟ ПЕШКА</button>
@@ -1207,7 +1220,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261223god2"></script>
+<script src="i18n.js?v=20261223demo"></script>
 <script src="bezdna-ai-worker.js?v=20261223god2"></script>
 <script>
 // ============================================================
@@ -4940,10 +4953,34 @@ function tutorialClearBoardState() {
   setTutorialWarn('');
 }
 
+function tutorialHudIsPhone(){
+  return window.innerWidth <= 768;
+}
+function setTutorialHudCollapsed(collapsed){
+  const hud = document.getElementById('tutorial-hud');
+  const btn = document.getElementById('tutorial-hud-toggle');
+  if (!hud || !btn) return;
+  hud.classList.toggle('collapsed', !!collapsed);
+  btn.textContent = collapsed ? t('ПОДСКАЗКИ') : t('СВЕРНУТЬ ПОДСКАЗКИ');
+}
+function toggleTutorialHud(){
+  const hud = document.getElementById('tutorial-hud');
+  if (!hud) return;
+  setTutorialHudCollapsed(!hud.classList.contains('collapsed'));
+}
+function setTutorialCameraHint(){
+  const el = document.getElementById('tutorial-camera');
+  if (!el) return;
+  el.textContent = tutorialHudIsPhone()
+    ? t('Палец крутит куб. Два пальца приближают.')
+    : t('Левая кнопка мыши крутит куб. Колесо приближает.');
+}
 function startInteractiveTutorial(){
   showPage('game');
   document.getElementById('tutorial-arena').classList.add('active');
   tutorialClearBoardState();
+  setTutorialCameraHint();
+  setTutorialHudCollapsed(tutorialHudIsPhone());
   initTutorialArena();
 }
 
