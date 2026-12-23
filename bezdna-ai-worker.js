@@ -142,7 +142,7 @@
   function applyMove(board, piece, move) {
     const state = {
       z: piece.z, y: piece.y, x: piece.x, type: piece.type, hasMoved: piece.hasMoved,
-      captured: null, rook: null, rookX: 0, rookMoved: false,
+      captured: null, capturedIndex: -1, rook: null, rookX: 0, rookMoved: false,
       enPassant: board.enPassant, turn: board.turn
     };
     if (move.enPassant && board.enPassant) {
@@ -151,7 +151,10 @@
       const target = findPiece(board, move.z, move.y, move.x);
       if (target && target !== piece) state.captured = target;
     }
-    if (state.captured) board.pieces = board.pieces.filter((p) => p !== state.captured);
+    if (state.captured) {
+      state.capturedIndex = board.pieces.indexOf(state.captured);
+      if (state.capturedIndex >= 0) board.pieces.splice(state.capturedIndex, 1);
+    }
     const fromZ = piece.z, fromY = piece.y, fromX = piece.x;
     piece.z = move.z; piece.y = move.y; piece.x = move.x; piece.hasMoved = true;
     if (move.castling) {
@@ -179,7 +182,7 @@
   function undoMove(board, piece, state) {
     piece.z = state.z; piece.y = state.y; piece.x = state.x; piece.type = state.type; piece.hasMoved = state.hasMoved;
     if (state.rook) { state.rook.x = state.rookX; state.rook.hasMoved = state.rookMoved; }
-    if (state.captured) board.pieces.push(state.captured);
+    if (state.captured && state.capturedIndex >= 0) board.pieces.splice(state.capturedIndex, 0, state.captured);
     board.enPassant = state.enPassant;
     board.turn = state.turn;
   }
@@ -251,6 +254,96 @@
     return score;
   }
 
+  function otherColor(color) {
+    return color === 'black' ? 'white' : 'black';
+  }
+
+  function capturedPiece(board, item) {
+    if (item.move.enPassant && board.enPassant) {
+      return findPiece(board, board.enPassant.victimZ, board.enPassant.victimY, board.enPassant.victimX);
+    }
+    const target = findPiece(board, item.move.z, item.move.y, item.move.x);
+    if (target && target.color !== item.piece.color) return target;
+    return null;
+  }
+
+  function captureIfLegal(board, piece, z, y, x) {
+    if (piece.z === z && piece.y === y && piece.x === x) return null;
+    if (!pieceControls(board, piece, z, y, x)) return null;
+    const target = findPiece(board, z, y, x);
+    let move = null;
+    if (target && target.color !== piece.color) move = { z: z, y: y, x: x };
+    else if (!target && board.enPassant && piece.type === 'pawn' && board.enPassant.z === z && board.enPassant.y === y && board.enPassant.x === x) {
+      move = { z: z, y: y, x: x, enPassant: true };
+    }
+    if (!move) return null;
+    const state = applyMove(board, piece, move);
+    const king = getKing(board, piece.color);
+    const ok = !!(king && !attacked(board, king.z, king.y, king.x, piece.color));
+    undoMove(board, piece, state);
+    return ok ? move : null;
+  }
+
+  function capturersOn(board, color, z, y, x) {
+    const list = [];
+    const pieces = board.pieces.slice();
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i];
+      if (piece.color !== color) continue;
+      const move = captureIfLegal(board, piece, z, y, x);
+      if (move) list.push({ piece: piece, move: move, value: VALUES[piece.type] || 0 });
+    }
+    list.sort((a, b) => a.value - b.value);
+    return list;
+  }
+
+  // Сколько материала сторона выигрывает, если обе продолжают брать на этой клетке.
+  function seeGain(board, color, z, y, x, depth) {
+    if (depth > 16) return 0;
+    const victim = findPiece(board, z, y, x);
+    if (!victim || victim.color === color || victim.type === 'king') return 0;
+    const caps = capturersOn(board, color, z, y, x);
+    if (!caps.length) return 0;
+    const item = caps[0];
+    const victimValue = VALUES[victim.type] || 0;
+    const state = applyMove(board, item.piece, item.move);
+    const gain = victimValue - seeGain(board, otherColor(color), z, y, x, depth + 1);
+    undoMove(board, item.piece, state);
+    return gain > 0 ? gain : 0;
+  }
+
+  function moveSee(board, item) {
+    const victim = capturedPiece(board, item);
+    if (!victim) return 0;
+    const victimValue = VALUES[victim.type] || 0;
+    const state = applyMove(board, item.piece, item.move);
+    const reply = seeGain(board, otherColor(item.piece.color), item.move.z, item.move.y, item.move.x, 0);
+    undoMove(board, item.piece, state);
+    return victimValue - reply;
+  }
+
+  function bestCaptureGain(board, color) {
+    const foe = otherColor(color);
+    let best = 0;
+    const pieces = board.pieces.slice();
+    for (let i = 0; i < pieces.length; i++) {
+      const piece = pieces[i];
+      if (piece.color !== foe || piece.type === 'king') continue;
+      if (!controls(board, piece.z, piece.y, piece.x, color)) continue;
+      const gain = seeGain(board, color, piece.z, piece.y, piece.x, 0);
+      if (gain > best) best = gain;
+    }
+    if (board.enPassant && controls(board, board.enPassant.z, board.enPassant.y, board.enPassant.x, color)) {
+      const caps = capturersOn(board, color, board.enPassant.z, board.enPassant.y, board.enPassant.x);
+      for (let i = 0; i < caps.length; i++) {
+        if (!caps[i].move.enPassant) continue;
+        const gain = moveSee(board, caps[i]);
+        if (gain > best) best = gain;
+      }
+    }
+    return best;
+  }
+
   function orderScore(board, item) {
     const target = findPiece(board, item.move.z, item.move.y, item.move.x);
     let score = 0;
@@ -258,6 +351,7 @@
     if (item.move.enPassant) score += 8;
     if (item.piece.type === 'pawn') score += 0.2;
     if (item.givesCheck) score += 6;
+    if (typeof item.see === 'number') score += item.see * 12;
     return score;
   }
 
@@ -267,22 +361,49 @@
     return allMoves(board, color).filter((item) => item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
   }
 
-  function quiesce(board, alpha, beta, maximizing, deadline, left) {
+  function winningCaptures(board, color) {
+    const moves = captureMoves(board, color);
+    const good = [];
+    for (let i = 0; i < moves.length; i++) {
+      const see = moveSee(board, moves[i]);
+      if (see > 0) {
+        moves[i].see = see;
+        good.push(moves[i]);
+      }
+    }
+    good.sort((a, b) => b.see - a.see);
+    return good;
+  }
+
+  function quiesce(board, alpha, beta, maximizing, deadline, left, extra) {
     const stand = evaluate(board);
-    if (left <= 0 || Date.now() > deadline) {
-      if (Date.now() > deadline) searchAborted = true;
+    if (Date.now() > deadline) {
+      searchAborted = true;
+      return stand;
+    }
+    const color = maximizing ? 'black' : 'white';
+    let moves;
+    let nextLeft = left;
+    let nextExtra = extra || 0;
+    if (left > 0) {
+      moves = captureMoves(board, color);
+      nextLeft = left - 1;
+    } else if (nextExtra > 0) {
+      moves = winningCaptures(board, color);
+      nextExtra -= 1;
+      if (!moves.length) return stand;
+    } else {
       return stand;
     }
     if (maximizing) {
       if (stand >= beta) return stand;
       if (stand > alpha) alpha = stand;
-      const moves = captureMoves(board, 'black');
       moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
       let best = stand;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline) { searchAborted = true; break; }
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = quiesce(board, alpha, beta, false, deadline, left - 1);
+        const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra);
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -292,13 +413,12 @@
     }
     if (stand <= alpha) return stand;
     if (stand < beta) beta = stand;
-    const moves = captureMoves(board, 'white');
     moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
     let best = stand;
     for (let i = 0; i < moves.length; i++) {
       if (Date.now() > deadline) { searchAborted = true; break; }
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = quiesce(board, alpha, beta, true, deadline, left - 1);
+      const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra);
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
@@ -307,12 +427,12 @@
     return best;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline, qLeft) {
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra) {
     if (Date.now() > deadline) {
       searchAborted = true;
       return evaluate(board);
     }
-    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft);
+    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra);
     const color = maximizing ? 'black' : 'white';
     const moves = allMoves(board, color);
     if (!moves.length) {
@@ -325,7 +445,7 @@
       let best = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft);
+        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra);
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -337,7 +457,7 @@
     let best = Infinity;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft);
+      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra);
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
@@ -412,15 +532,21 @@
       moves.forEach((item) => {
         const state = applyMove(board, item.piece, item.move);
         item.hang = hangValue(board, 'black');
+        item.loss = bestCaptureGain(board, 'white');
+        if (item.hang >= 3 && item.loss < item.hang) item.loss = item.hang;
         undoMove(board, item.piece, state);
+        item.see = item.loss > 0 ? -item.loss : 0;
       });
-      const safe = moves.filter((item) => item.hang < 3);
+      let bestLoss = Infinity;
+      for (let i = 0; i < moves.length; i++) if (moves[i].loss < bestLoss) bestLoss = moves[i].loss;
+      const safe = moves.filter((item) => item.loss === bestLoss);
       if (safe.length) moves = safe;
       moves.sort((a, b) => b.score - a.score);
     }
     const deadline = Date.now() + Math.max(200, timeMs || 900);
     const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
     const qLeft = level >= 8 ? 3 : 2;
+    const extra = level >= 5 ? 3 : 0;
     let best = moves[0];
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (Date.now() > deadline) break;
@@ -432,7 +558,7 @@
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft);
+        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra);
         undoMove(board, moves[i].piece, state);
         finished++;
         const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);

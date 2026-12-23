@@ -1208,7 +1208,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script src="i18n.js"></script>
-<script src="bezdna-ai-worker.js?v=20261223hang"></script>
+<script src="bezdna-ai-worker.js?v=20261223see"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -4406,7 +4406,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223hang');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261223see');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;
