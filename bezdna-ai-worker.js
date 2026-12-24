@@ -124,6 +124,29 @@
     if (lead <= -3) return 1.5;
     return 0;
   }
+
+  // Повтор шаха уже на втором появлении позиции: это тот же круг, ещё до формальной ничьей.
+  function repeatedCheckScore(board, reps) {
+    if (reps < 2) return null;
+    if (!inCheck(board, board.turn)) return null;
+    return repetitionEval(board) - 0.8;
+  }
+
+  function kingGap(board) {
+    const bk = getKing(board, 'black');
+    const wk = getKing(board, 'white');
+    if (!bk || !wk) return 99;
+    return Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
+  }
+
+  // При большом перевесе тихий ход без взятия, без шага пешки и без сближения королей штрафуется.
+  function idleLeadPenalty(lead, gapBefore, item, captured, gapAfter) {
+    if (lead < 5) return 0;
+    if (captured || isPromotionMove(item)) return 0;
+    if (item.piece.type === 'pawn' && item.piece.color === 'black' && (item.move.z < item.piece.z || item.move.y < item.piece.y)) return 0;
+    if (item.piece.type === 'king' && gapAfter < gapBefore) return 0;
+    return 0.45;
+  }
   function rememberKiller(ply, item) {
     if (!killers[ply]) killers[ply] = [];
     const key = moveKey(item);
@@ -504,8 +527,7 @@
     if (bk) score += piecesLeft > 10 ? PST.kingMid[cellIndex(bk.z, bk.y, bk.x)] : PST.kingEnd[cellIndex(bk.z, bk.y, bk.x)];
     if (wk) score -= piecesLeft > 10 ? PST.kingMid[cellIndex(wk.z, wk.y, wk.x)] : PST.kingEnd[cellIndex(wk.z, wk.y, wk.x)];
     if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
-    // Шах сам по себе почти ничего не стоит: иначе компьютер крутит вечный шах.
-    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.22;
+    // Сам шах оценку не поднимает. Польза шаха видна только если поиск находит мат или взятие.
     const whiteLeft = board.pieces.filter((p) => p.color === 'white' && p.type !== 'king').length;
     // Меньше ходов у вражеского короля — выше оценка. В дебюте вес маленький, в конце партии больше.
     const kingMobWeight = piecesLeft <= 8 ? 0.1 : 0.02;
@@ -689,7 +711,9 @@
   function orderScore(board, item) {
     const target = findPiece(board, item.move.z, item.move.y, item.move.x);
     let score = 0;
-    if (item.givesCheck) score += 100000;
+    // Шах без взятия больше не ставится выше любого другого хода.
+    if (item.givesCheck && target) score += 12000;
+    else if (item.givesCheck) score += 400;
     if (target) score += 10000 + (VALUES[target.type] || 0) * 10 - (VALUES[item.piece.type] || 0);
     if (item.move.enPassant) score += 10009;
     if (isPromotionMove(item)) score += 8000;
@@ -710,9 +734,9 @@
       const key = moveKey(item);
       const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
       if (ttMove && key === ttMove) buckets[0].push(item);
-      else if (item.givesCheck) buckets[1].push(item);
-      else if (capture) buckets[2].push(item);
-      else if (isPromotionMove(item)) buckets[3].push(item);
+      else if (capture) buckets[1].push(item);
+      else if (isPromotionMove(item)) buckets[2].push(item);
+      else if (item.givesCheck) buckets[3].push(item);
       else if (killerRow.indexOf(key) !== -1) buckets[4].push(item);
       else buckets[5].push(item);
     }
@@ -763,6 +787,8 @@
     const plyQ = qPly || 0;
     const reps = repetitionCount(board);
     if (reps >= 3) return repetitionEval(board);
+    const repeatedCheck = repeatedCheckScore(board, reps);
+    if (repeatedCheck !== null) return repeatedCheck;
     const color = maximizing ? 'black' : 'white';
     const checked = inCheck(board, color);
     const stand = evaluate(board);
@@ -838,6 +864,8 @@
     }
     const reps = repetitionCount(board);
     if (reps >= 3) return repetitionEval(board);
+    const repeatedCheck = repeatedCheckScore(board, reps);
+    if (repeatedCheck !== null) return repeatedCheck;
     if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0, 0);
     const alphaOrig = alpha;
     const betaOrig = beta;
@@ -1046,9 +1074,16 @@
       for (let i = 0; i < moves.length; i++) if (moves[i].loss < bestLoss) bestLoss = moves[i].loss;
       const safe = moves.filter((item) => item.loss === bestLoss);
       if (safe.length) moves = safe;
+      const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
+      const gapNow = kingGap(board);
       moves.forEach((item) => {
+        const captured = !!(item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
         const state = applyMove(board, item.piece, item.move);
-        item.score = evaluate(board) - (isReverse(item, last) ? 2 : 0);
+        const reps = repetitionCount(board) + 1;
+        let score = evaluate(board) - (isReverse(item, last) ? 2 : 0);
+        if (item.givesCheck && reps >= 2) score -= 3;
+        score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board));
+        item.score = score;
         undoMove(board, item.piece, state);
       });
       moves.sort((a, b) => b.score - a.score);
@@ -1082,13 +1117,18 @@
       let alpha = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
+        const captured = !!(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x));
+        const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
+        const gapNow = kingGap(board);
         const state = applyMove(board, moves[i].piece, moves[i].move);
         pathKeys.push(positionKey(board));
         const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft);
+        const gapAfter = kingGap(board);
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         finished++;
-        const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
+        let adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
+        adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter);
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
         if (adjusted > alpha) alpha = adjusted;
       }
