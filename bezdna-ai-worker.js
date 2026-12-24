@@ -432,6 +432,27 @@
     if (wk && whiteLeft <= 1) {
       score += (26 - legalMoves(board, wk).length) * 0.08;
     }
+    // У белых один король: вести ближайшую пешку к превращению и не отпускать короля.
+    if (wk && whiteLeft === 0) {
+      let closest = 9;
+      let blackQueens = 0;
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.color !== 'black') continue;
+        if (p.type === 'queen') blackQueens += 1;
+        if (p.type === 'pawn') {
+          const dist = Math.min(p.z - 1, p.y - 1);
+          if (dist < closest) closest = dist;
+        }
+      }
+      if (closest < 9) score += (8 - closest) * 0.7;
+      if (blackQueens) score += blackQueens * 1.4;
+      score += (16 - legalMoves(board, wk).length) * 0.18;
+      if (bk) {
+        const gap = Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
+        score += (18 - gap) * 0.05;
+      }
+    }
     return score;
   }
 
@@ -745,6 +766,39 @@
     return null;
   }
 
+  function whiteLoneKing(board) {
+    let left = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color === 'white' && p.type !== 'king') left += 1;
+    }
+    return left === 0;
+  }
+
+  function findMateInTwo(board, moves, deadline) {
+    const ordered = moves.slice().sort((a, b) => {
+      const ap = a.piece.type === 'pawn' && (a.move.z === 1 || a.move.y === 1) ? 1 : 0;
+      const bp = b.piece.type === 'pawn' && (b.move.z === 1 || b.move.y === 1) ? 1 : 0;
+      if (ap !== bp) return bp - ap;
+      return (b.givesCheck ? 1 : 0) - (a.givesCheck ? 1 : 0);
+    });
+    for (let i = 0; i < ordered.length; i++) {
+      if (Date.now() > deadline) return null;
+      const state = applyMove(board, ordered[i].piece, ordered[i].move);
+      const replies = allMoves(board, 'white');
+      let forced = replies.length > 0;
+      for (let r = 0; r < replies.length && forced; r++) {
+        const replyState = applyMove(board, replies[r].piece, replies[r].move);
+        const mate = findMate(board, allMoves(board, 'black'));
+        undoMove(board, replies[r].piece, replyState);
+        if (!mate) forced = false;
+      }
+      undoMove(board, ordered[i].piece, state);
+      if (forced) return ordered[i];
+    }
+    return null;
+  }
+
   function hangValue(board, color) {
     let worst = 0;
     const foe = color === 'black' ? 'white' : 'black';
@@ -804,6 +858,10 @@
         undoMove(board, item.piece, state);
       });
       moves.sort((a, b) => b.score - a.score);
+      if (whiteLoneKing(board)) {
+        const mate2 = findMateInTwo(board, moves, Date.now() + Math.min(280, Math.max(120, (timeMs || 900) - 520)));
+        if (mate2) return pack(mate2);
+      }
     }
     const deadline = Date.now() + Math.max(200, timeMs || 900);
     const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
