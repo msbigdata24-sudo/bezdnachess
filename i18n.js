@@ -1196,6 +1196,18 @@
     });
   }
 
+  // Английский подвал игры: без ИНН, ФИО и телефона, только почта.
+  function simplifyEnFooter() {
+    const box = document.getElementById('legal-footer');
+    if (!box || lang !== 'en') return;
+    const html = box.innerHTML;
+    box.innerHTML = html
+      .replace(/Provider: Ivan Gennadyevich Savelyev, self-employed, TIN 505005427014\.<br\s*\/?>/i, '')
+      .replace(/Поставщик: Савельев Иван Геннадьевич, самозанятый, ИНН 505005427014\.<br\s*\/?>/, '')
+      .replace(/Phone: \+7 965 113-36-30\. Email: info@bezdnachess\.com\./, 'Contact: <a href="mailto:info@bezdnachess.com" style="color:#0f0;">info@bezdnachess.com</a>.')
+      .replace(/Телефон: \+7 965 113-36-30\. Почта: info@bezdnachess\.com\./, 'Contact: <a href="mailto:info@bezdnachess.com" style="color:#0f0;">info@bezdnachess.com</a>.');
+  }
+
   function applyDomI18n() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'ru';
     if (lang !== 'en') return;
@@ -1204,6 +1216,7 @@
     translateTextNodes(document.body);
     translateAttributes(document.body);
     pointLegalLinksEn();
+    simplifyEnFooter();
     // Жёстко проставляем ключевые кнопки интро — чтобы не откатывались на русский
     const yes = document.getElementById('btn-yes');
     const no = document.getElementById('btn-no');
