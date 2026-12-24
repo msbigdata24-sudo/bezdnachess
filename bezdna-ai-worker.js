@@ -1105,6 +1105,19 @@
     return worst;
   }
 
+  // Белые следующим ходом ставят мат. Тихий шах поиск на малой глубине может не увидеть.
+  function whiteMatesNow(board) {
+    const replies = allMoves(board, 'white');
+    for (let i = 0; i < replies.length; i++) {
+      const state = applyMove(board, replies[i].piece, replies[i].move);
+      const king = getKing(board, 'black');
+      const mate = !!(king && attacked(board, king.z, king.y, king.x, 'black') && allMoves(board, 'black').length === 0);
+      undoMove(board, replies[i].piece, state);
+      if (mate) return true;
+    }
+    return false;
+  }
+
   function chooseMove(snapshot, level, timeMs) {
     const board = {
       turn: 'black',
@@ -1201,6 +1214,20 @@
         }
         if (mateN) return pack(mateN);
       }
+    }
+    // Под шахом ответов мало. Сначала выкидываем ход, после которого белые сразу матуют, если есть другой ответ.
+    if (level >= 5 && inCheck(board, 'black') && moves.length <= 16) {
+      const saved = [];
+      let scanned = 0;
+      for (let i = 0; i < moves.length; i++) {
+        if (Date.now() > deadline) break;
+        const state = applyMove(board, moves[i].piece, moves[i].move);
+        const mate = whiteMatesNow(board);
+        undoMove(board, moves[i].piece, state);
+        scanned += 1;
+        if (!mate) saved.push(moves[i]);
+      }
+      if (scanned === moves.length && saved.length) moves = saved;
     }
     let maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
     // Свой король уже под шахом: один лишний слой, чтобы увидеть следующий шах, а не только уход.
