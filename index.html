@@ -1249,7 +1249,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script src="i18n.js?v=20261224more"></script>
-<script src="bezdna-ai-worker.js?v=20261224pst"></script>
+<script src="bezdna-ai-worker.js?v=20261224rep"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -4363,6 +4363,7 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
     else openGameOverStalemate();
   }
   clearHL(); selected=null;
+  rememberAiPosition();
   if (!(typeof puzzleMode !== 'undefined' && puzzleMode)) saveState();
   else if (typeof puzzleAfterMove === 'function') puzzleAfterMove();
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
@@ -4455,6 +4456,10 @@ function captureHint(piece,move){
 }
 function minimax(depth,isMax,alpha,beta){
   if(depth===0||aiTimeUp()) return evaluateBoardForColor('black');
+  const seenKey=aiPositionKey();
+  let seen=0;
+  for(let i=0;i<aiPositionHistory.length;i++) if(aiPositionHistory[i]===seenKey) seen++;
+  if(seen>=3) return 0;
   const color=isMax?'black':'white';
   const allMoves=[];
   for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});}
@@ -4525,11 +4530,24 @@ function getAIDepth(){if(aiLevel===5) return 1; if(aiLevel===6) return 1; if(aiL
 function selectBestMove(moves){if(aiLevel<=4){moves.sort((a,b)=>b.score-a.score); if(aiLevel===1) return moves[Math.floor(Math.random()*moves.length)]; if(aiLevel===2) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.5)))]; if(aiLevel===3) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.3)))]; if(aiLevel===4) return moves[Math.floor(Math.random()*Math.max(1,Math.floor(moves.length*0.2)))];} const depth=getAIDepth(); if(depth===0) return moves[0]; return selectBestMoveMinimax(moves,depth);}
 let aiWorker=null, aiRequestId=0;
 function aiThinkBudget(){return aiLevel>=10?7000:aiLevel>=9?5000:aiLevel>=8?3500:aiLevel>=7?1600:900;}
+let aiPositionHistory = [];
+function aiPositionKey(){
+  const list=pieces.filter(p=>p.userData&&!p.userData.spaceDemo).map(p=>(p.userData.color==='black'?'b':'w')+p.userData.type+p.userData.z+p.userData.y+p.userData.x+(p.userData.hasMoved?'1':'0'));
+  list.sort();
+  const ep=(enPassantTarget&&enPassantVictim)?(enPassantTarget.z+''+enPassantTarget.y+''+enPassantTarget.x):'-';
+  return turn+'|'+list.join('.')+'|'+ep;
+}
+function rememberAiPosition(){
+  const key=aiPositionKey();
+  if(!aiPositionHistory.length||aiPositionHistory[aiPositionHistory.length-1]!==key) aiPositionHistory.push(key);
+}
 function snapshotForAi(){
+  rememberAiPosition();
   return {
     pieces: pieces.filter(p=>p.userData&&!p.userData.spaceDemo).map(p=>({type:p.userData.type,color:p.userData.color,z:p.userData.z,y:p.userData.y,x:p.userData.x,hasMoved:!!p.userData.hasMoved})),
     enPassant: (enPassantTarget&&enPassantVictim)?{z:enPassantTarget.z,y:enPassantTarget.y,x:enPassantTarget.x,victimZ:enPassantVictim.userData.z,victimY:enPassantVictim.userData.y,victimX:enPassantVictim.userData.x}:null,
-    lastBlack: parseLastBlackMove()
+    lastBlack: parseLastBlackMove(),
+    positionHistory: aiPositionHistory.slice()
   };
 }
 function playAiChoice(choice){
@@ -4615,7 +4633,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js?v=20261224pst');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261224rep');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;
@@ -4659,7 +4677,8 @@ function saveState(){
     enPassantTarget: enPassantTarget ? { z: enPassantTarget.z, y: enPassantTarget.y, x: enPassantTarget.x } : null,
     enPassantVictim: enPassantVictim ? { z: enPassantVictim.userData.z, y: enPassantVictim.userData.y, x: enPassantVictim.userData.x } : null,
     lastMoveCoords: lastMoveCoords ? { ...lastMoveCoords } : null,
-    gameEnded: !!gameEnded
+    gameEnded: !!gameEnded,
+    aiPositionHistory: aiPositionHistory.slice()
   };
   if(historyIndex < gameHistory.length - 1) gameHistory = gameHistory.slice(0, historyIndex + 1);
   gameHistory.push(state);
@@ -4702,6 +4721,7 @@ function restoreState(state){
   }
   lastMoveCoords = state.lastMoveCoords ? { ...state.lastMoveCoords } : null;
   gameEnded = !!state.gameEnded;
+  aiPositionHistory = Array.isArray(state.aiPositionHistory) ? state.aiPositionHistory.slice() : [];
   updateThreatHighlights();
   updateUndoButton();
 }
@@ -5815,7 +5835,7 @@ function init(){
     addHomeFloors();
     hl=new THREE.Group(); scene.add(hl);
     threatLines=new THREE.Group(); scene.add(threatLines);
-    setupPieces(); saveState(); animate();
+    setupPieces(); rememberAiPosition(); saveState(); animate();
     if (pendingOnlineResume) {
       const resumeData = pendingOnlineResume;
       pendingOnlineResume = null;

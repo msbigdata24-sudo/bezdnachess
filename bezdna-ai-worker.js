@@ -84,6 +84,46 @@
   function ttKey(board) {
     return board.hash + ':' + board.hash2;
   }
+
+  // Ключ позиции для истории партии. Тот же вид собирает страница в snapshotForAi.
+  function positionKey(board) {
+    const parts = [];
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      parts.push((p.color === 'black' ? 'b' : 'w') + p.type + p.z + p.y + p.x + (p.hasMoved ? '1' : '0'));
+    }
+    parts.sort();
+    const ep = board.enPassant ? (board.enPassant.z + '' + board.enPassant.y + '' + board.enPassant.x) : '-';
+    return (board.turn || '') + '|' + parts.join('.') + '|' + ep;
+  }
+
+  let gameKeys = [];
+  const pathKeys = [];
+
+  function repetitionCount(board) {
+    const key = positionKey(board);
+    let n = 0;
+    for (let i = 0; i < gameKeys.length; i++) if (gameKeys[i] === key) n += 1;
+    for (let i = 0; i < pathKeys.length; i++) if (pathKeys[i] === key) n += 1;
+    return n;
+  }
+
+  function materialOf(board, color) {
+    let sum = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color === color && p.type !== 'king') sum += VALUES[p.type] || 0;
+    }
+    return sum;
+  }
+
+  // Третий повтор — ничья. Если чёрные впереди, ничья им невыгодна, поэтому оценка чуть ниже нуля.
+  function repetitionEval(board) {
+    const lead = materialOf(board, 'black') - materialOf(board, 'white');
+    if (lead >= 3) return -1.5;
+    if (lead <= -3) return 1.5;
+    return 0;
+  }
   function rememberKiller(ply, item) {
     if (!killers[ply]) killers[ply] = [];
     const key = moveKey(item);
@@ -464,7 +504,8 @@
     if (bk) score += piecesLeft > 10 ? PST.kingMid[cellIndex(bk.z, bk.y, bk.x)] : PST.kingEnd[cellIndex(bk.z, bk.y, bk.x)];
     if (wk) score -= piecesLeft > 10 ? PST.kingMid[cellIndex(wk.z, wk.y, wk.x)] : PST.kingEnd[cellIndex(wk.z, wk.y, wk.x)];
     if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
-    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.8;
+    // Шах сам по себе почти ничего не стоит: иначе компьютер крутит вечный шах.
+    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.22;
     const whiteLeft = board.pieces.filter((p) => p.color === 'white' && p.type !== 'king').length;
     // Меньше ходов у вражеского короля — выше оценка. В дебюте вес маленький, в конце партии больше.
     const kingMobWeight = piecesLeft <= 8 ? 0.1 : 0.02;
@@ -487,6 +528,31 @@
     if (bk && wk && Math.abs(blackMat - whiteMat) >= 5) {
       const gap = Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
       score += (blackMat > whiteMat ? 1 : -1) * (18 - gap) * 0.04;
+    }
+    // Перевес: в нашей шкале ферзь = 9, порог «1000» из чужой шкалы сюда не подходит.
+    // При лишней ладье или больше компьютер должен вести пешки и упрощать тяжёлые фигуры, а не шаховать без толку.
+    if (blackMat >= whiteMat + 5) {
+      let heavy = 0;
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.type === 'queen' || p.type === 'rook') heavy += 1;
+        if (p.color === 'black' && p.type === 'pawn') {
+          const advanced = (8 - p.z) + (8 - p.y);
+          score += advanced * 0.05;
+        }
+      }
+      score += (8 - heavy) * 0.04;
+    } else if (whiteMat >= blackMat + 5) {
+      let heavy = 0;
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.type === 'queen' || p.type === 'rook') heavy += 1;
+        if (p.color === 'white' && p.type === 'pawn') {
+          const advanced = (p.z - 1) + (p.y - 1);
+          score -= advanced * 0.05;
+        }
+      }
+      score -= (8 - heavy) * 0.04;
     }
     // Подвижность всех фигур считаем только когда фигур уже мало: на полной доске это слишком дорого.
     if (piecesLeft <= 10) {
@@ -693,7 +759,10 @@
     return good;
   }
 
-  function quiesce(board, alpha, beta, maximizing, deadline, left, extra, checkLeft) {
+  function quiesce(board, alpha, beta, maximizing, deadline, left, extra, checkLeft, qPly) {
+    const plyQ = qPly || 0;
+    const reps = repetitionCount(board);
+    if (reps >= 3) return repetitionEval(board);
     const color = maximizing ? 'black' : 'white';
     const checked = inCheck(board, color);
     const stand = evaluate(board);
@@ -701,6 +770,8 @@
       searchAborted = true;
       return stand;
     }
+    // Жёсткий потолок: даже при постоянных шахах поиск спокойствия не уходит глубже 4.
+    if (plyQ >= 4) return stand;
     let moves;
     let nextLeft = left;
     let nextExtra = extra || 0;
@@ -730,7 +801,9 @@
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline) { searchAborted = true; break; }
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra, nextCheck);
+        pathKeys.push(positionKey(board));
+        const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra, nextCheck, plyQ + 1);
+        pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -747,7 +820,9 @@
     for (let i = 0; i < moves.length; i++) {
       if (Date.now() > deadline) { searchAborted = true; break; }
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra, nextCheck);
+      pathKeys.push(positionKey(board));
+      const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra, nextCheck, plyQ + 1);
+      pathKeys.pop();
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
@@ -761,11 +836,14 @@
       searchAborted = true;
       return evaluate(board);
     }
-    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0);
+    const reps = repetitionCount(board);
+    if (reps >= 3) return repetitionEval(board);
+    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0, 0);
     const alphaOrig = alpha;
     const betaOrig = beta;
     let ttMove = null;
-    if (board.hashReady) {
+    // Если позиция уже встречалась, таблица прошлых оценок может спрятать повтор. Тогда считаем заново.
+    if (board.hashReady && reps < 2) {
       const hit = tt.get(ttKey(board));
       if (hit && hit.depth >= depth) {
         if (hit.flag === 'exact') return hit.score;
@@ -800,7 +878,9 @@
       let best = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
+        pathKeys.push(positionKey(board));
         const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
+        pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         if (score > best) { best = score; bestMove = moves[i]; }
         if (best > alpha) alpha = best;
@@ -810,13 +890,15 @@
         }
       }
       if (Date.now() > deadline) searchAborted = true;
-      if (!searchAborted && board.hashReady && bestMove) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
+      if (!searchAborted && board.hashReady && bestMove && reps < 2) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
       return best;
     }
     let best = Infinity;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
+      pathKeys.push(positionKey(board));
       const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
+      pathKeys.pop();
       undoMove(board, moves[i].piece, state);
       if (score < best) { best = score; bestMove = moves[i]; }
       if (best < beta) beta = best;
@@ -826,7 +908,7 @@
       }
     }
     if (Date.now() > deadline) searchAborted = true;
-    if (!searchAborted && board.hashReady && bestMove) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
+    if (!searchAborted && board.hashReady && bestMove && reps < 2) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
     return best;
   }
 
@@ -930,6 +1012,10 @@
     hashBoard(board);
     tt.clear();
     killers.length = 0;
+    pathKeys.length = 0;
+    gameKeys = Array.isArray(snapshot.positionHistory) ? snapshot.positionHistory.slice() : [];
+    const here = positionKey(board);
+    if (!gameKeys.length || gameKeys[gameKeys.length - 1] !== here) gameKeys.push(here);
     let moves = allMoves(board, 'black');
     if (!moves.length) return null;
     const last = snapshot.lastBlack || null;
@@ -997,7 +1083,9 @@
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
         const state = applyMove(board, moves[i].piece, moves[i].move);
+        pathKeys.push(positionKey(board));
         const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft);
+        pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         finished++;
         const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
