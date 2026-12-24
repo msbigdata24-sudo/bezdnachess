@@ -98,6 +98,36 @@
   function cellIndex(z, y, x) {
     return ((z - 1) << 6) + ((y - 1) << 3) + (x - 1);
   }
+
+  // Таблицы клеток 8×8×8: лёгкий позиционный бонус, без отдельного перебора.
+  const PST = {
+    knight: new Float32Array(512),
+    bishop: new Float32Array(512),
+    rook: new Float32Array(512),
+    queen: new Float32Array(512),
+    pawn: new Float32Array(512),
+    kingMid: new Float32Array(512),
+    kingEnd: new Float32Array(512)
+  };
+  (function initPst() {
+    for (let z = 1; z <= 8; z++) {
+      for (let y = 1; y <= 8; y++) {
+        for (let x = 1; x <= 8; x++) {
+          const idx = cellIndex(z, y, x);
+          const center = (4.5 - Math.abs(z - 4.5)) + (4.5 - Math.abs(y - 4.5)) + (4.5 - Math.abs(x - 4.5));
+          const box = z >= 3 && z <= 6 && y >= 3 && y <= 6 && x >= 3 && x <= 6;
+          const edge = z === 1 || z === 8 || y === 1 || y === 8 || x === 1 || x === 8;
+          PST.knight[idx] = (box ? 0.16 : 0) + center * 0.012;
+          PST.bishop[idx] = (box ? 0.14 : 0) + center * 0.01;
+          PST.rook[idx] = center * 0.008;
+          PST.queen[idx] = center * 0.01;
+          PST.pawn[idx] = (x >= 3 && x <= 6 ? 0.04 : 0) + ((z >= 3 && z <= 6) || (y >= 3 && y <= 6) ? 0.03 : 0);
+          PST.kingMid[idx] = edge ? 0.1 : -center * 0.01;
+          PST.kingEnd[idx] = center * 0.02;
+        }
+      }
+    }
+  })();
   function rebuildOcc(board) {
     const occ = new Array(512);
     for (let i = 0; i < board.pieces.length; i++) {
@@ -393,7 +423,12 @@
       const val = VALUES[p.type] || 0;
       if (p.type !== 'king') piecesLeft += 1;
       score += sign * val;
-      score += sign * ((4.5 - Math.abs(p.z - 4.5)) + (4.5 - Math.abs(p.y - 4.5)) + (4.5 - Math.abs(p.x - 4.5))) * 0.03;
+      const idx = cellIndex(p.z, p.y, p.x);
+      if (p.type === 'knight') score += sign * PST.knight[idx];
+      else if (p.type === 'bishop') score += sign * PST.bishop[idx];
+      else if (p.type === 'rook') score += sign * PST.rook[idx];
+      else if (p.type === 'queen') score += sign * PST.queen[idx];
+      else if (p.type === 'pawn') score += sign * PST.pawn[idx];
       if (p.type === 'pawn') {
         const advanced = p.color === 'black' ? ((8 - p.z) + (8 - p.y)) : ((p.z - 1) + (p.y - 1));
         score += sign * advanced * 0.04;
@@ -426,11 +461,44 @@
     }
     const bk = getKing(board, 'black');
     const wk = getKing(board, 'white');
+    if (bk) score += piecesLeft > 10 ? PST.kingMid[cellIndex(bk.z, bk.y, bk.x)] : PST.kingEnd[cellIndex(bk.z, bk.y, bk.x)];
+    if (wk) score -= piecesLeft > 10 ? PST.kingMid[cellIndex(wk.z, wk.y, wk.x)] : PST.kingEnd[cellIndex(wk.z, wk.y, wk.x)];
     if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
     if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += 0.8;
     const whiteLeft = board.pieces.filter((p) => p.color === 'white' && p.type !== 'king').length;
+    // Меньше ходов у вражеского короля — выше оценка. В дебюте вес маленький, в конце партии больше.
+    const kingMobWeight = piecesLeft <= 8 ? 0.1 : 0.02;
+    if (piecesLeft <= 16) {
+      if (wk) score += (14 - legalMoves(board, wk).length) * kingMobWeight;
+      if (bk) score -= (14 - legalMoves(board, bk).length) * kingMobWeight;
+    }
     if (wk && whiteLeft <= 1) {
       score += (26 - legalMoves(board, wk).length) * 0.08;
+    }
+    // Лишняя ладья или ферзь: свой король подходит ближе, чужой не должен гулять свободно.
+    let blackMat = 0;
+    let whiteMat = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.type === 'king') continue;
+      if (p.color === 'black') blackMat += VALUES[p.type] || 0;
+      else whiteMat += VALUES[p.type] || 0;
+    }
+    if (bk && wk && Math.abs(blackMat - whiteMat) >= 5) {
+      const gap = Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
+      score += (blackMat > whiteMat ? 1 : -1) * (18 - gap) * 0.04;
+    }
+    // Подвижность всех фигур считаем только когда фигур уже мало: на полной доске это слишком дорого.
+    if (piecesLeft <= 10) {
+      let blackMob = 0;
+      let whiteMob = 0;
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        const n = rawMoves(board, p).length;
+        if (p.color === 'black') blackMob += n;
+        else whiteMob += n;
+      }
+      score += (blackMob - whiteMob) * 0.012;
     }
     // У белых один король: вести ближайшую пешку к превращению и не отпускать короля.
     if (wk && whiteLeft === 0) {
@@ -546,21 +614,69 @@
     return best;
   }
 
+  function isPromotionMove(item) {
+    if (item.piece.type !== 'pawn') return false;
+    if (item.piece.color === 'black') return item.move.z === 1 || item.move.y === 1;
+    return item.move.z === 8 || item.move.y === 8;
+  }
+
   function orderScore(board, item) {
     const target = findPiece(board, item.move.z, item.move.y, item.move.x);
     let score = 0;
-    if (target) score += (VALUES[target.type] || 0) * 10 - (VALUES[item.piece.type] || 0);
-    if (item.move.enPassant) score += 8;
-    if (item.piece.type === 'pawn') score += 0.2;
-    if (item.givesCheck) score += 6;
+    if (item.givesCheck) score += 100000;
+    if (target) score += 10000 + (VALUES[target.type] || 0) * 10 - (VALUES[item.piece.type] || 0);
+    if (item.move.enPassant) score += 10009;
+    if (isPromotionMove(item)) score += 8000;
+    const dest = cellIndex(item.move.z, item.move.y, item.move.x);
+    if (item.piece.type === 'knight') score += PST.knight[dest] * 20;
+    else if (item.piece.type === 'bishop') score += PST.bishop[dest] * 20;
+    else score += PST.queen[dest] * 8;
     if (typeof item.see === 'number') score += item.see * 12;
     return score;
   }
 
+  function orderMoves(board, moves, ply, ttMove) {
+    moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
+    const killerRow = killers[ply] || [];
+    const buckets = [[], [], [], [], [], []];
+    for (let i = 0; i < moves.length; i++) {
+      const item = moves[i];
+      const key = moveKey(item);
+      const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
+      if (ttMove && key === ttMove) buckets[0].push(item);
+      else if (item.givesCheck) buckets[1].push(item);
+      else if (capture) buckets[2].push(item);
+      else if (isPromotionMove(item)) buckets[3].push(item);
+      else if (killerRow.indexOf(key) !== -1) buckets[4].push(item);
+      else buckets[5].push(item);
+    }
+    moves.length = 0;
+    for (let b = 0; b < buckets.length; b++) {
+      for (let i = 0; i < buckets[b].length; i++) moves.push(buckets[b][i]);
+    }
+  }
+
   let searchAborted = false;
 
+  function inCheck(board, color) {
+    const king = getKing(board, color);
+    return !!(king && attacked(board, king.z, king.y, king.x, color));
+  }
+
   function captureMoves(board, color) {
-    return allMoves(board, color).filter((item) => item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
+    return allMoves(board, color).filter((item) => item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x) || isPromotionMove(item));
+  }
+
+  function forcingMoves(board, color, includeChecks) {
+    const moves = allMoves(board, color);
+    if (includeChecks) markChecks(board, moves);
+    const out = [];
+    for (let i = 0; i < moves.length; i++) {
+      const item = moves[i];
+      const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
+      if (capture || isPromotionMove(item) || (includeChecks && item.givesCheck)) out.push(item);
+    }
+    return out;
   }
 
   function winningCaptures(board, color) {
@@ -577,19 +693,26 @@
     return good;
   }
 
-  function quiesce(board, alpha, beta, maximizing, deadline, left, extra) {
+  function quiesce(board, alpha, beta, maximizing, deadline, left, extra, checkLeft) {
+    const color = maximizing ? 'black' : 'white';
+    const checked = inCheck(board, color);
     const stand = evaluate(board);
     if (Date.now() > deadline) {
       searchAborted = true;
       return stand;
     }
-    const color = maximizing ? 'black' : 'white';
     let moves;
     let nextLeft = left;
     let nextExtra = extra || 0;
-    if (left > 0) {
-      moves = captureMoves(board, color);
+    let nextCheck = checkLeft || 0;
+    if (checked) {
+      moves = allMoves(board, color);
+      if (!moves.length) return maximizing ? -1000 : 1000;
+      markChecks(board, moves);
+    } else if (left > 0) {
+      moves = forcingMoves(board, color, nextCheck > 0);
       nextLeft = left - 1;
+      if (nextCheck > 0) nextCheck -= 1;
     } else if (nextExtra > 0) {
       moves = winningCaptures(board, color);
       nextExtra -= 1;
@@ -598,14 +721,16 @@
       return stand;
     }
     if (maximizing) {
-      if (stand >= beta) return stand;
-      if (stand > alpha) alpha = stand;
+      if (!checked) {
+        if (stand >= beta) return stand;
+        if (stand > alpha) alpha = stand;
+      }
       moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
-      let best = stand;
+      let best = checked ? -Infinity : stand;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline) { searchAborted = true; break; }
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra);
+        const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra, nextCheck);
         undoMove(board, moves[i].piece, state);
         if (score > best) best = score;
         if (best > alpha) alpha = best;
@@ -613,14 +738,16 @@
       }
       return best;
     }
-    if (stand <= alpha) return stand;
-    if (stand < beta) beta = stand;
+    if (!checked) {
+      if (stand <= alpha) return stand;
+      if (stand < beta) beta = stand;
+    }
     moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
-    let best = stand;
+    let best = checked ? Infinity : stand;
     for (let i = 0; i < moves.length; i++) {
       if (Date.now() > deadline) { searchAborted = true; break; }
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra);
+      const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra, nextCheck);
       undoMove(board, moves[i].piece, state);
       if (score < best) best = score;
       if (best < beta) beta = best;
@@ -629,12 +756,12 @@
     return best;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply) {
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply, checkLeft) {
     if (Date.now() > deadline) {
       searchAborted = true;
       return evaluate(board);
     }
-    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra);
+    if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0);
     const alphaOrig = alpha;
     const betaOrig = beta;
     let ttMove = null;
@@ -655,38 +782,8 @@
       if (king && attacked(board, king.z, king.y, king.x, color)) return maximizing ? -1000 - depth : 1000 + depth;
       return 0;
     }
-    moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
-    if (ttMove) {
-      for (let i = 0; i < moves.length; i++) {
-        if (moveKey(moves[i]) === ttMove) {
-          const bestMove = moves[i];
-          moves.splice(i, 1);
-          moves.unshift(bestMove);
-          break;
-        }
-      }
-    }
-    const killerRow = killers[ply] || [];
-    if (killerRow.length) {
-      moves.sort((a, b) => {
-        const ak = killerRow.indexOf(moveKey(a));
-        const bk = killerRow.indexOf(moveKey(b));
-        if (ak === -1 && bk === -1) return 0;
-        if (ak === -1) return 1;
-        if (bk === -1) return -1;
-        return ak - bk;
-      });
-    }
-    if (ttMove) {
-      for (let i = 0; i < moves.length; i++) {
-        if (moveKey(moves[i]) === ttMove) {
-          const bestMove = moves[i];
-          moves.splice(i, 1);
-          moves.unshift(bestMove);
-          break;
-        }
-      }
-    }
+    markChecks(board, moves);
+    orderMoves(board, moves, ply, ttMove);
     if (quietLimit > 0 && moves.length > quietLimit) {
       const kept = [];
       let quiet = 0;
@@ -703,7 +800,7 @@
       let best = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1);
+        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
         undoMove(board, moves[i].piece, state);
         if (score > best) { best = score; bestMove = moves[i]; }
         if (best > alpha) alpha = best;
@@ -719,7 +816,7 @@
     let best = Infinity;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1);
+      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
       undoMove(board, moves[i].piece, state);
       if (score < best) { best = score; bestMove = moves[i]; }
       if (best < beta) beta = best;
@@ -747,10 +844,12 @@
   }
 
   function markChecks(board, moves) {
+    if (!moves.length) return;
+    const foe = moves[0].piece.color === 'black' ? 'white' : 'black';
+    const king = getKing(board, foe);
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
-      const king = getKing(board, 'white');
-      moves[i].givesCheck = !!(king && attacked(board, king.z, king.y, king.x, 'white'));
+      moves[i].givesCheck = !!(king && attacked(board, king.z, king.y, king.x, foe));
       undoMove(board, moves[i].piece, state);
     }
   }
@@ -776,22 +875,31 @@
   }
 
   function findMateInTwo(board, moves, deadline) {
-    const ordered = moves.slice().sort((a, b) => {
-      const ap = a.piece.type === 'pawn' && (a.move.z === 1 || a.move.y === 1) ? 1 : 0;
-      const bp = b.piece.type === 'pawn' && (b.move.z === 1 || b.move.y === 1) ? 1 : 0;
-      if (ap !== bp) return bp - ap;
-      return (b.givesCheck ? 1 : 0) - (a.givesCheck ? 1 : 0);
-    });
+    return findForcedMate(board, moves, deadline, 2);
+  }
+
+  // Ищет форсированный мат чёрных за blacksLeft своих ходов. Если время вышло — null, дальше обычный поиск.
+  function findForcedMate(board, moves, deadline, blacksLeft) {
+    const ordered = moves.slice();
+    markChecks(board, ordered);
+    ordered.sort((a, b) => orderScore(board, b) - orderScore(board, a));
     for (let i = 0; i < ordered.length; i++) {
       if (Date.now() > deadline) return null;
       const state = applyMove(board, ordered[i].piece, ordered[i].move);
       const replies = allMoves(board, 'white');
-      let forced = replies.length > 0;
-      for (let r = 0; r < replies.length && forced; r++) {
-        const replyState = applyMove(board, replies[r].piece, replies[r].move);
-        const mate = findMate(board, allMoves(board, 'black'));
-        undoMove(board, replies[r].piece, replyState);
-        if (!mate) forced = false;
+      let forced = false;
+      if (!replies.length) {
+        const king = getKing(board, 'white');
+        forced = !!(king && attacked(board, king.z, king.y, king.x, 'white'));
+      } else if (blacksLeft > 1) {
+        forced = true;
+        for (let r = 0; r < replies.length && forced; r++) {
+          const replyState = applyMove(board, replies[r].piece, replies[r].move);
+          const nextMoves = allMoves(board, 'black');
+          const deeper = blacksLeft === 2 ? findMate(board, nextMoves) : findForcedMate(board, nextMoves, deadline, blacksLeft - 1);
+          undoMove(board, replies[r].piece, replyState);
+          if (!deeper) forced = false;
+        }
       }
       undoMove(board, ordered[i].piece, state);
       if (forced) return ordered[i];
@@ -858,15 +966,25 @@
         undoMove(board, item.piece, state);
       });
       moves.sort((a, b) => b.score - a.score);
-      if (whiteLoneKing(board)) {
-        const mate2 = findMateInTwo(board, moves, Date.now() + Math.min(280, Math.max(120, (timeMs || 900) - 520)));
-        if (mate2) return pack(mate2);
+      const whiteReplies = allMoves(board, 'white').length;
+      if (whiteLoneKing(board) || whiteReplies <= 4) {
+        const mateLimit = whiteLoneKing(board) ? 3 : 2;
+        const mateDeadline = Date.now() + Math.min(260, Math.max(120, (timeMs || 900) - 540));
+        let mateN = null;
+        for (let depthMate = 2; depthMate <= mateLimit && !mateN; depthMate++) {
+          mateN = findForcedMate(board, moves, mateDeadline, depthMate);
+          if (Date.now() > mateDeadline) break;
+        }
+        if (mateN) return pack(mateN);
       }
     }
     const deadline = Date.now() + Math.max(200, timeMs || 900);
     const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
     const qLeft = level >= 8 ? 3 : 2;
     const extra = level >= 5 ? 3 : 0;
+    let pieceCount = 0;
+    for (let i = 0; i < board.pieces.length; i++) if (board.pieces[i].type !== 'king') pieceCount += 1;
+    const checkLeft = level >= 5 && pieceCount <= 16 ? 1 : 0;
     const quietLimit = 0;
     let best = moves[0];
     for (let depth = 1; depth <= maxDepth; depth++) {
@@ -879,7 +997,7 @@
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
         const state = applyMove(board, moves[i].piece, moves[i].move);
-        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1);
+        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft);
         undoMove(board, moves[i].piece, state);
         finished++;
         const adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
