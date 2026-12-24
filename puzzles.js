@@ -17,6 +17,77 @@ const PUZZLE_TYPE_NAMES = {
   bishop: 'слон', knight: 'конь', pawn: 'пешка'
 };
 
+function puzzleSay(s) {
+  if (s == null) return s;
+  const str = String(s);
+  if (window.bezdnaLang !== 'en') return str;
+  if (typeof t === 'function') {
+    const tr = t(str);
+    if (tr !== str) return tr;
+  }
+  return puzzlePatternEn(str) || str;
+}
+
+function puzzlePatternEn(s) {
+  let m = s.match(/^Мат в ([123]) ход(а)?\. (.+)$/);
+  if (m) {
+    const tail = {
+      'Ферзь': 'Queen',
+      'Ферзь, другой угол': 'Queen, other corner',
+      'Ладья': 'Rook',
+      'Ладья, другой угол': 'Rook, other corner',
+      'Слон': 'Bishop',
+      'Слон, другой угол': 'Bishop, other corner',
+      'Угол 8a8': 'Corner 8a8',
+      'Угол 1h1': 'Corner 1h1',
+      'Угол 8h8': 'Corner 8h8',
+      'Угол 1a1': 'Corner 1a1',
+      'Угол 8a1': 'Corner 8a1',
+      'Угол 1h8': 'Corner 1h8',
+      'Два ферзя и ладья': 'Two queens and a rook',
+      'Два ферзя и ладья (2)': 'Two queens and a rook (2)',
+      'Ферзь на 8a8': 'Queen on 8a8',
+      'Два ферзя и слон': 'Two queens and a bishop',
+      'Два ферзя и конь': 'Two queens and a knight',
+      'Ладья, у чёрных конь': 'Rook, Black has a knight',
+      'Ферзь, у чёрных ладья': 'Queen, Black has a rook',
+      'Слон, у чёрных пешка': 'Bishop, Black has a pawn',
+      'Два ферзя': 'Two queens',
+      'Ферзь, у чёрных пешка': 'Queen, Black has a pawn',
+      'Зеркало, у чёрных пешка': 'Mirror, Black has a pawn'
+    };
+    return 'Mate in ' + m[1] + '. ' + (tail[m[3]] || m[3]);
+  }
+  m = s.match(/^Сложный мат в ([123])\. У чёрных (.+) \((\d+)\)$/);
+  if (m) {
+    const extra = {
+      'пешка': 'a pawn',
+      'конь': 'a knight',
+      'слон': 'a bishop',
+      'ладья': 'a rook',
+      'пешка и пешка': 'a pawn and a pawn',
+      'пешка и конь': 'a pawn and a knight'
+    };
+    return 'Hard mate in ' + m[1] + '. Black has ' + (extra[m[2]] || m[2]) + ' (' + m[3] + ')';
+  }
+  m = s.match(/^Сложный мат в 3\. Шум на доске \((\d+)\)$/);
+  if (m) return 'Hard mate in 3. Extra pieces on the board (' + m[1] + ')';
+  m = s.match(/^Ключ (.+)\. Помех у чёрных: (\d+)\.$/);
+  if (m) return 'Key ' + m[1] + '. Black has ' + m[2] + ' extra piece' + (m[2] === '1' ? '' : 's') + '.';
+  m = s.match(/^Сначала (.+)\. Ответов у чёрных до (\d+)\.$/);
+  if (m) return 'First ' + m[1] + '. Black has up to ' + m[2] + ' replies.';
+  m = s.match(/^Ключ (.+)\. Дальше мат в два\.$/);
+  if (m) return 'Key ' + m[1] + '. Then mate in two.';
+  m = s.match(/^Нужен мат за ([123]) ход\(а\) белых\. $/);
+  if (m) return 'Mate is needed in ' + m[1] + ' White move' + (m[1] === '1' ? '' : 's') + '. ';
+  m = s.match(/^Своя задача \((.+)\)$/);
+  if (m) {
+    const n = m[1].match(/^мат в ([123])$/);
+    return 'Your own puzzle (' + (n ? ('mate in ' + n[1]) : puzzleSay(m[1])) + ')';
+  }
+  return '';
+}
+
 const BEZDNA_PUZZLES = [
   { id: 'm1-q', n: 1, group: 'm1', title: 'Мат в 1 ход. Ферзь', hint: 'Ферзь идёт на 7b7. Белый король на 6c6 держит эту клетку.', key: '3b3 → 7b7',
     pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 8 }, { t: 'king', c: 'white', z: 6, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }] },
@@ -164,7 +235,7 @@ function markPuzzleSolved(id) {
 function renderPuzzleList() {
   const solved = getPuzzleSolved();
   const el = document.getElementById('rules-progress');
-  if (el) el.textContent = `Решено: ${solved.length}/${BEZDNA_PUZZLES.length}`;
+  if (el) el.textContent = (window.bezdnaLang === 'en' ? 'Solved: ' : 'Решено: ') + `${solved.length}/${BEZDNA_PUZZLES.length}`;
   ['m1', 'm2', 'm3', 'x4', 'h1', 'h2', 'h3'].forEach((group) => {
     const box = document.getElementById('puzzle-grid-' + group);
     if (!box) return;
@@ -175,7 +246,10 @@ function renderPuzzleList() {
       btn.type = 'button';
       btn.className = 'puzzle-card';
       const movesRu = p.n === 1 ? 'Один ход белых.' : (p.n === 2 ? 'Два хода белых.' : 'Три хода белых.');
-      btn.innerHTML = `<b>${done ? '✓ ' : ''}${p.title}</b><div class="puzzle-meta">${p.pieces.length} фигуры. ${movesRu}</div>`;
+      const meta = window.bezdnaLang === 'en'
+        ? `${p.pieces.length} pieces. ${puzzleSay(movesRu)}`
+        : `${p.pieces.length} фигуры. ${movesRu}`;
+      btn.innerHTML = `<b>${done ? '✓ ' : ''}${puzzleSay(p.title)}</b><div class="puzzle-meta">${meta}</div>`;
       btn.onclick = () => startPuzzle(p.id);
       box.appendChild(btn);
     });
@@ -246,14 +320,14 @@ function beginSolvePuzzle(puz) {
   const hud = document.getElementById('puzzle-hud');
   if (hud) {
     hud.classList.add('open');
-    document.getElementById('puzzle-hud-title').textContent = puz.title;
+    document.getElementById('puzzle-hud-title').textContent = puzzleSay(puz.title);
     const lim = (puz.n > 0)
       ? ('Нужен мат за ' + puz.n + ' ход(а) белых. ')
       : 'Лимита ходов нет. ';
-    document.getElementById('puzzle-hud-hint').textContent = lim + (puz.hint || 'Белые ходят первыми.');
+    document.getElementById('puzzle-hud-hint').textContent = puzzleSay(lim) + puzzleSay(puz.hint || 'Белые ходят первыми.');
   }
   const info = document.getElementById('info');
-  if (info) info.textContent = puz.title;
+  if (info) info.textContent = puzzleSay(puz.title);
   if (typeof updateTurnDisplay === 'function') updateTurnDisplay();
   if (typeof updateThreatHighlights === 'function') updateThreatHighlights();
 }
@@ -342,12 +416,14 @@ function selectSetupPiece(type, color) {
   const info = document.getElementById('info');
   if (!info) return;
   if (!puzzleSetupSelected) {
-    info.textContent = 'Фигура не выбрана. Кликни фигуру на доске, чтобы снять.';
+    info.textContent = puzzleSay('Фигура не выбрана. Кликни фигуру на доске, чтобы снять.');
     return;
   }
   const side = puzzleSetupSelected.color === 'white' ? 'бел' : 'чёрн';
   const name = PUZZLE_TYPE_NAMES[puzzleSetupSelected.type] || puzzleSetupSelected.type;
-  info.textContent = 'В руке: ' + name + ' (' + side + '). Клик — жёлтый шарик, двойной клик — поставить.';
+  info.textContent = window.bezdnaLang === 'en'
+    ? ('In hand: ' + puzzleSay(name) + ' (' + puzzleSay(side) + '). Click for a yellow orb, double-click to place.')
+    : ('В руке: ' + name + ' (' + side + '). Клик — жёлтый шарик, двойной клик — поставить.');
 }
 
 function startPuzzleSetup() {
@@ -374,7 +450,7 @@ function startPuzzleSetup() {
   updateSetupBankButtons();
   const info = document.getElementById('info');
   if (info) {
-    info.textContent = 'Выбери фигуру в ящике. Клик — жёлтый шарик на клетке, двойной клик — поставить.';
+    info.textContent = puzzleSay('Выбери фигуру в ящике. Клик — жёлтый шарик на клетке, двойной клик — поставить.');
   }
   if (typeof updateTurnDisplay === 'function') updateTurnDisplay();
   if (typeof clearHL === 'function') clearHL();
@@ -386,7 +462,7 @@ function clearPuzzleSetup() {
   clearPuzzleSetupPreview();
   puzzleClearBoard();
   const info = document.getElementById('info');
-  if (info) info.textContent = 'Доска очищена. Ставь фигуры заново.';
+  if (info) info.textContent = puzzleSay('Доска очищена. Ставь фигуры заново.');
 }
 
 function clearPuzzleSetupPreview() {
@@ -436,7 +512,7 @@ function canPlaceSetupPiece(type, color, z, y, x) {
   if (kingsWouldTouch(z, y, x, color)) {
     return {
       ok: false,
-      msg: 'Так нельзя: короли рядом — оба под боем. Оставь между ними хотя бы одну клетку.'
+      msg: puzzleSay('Так нельзя: короли рядом — оба под боем. Оставь между ними хотя бы одну клетку.')
     };
   }
   // Временно убрать своего короля с доски (если уже стоит), проверить удар по клетке
@@ -455,7 +531,7 @@ function canPlaceSetupPiece(type, color, z, y, x) {
   if (underFire) {
     return {
       ok: false,
-      msg: 'Так нельзя: король окажется под боем. Выбери другую клетку.'
+      msg: puzzleSay('Так нельзя: король окажется под боем. Выбери другую клетку.')
     };
   }
   return { ok: true };
@@ -466,14 +542,14 @@ function setupKingsLegal() {
   const bk = pieces.find((p) => p.userData.type === 'king' && p.userData.color === 'black');
   if (!wk || !bk) return { ok: true };
   if (kingsWouldTouch(wk.userData.z, wk.userData.y, wk.userData.x, 'white')) {
-    return { ok: false, msg: 'Короли стоят рядом — оба под боем. Раздвинь их.' };
+    return { ok: false, msg: puzzleSay('Короли стоят рядом — оба под боем. Раздвинь их.') };
   }
   if (typeof isSquareAttacked === 'function') {
     if (isSquareAttacked(wk.userData.z, wk.userData.y, wk.userData.x, 'white')) {
-      return { ok: false, msg: 'Белый король под боем. Поправь расстановку.' };
+      return { ok: false, msg: puzzleSay('Белый король под боем. Поправь расстановку.') };
     }
     if (isSquareAttacked(bk.userData.z, bk.userData.y, bk.userData.x, 'black')) {
-      return { ok: false, msg: 'Чёрный король под боем. Поправь расстановку.' };
+      return { ok: false, msg: puzzleSay('Чёрный король под боем. Поправь расстановку.') };
     }
   }
   return { ok: true };
@@ -534,7 +610,7 @@ function puzzleSetupHitCell(e) {
 function confirmSetupPlace(z, y, x) {
   if (!puzzleSetupSelected) {
     const info = document.getElementById('info');
-    if (info) info.textContent = 'Сначала выбери фигуру в ящике внизу.';
+    if (info) info.textContent = puzzleSay('Сначала выбери фигуру в ящике внизу.');
     return;
   }
   const check = canPlaceSetupPiece(
@@ -558,7 +634,9 @@ function confirmSetupPlace(z, y, x) {
   if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
   const info = document.getElementById('info');
   if (info) {
-    info.textContent = 'Поставлено на ' + formatCoord(z, y, x) + '. Дальше: клик — шарик, двойной клик — поставить.';
+    info.textContent = window.bezdnaLang === 'en'
+      ? ('Placed on ' + formatCoord(z, y, x) + '. Next: click for an orb, double-click to place.')
+      : ('Поставлено на ' + formatCoord(z, y, x) + '. Дальше: клик — шарик, двойной клик — поставить.');
   }
 }
 
@@ -567,7 +645,7 @@ function handlePuzzleSetupClick(e) {
   const hit = puzzleSetupHitCell(e);
   if (!hit) {
     const info = document.getElementById('info');
-    if (info) info.textContent = 'Кликни по клетке внутри куба.';
+    if (info) info.textContent = puzzleSay('Кликни по клетке внутри куба.');
     return;
   }
 
@@ -580,12 +658,14 @@ function handlePuzzleSetupClick(e) {
       const info = document.getElementById('info');
       if (info) {
         const name = PUZZLE_TYPE_NAMES[hit.type] || hit.type;
-        info.textContent = 'Снято: ' + name + ' с ' + formatCoord(hit.z, hit.y, hit.x);
+        info.textContent = window.bezdnaLang === 'en'
+          ? ('Removed: ' + puzzleSay(name) + ' from ' + formatCoord(hit.z, hit.y, hit.x))
+          : ('Снято: ' + name + ' с ' + formatCoord(hit.z, hit.y, hit.x));
       }
       return;
     }
     const info = document.getElementById('info');
-    if (info) info.textContent = 'Сначала выбери фигуру в ящике внизу.';
+    if (info) info.textContent = puzzleSay('Сначала выбери фигуру в ящике внизу.');
     return;
   }
 
@@ -612,9 +692,9 @@ function handlePuzzleSetupClick(e) {
   if (typeof audioEnabled !== 'undefined' && audioEnabled && typeof playClick === 'function') playClick();
   const info = document.getElementById('info');
   if (info) {
-    info.textContent =
-      'Шарик на ' + formatCoord(hit.z, hit.y, hit.x) +
-      '. Двойной клик (или ещё раз быстро) — поставить сюда.';
+    info.textContent = window.bezdnaLang === 'en'
+      ? ('Orb on ' + formatCoord(hit.z, hit.y, hit.x) + '. Double-click, or click again quickly, to place it here.')
+      : ('Шарик на ' + formatCoord(hit.z, hit.y, hit.x) + '. Двойной клик (или ещё раз быстро) — поставить сюда.');
   }
 }
 
@@ -637,8 +717,7 @@ function handlePuzzleSetupDblClick(e) {
     showPuzzleSetupPreview(hit.z, hit.y, hit.x);
     const info = document.getElementById('info');
     if (info) {
-      info.textContent =
-        'Сначала кликни клетку (жёлтый шарик), потом двойной клик по ней.';
+      info.textContent = puzzleSay('Сначала кликни клетку (жёлтый шарик), потом двойной клик по ней.');
     }
   }
 }
@@ -659,8 +738,8 @@ function beginPuzzleFromSetup() {
   const bk = pieces.filter((p) => p.userData.type === 'king' && p.userData.color === 'black').length;
   if (wk !== 1 || bk !== 1) {
     const info = document.getElementById('info');
-    if (info) info.textContent = 'Нужен ровно один белый король и один чёрный король.';
-    alert('Поставь по одному королю каждой стороны, потом жми «Начать».');
+    if (info) info.textContent = puzzleSay('Нужен ровно один белый король и один чёрный король.');
+    alert(puzzleSay('Поставь по одному королю каждой стороны, потом жми «Начать».'));
     return;
   }
   const legal = setupKingsLegal();
@@ -695,15 +774,15 @@ function puzzleWin() {
     markPuzzleSolved(puzzleCurrent.id);
   }
   const hint = document.getElementById('puzzle-hud-hint');
-  if (hint) hint.textContent = 'Мат. Задача решена.';
+  if (hint) hint.textContent = puzzleSay('Мат. Задача решена.');
   const info = document.getElementById('info');
-  if (info) info.textContent = '🏆 МАТ. Задача решена.';
+  if (info) info.textContent = puzzleSay('🏆 МАТ. Задача решена.');
 }
 
 function puzzleFail(msg) {
   gameEnded = true;
   const hint = document.getElementById('puzzle-hud-hint');
-  if (hint) hint.textContent = msg || 'Это не мат в срок. Нажми «Сначала».';
+  if (hint) hint.textContent = puzzleSay(msg || 'Это не мат в срок. Нажми «Сначала».');
 }
 
 function puzzleOnMate() {

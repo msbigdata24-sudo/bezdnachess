@@ -5,15 +5,15 @@
     // levels
     'НОВИЧОК': 'BEGINNER',
     'ЛЮБИТЕЛЬ': 'AMATEUR',
-    '4 РАЗРЯД': '4TH CAT.',
-    '3 РАЗРЯД': '3RD CAT.',
-    '2 РАЗРЯД': '2ND CAT.',
-    '1 РАЗРЯД': '1ST CAT.',
-    'КМС': 'CM',
-    'МС': 'IM',
+    '4 РАЗРЯД': 'CLUB',
+    '3 РАЗРЯД': 'UPPER CLUB',
+    '2 РАЗРЯД': 'ADVANCED',
+    '1 РАЗРЯД': 'EXPERT',
+    'КМС': 'CAND. MASTER',
+    'МС': 'MASTER',
     'ГРОССМЕЙСТЕР': 'GRANDMASTER',
     'БОГ': 'GOD',
-    'КМС·МС·ГМ·БОГ': 'CM·IM·GM·GOD',
+    'КМС·МС·ГМ·БОГ': 'CAND·M·GM·GOD',
 
     // pieces
     'ПЕШКА': 'PAWN', 'пешка': 'pawn', 'пешку': 'pawn', 'Пешка': 'Pawn',
@@ -183,7 +183,7 @@
     'Доступно сейчас:': 'Available now:',
     'Планируется (roadmap):': 'Planned (roadmap):',
     'Планируется:': 'Planned:',
-    '• Уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ': '• AI levels: CM, IM, GRANDMASTER, GOD',
+    '• Уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ': '• AI levels: candidate master, master, grandmaster, god',
     '• Вход в турниры Бездны': '• Entry to Bezdna tournaments',
     '• Приоритетный доступ к новым тестовым функциям': '• Priority access to new test features',
     '• Сезонные турниры с таблицей на сайте': '• Seasonal tournaments with a table on the site',
@@ -528,7 +528,7 @@
     'Рейтинговый подбор только после подтверждения email. Проверьте почту или нажмите «Выслать ссылку снова».':
       'Rated matchmaking needs a confirmed email. Check your mail or tap Send link again.',
     '• Дополнительные уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ':
-      '• Extra AI levels: CM, IM, GRANDMASTER, GOD',
+      '• Extra AI levels: candidate master, master, grandmaster, god',
     '• Приоритетный доступ к новым тестовым функциям':
       '• Priority access to new test features',
     '• Сетевая игра (ранний доступ — по заявкам)':
@@ -681,17 +681,167 @@
       'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP AND ONLY WITH AN ACCOUNT (NOT PvAI AND NOT LOCAL).\n      START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
     'РЕЙТИНГ И ЗВАНИЯ: РЕЙТИНГ НАЧИСЛЯЕТСЯ ТОЛЬКО В ОНЛАЙН PvP И ТОЛЬКО С АККАУНТОМ (НЕ В PvAI И НЕ В ЛОКАЛЬНОМ РЕЖИМЕ). СТАРТ — 1200. ШКАЛА ЗВАНИЙ: ТЬМА → СУМЕРКИ → ПОЛУМРАК → СВЕТ → СТРАННИК → МАСТЕР → ХРАНИТЕЛЬ → АРХИТЕКТОР → ВЛАСТЕЛИН → БЕЗДНА.':
       'RATING & TITLES: RATING IS AWARDED ONLY IN ONLINE PvP AND ONLY WITH AN ACCOUNT (NOT PvAI AND NOT LOCAL). START — 1200. TITLE SCALE: DARKNESS → TWILIGHT → DUSK → LIGHT → WANDERER → MASTER → KEEPER → ARCHITECT → OVERLORD → BEZDNA.',
-    'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ,\n      СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
-      'PLANNED NEXT: FULL REGISTRATION (EMAIL + UNIQUE NICK + CONFIRMATION), TOURNAMENT MODE,\n      SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
-    'ПЛАНИРУЕМОЕ РАЗВИТИЕ: ПОЛНАЯ РЕГИСТРАЦИЯ (EMAIL + УНИКАЛЬНЫЙ НИК + ПОДТВЕРЖДЕНИЕ), ТУРНИРНЫЙ РЕЖИМ, СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
-      'PLANNED NEXT: FULL REGISTRATION (EMAIL + UNIQUE NICK + CONFIRMATION), TOURNAMENT MODE, SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
+    'АККАУНТ С ПОЧТОЙ, ПОДТВЕРЖДЕНИЕМ И ВОССТАНОВЛЕНИЕМ ПАРОЛЯ УЖЕ ЕСТЬ.\n      СТРАНИЦА ТУРНИРА И ЗАПИСЬ ТОЖЕ ЕСТЬ.\n      ДАЛЬШЕ: СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
+      'AN ACCOUNT WITH EMAIL, CONFIRMATION AND PASSWORD RESET IS ALREADY HERE.\n      THE TOURNAMENT PAGE AND SIGN-UP ARE HERE TOO.\n      NEXT: SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
+    'АККАУНТ С ПОЧТОЙ, ПОДТВЕРЖДЕНИЕМ И ВОССТАНОВЛЕНИЕМ ПАРОЛЯ УЖЕ ЕСТЬ. СТРАНИЦА ТУРНИРА И ЗАПИСЬ ТОЖЕ ЕСТЬ. ДАЛЬШЕ: СЕЗОННЫЕ ТАБЛИЦЫ, РАСШИРЕННАЯ АНАЛИТИКА ПАРТИЙ И БОЛЕЕ ГЛУБОКИЙ AI.':
+      'AN ACCOUNT WITH EMAIL, CONFIRMATION AND PASSWORD RESET IS ALREADY HERE. THE TOURNAMENT PAGE AND SIGN-UP ARE HERE TOO. NEXT: SEASON TABLES, DEEPER GAME ANALYTICS AND STRONGER AI.',
     'ОБРАТНАЯ СВЯЗЬ И СООБЩЕСТВО:': 'FEEDBACK AND COMMUNITY:',
     'ПРИНЦИП ПРОЕКТА: БЕЗ НАВЯЗЧИВОЙ РЕКЛАМЫ. В ИГРЕ НЕТ И НЕ ПЛАНИРУЕТСЯ РЕКЛАМНЫХ БАННЕРОВ.':
       'PROJECT PRINCIPLE: NO INTRUSIVE ADS. THERE ARE NO AD BANNERS AND NONE ARE PLANNED.',
     'Поставщик: Савельев Иван Геннадьевич, ИНН 505005427014.':
       'Provider: Ivan Gennadyevich Savelyev, TIN 505005427014.',
+    'Поставщик: Савельев Иван Геннадьевич, самозанятый, ИНН 505005427014.':
+      'Provider: Ivan Gennadyevich Savelyev, self-employed, TIN 505005427014.',
+    'Телефон: +7 965 113-36-30. Почта: info@bezdnachess.com.':
+      'Phone: +7 965 113-36-30. Email: info@bezdnachess.com.',
+    'Контакты': 'Contacts',
+    'Оферта': 'Offer',
+    'Возврат': 'Refund',
+    'Данные': 'Data',
+    'УРОВЕНЬ ПРОТИВНИКА: 2 РАЗРЯД': 'OPPONENT LEVEL: ADVANCED',
+    'Вы победили AI': 'You beat the AI',
+    'Вы проиграли AI': 'You lost to the AI',
     'Подписка — 10 000 ₽ в год, без автосписания. Через год, если вы не продлите подписку, вернется разряд, который был до покупки.':
       'Subscription — 10,000 ₽ per year, no auto-renewal. After a year, if you do not renew, the AI level returns to what it was before purchase.',
+
+    // puzzles in the game
+    'Белые ходят. На доске чёрный король. Для мата в один и два хода — мало фигур; для мата в три — два ферзя и ещё одна. Куб можно крутить. Ходы — как в партии: клик по фигуре, потом по зелёному шару.':
+      'White moves. The black king is on the board. Mate in one or two needs few pieces; mate in three needs two queens and one more piece. You can turn the cube. Moves work as in a game: click a piece, then a green orb.',
+    'Белые ходят. На доске чёрный король. Для мата в один и два хода — мало фигур; для мата в три — два ферзя и ещё одна.\n      Куб можно крутить. Ходы — как в партии: клик по фигуре, потом по зелёному шару.':
+      'White moves. The black king is on the board. Mate in one or two needs few pieces; mate in three needs two queens and one more piece. You can turn the cube. Moves work as in a game: click a piece, then a green orb.',
+    'Мат в 1 ход': 'Mate in 1',
+    'Мат в 2 хода': 'Mate in 2',
+    'Мат в 3 хода': 'Mate in 3',
+    'Одного ферзя мало — чёрный король уходит. Здесь два ферзя плюс ладья, слон или конь.':
+      'One queen is not enough: the black king walks away. Here there are two queens plus a rook, bishop or knight.',
+    'Ещё шесть задач': 'Six more puzzles',
+    'У чёрных лишняя фигура, два ферзя или мат в два с пешкой на доске. Не копии первых серий.':
+      'Black has an extra piece, two queens, or a mate in two with a pawn on the board. These are not copies of the first sets.',
+    'Сложные: мат в 1': 'Hard: mate in 1',
+    'Сложные: мат в 2': 'Hard: mate in 2',
+    'Сложные: мат в 3': 'Hard: mate in 3',
+    'У чёрных лишние фигуры. Ищи единственный мат.':
+      'Black has extra pieces. Find the only mate.',
+    'Помехи у чёрных, больше ответов. Сначала точный ход, потом мат.':
+      'Black has extra pieces and more replies. First the exact move, then mate.',
+    'Два ферзя и поддержка, плюс шум на доске. Форсированный мат в три.':
+      'Two queens and support, plus extra pieces on the board. A forced mate in three.',
+    'Своя задача': 'Your own puzzle',
+    'Бери фигуры из ящика, ставь на клетки куба, потом жми «Начать».':
+      'Take pieces from the box, put them on the cube, then press Start.',
+    '✏️ Расставить фигуры': '✏️ Place pieces',
+    'Сначала': 'Restart',
+    'К списку': 'Back to list',
+    'Расстановка задачи': 'Puzzle setup',
+    'Мат в': 'Mate in',
+    '1 ход': '1 move',
+    '2 хода': '2 moves',
+    '3 хода': '3 moves',
+    'без лимита': 'no limit',
+    'Очистить': 'Clear',
+    '▶ Начать': '▶ Start',
+    'Выбери фигуру в ящике. Клик по клетке — жёлтый шарик. Двойной клик по шарику — поставить. Без фигуры в руке клик по фигуре на доске — снять. Королей рядом ставить нельзя.':
+      'Pick a piece in the box. Click a square for a yellow orb. Double-click the orb to place it. With no piece in hand, click a piece on the board to remove it. Kings cannot stand next to each other.',
+    'Один ход белых.': 'One White move.',
+    'Два хода белых.': 'Two White moves.',
+    'Три хода белых.': 'Three White moves.',
+    'Белые ходят первыми.': 'White moves first.',
+    'Лимита ходов нет. ': 'No move limit. ',
+    'Фигура не выбрана. Кликни фигуру на доске, чтобы снять.':
+      'No piece selected. Click a piece on the board to remove it.',
+    'Выбери фигуру в ящике. Клик — жёлтый шарик на клетке, двойной клик — поставить.':
+      'Pick a piece in the box. Click for a yellow orb, double-click to place it.',
+    'Доска очищена. Ставь фигуры заново.': 'The board is cleared. Place the pieces again.',
+    'Сначала выбери фигуру в ящике внизу.': 'First pick a piece in the box below.',
+    'Так нельзя: короли рядом — оба под боем. Оставь между ними хотя бы одну клетку.':
+      'Not allowed: the kings are next to each other and both are under attack. Leave at least one square between them.',
+    'Так нельзя: король окажется под боем. Выбери другую клетку.':
+      'Not allowed: the king would be under attack. Choose another square.',
+    'Короли стоят рядом — оба под боем. Раздвинь их.':
+      'The kings stand next to each other and both are under attack. Move them apart.',
+    'Белый король под боем. Поправь расстановку.': 'The white king is under attack. Fix the setup.',
+    'Чёрный король под боем. Поправь расстановку.': 'The black king is under attack. Fix the setup.',
+    'Кликни по клетке внутри куба.': 'Click a square inside the cube.',
+    'Сначала кликни клетку (жёлтый шарик), потом двойной клик по ней.':
+      'First click a square for the yellow orb, then double-click it.',
+    'Нужен ровно один белый король и один чёрный король.':
+      'You need exactly one white king and one black king.',
+    'Поставь по одному королю каждой стороны, потом жми «Начать».':
+      'Place one king for each side, then press Start.',
+    'Позиция с твоей расстановки.': 'A position from your setup.',
+    'без лимита ходов': 'no move limit',
+    'Мат. Задача решена.': 'Checkmate. Puzzle solved.',
+    '🏆 МАТ. Задача решена.': '🏆 CHECKMATE. Puzzle solved.',
+    'Это не мат в срок. Нажми «Сначала».': 'This is not mate in time. Press Restart.',
+    'Мат есть, но не в заданное число ходов.': 'There is mate, but not in the given number of moves.',
+    'Пат. Это ничья, не мат. Нажми «Сначала».': 'Stalemate. That is a draw, not mate. Press Restart.',
+    'Ходы кончились, мата нет.': 'Moves are over, and there is no mate.',
+    'У чёрных нет хода.': 'Black has no move.',
+    'Белые': 'White',
+    'Чёрные': 'Black',
+    'король': 'king',
+    'ферзь': 'queen',
+    'ладья': 'rook',
+    'слон': 'bishop',
+    'конь': 'knight',
+    'пешка': 'pawn',
+    'бел': 'white',
+    'чёрн': 'black',
+
+    'Мат в 1 ход. Ферзь': 'Mate in 1. Queen',
+    'Мат в 1 ход. Ферзь, другой угол': 'Mate in 1. Queen, other corner',
+    'Мат в 1 ход. Ладья': 'Mate in 1. Rook',
+    'Мат в 1 ход. Ладья, другой угол': 'Mate in 1. Rook, other corner',
+    'Мат в 1 ход. Слон': 'Mate in 1. Bishop',
+    'Мат в 1 ход. Слон, другой угол': 'Mate in 1. Bishop, other corner',
+    'Мат в 2 хода. Угол 8a8': 'Mate in 2. Corner 8a8',
+    'Мат в 2 хода. Угол 1h1': 'Mate in 2. Corner 1h1',
+    'Мат в 2 хода. Угол 8h8': 'Mate in 2. Corner 8h8',
+    'Мат в 2 хода. Угол 1a1': 'Mate in 2. Corner 1a1',
+    'Мат в 2 хода. Угол 8a1': 'Mate in 2. Corner 8a1',
+    'Мат в 2 хода. Угол 1h8': 'Mate in 2. Corner 1h8',
+    'Мат в 3 хода. Два ферзя и ладья': 'Mate in 3. Two queens and a rook',
+    'Мат в 3 хода. Два ферзя и ладья (2)': 'Mate in 3. Two queens and a rook (2)',
+    'Мат в 3 хода. Ферзь на 8a8': 'Mate in 3. Queen on 8a8',
+    'Мат в 3 хода. Два ферзя и слон': 'Mate in 3. Two queens and a bishop',
+    'Мат в 3 хода. Два ферзя и конь': 'Mate in 3. Two queens and a knight',
+    'Мат в 3 хода. Угол 8h8': 'Mate in 3. Corner 8h8',
+    'Мат в 1 ход. Ладья, у чёрных конь': 'Mate in 1. Rook, Black has a knight',
+    'Мат в 1 ход. Ферзь, у чёрных ладья': 'Mate in 1. Queen, Black has a rook',
+    'Мат в 1 ход. Слон, у чёрных пешка': 'Mate in 1. Bishop, Black has a pawn',
+    'Мат в 1 ход. Два ферзя': 'Mate in 1. Two queens',
+    'Мат в 2 хода. Ферзь, у чёрных пешка': 'Mate in 2. Queen, Black has a pawn',
+    'Мат в 2 хода. Зеркало, у чёрных пешка': 'Mate in 2. Mirror, Black has a pawn',
+
+    'Ферзь идёт на 7b7. Белый король на 6c6 держит эту клетку.':
+      'The queen goes to 7b7. The white king on 6c6 holds that square.',
+    'Зеркало: ферзь на 2g2.': 'Mirror: queen to 2g2.',
+    'Ладья на 8h8. Слон и король режут уходы.': 'Rook to 8h8. The bishop and king cut off the escapes.',
+    'Ладья на 1a1.': 'Rook to 1a1.',
+    'Слон на 7a7. Ладья режет этаж.': 'Bishop to 7a7. The rook cuts the level.',
+    'Слон на 2h2.': 'Bishop to 2h2.',
+    'Сначала король на 6c6. Потом ферзь на 7b7, что бы ни ответил чёрный.':
+      'First the king to 6c6. Then the queen to 7b7, whatever Black replies.',
+    'Король на 3f3, затем ферзь на 2g2.': 'King to 3f3, then queen to 2g2.',
+    'Король на 6f6, затем ферзь на 7g7.': 'King to 6f6, then queen to 7g7.',
+    'Король на 3c3, затем ферзь на 2b2.': 'King to 3c3, then queen to 2b2.',
+    'Король на 6c3, затем ферзь на 7b2.': 'King to 6c3, then queen to 7b2.',
+    'Король на 3f6, затем ферзь на 2g7.': 'King to 3f6, then queen to 2g7.',
+    'Ферзь с 8h2 на 8b8. Дальше мат в два, что бы ни ответил чёрный.':
+      'Queen from 8h2 to 8b8. Then mate in two, whatever Black replies.',
+    'Ферзь с 8h2 на 8b8.': 'Queen from 8h2 to 8b8.',
+    'Ферзь с 1h1 на 8a8.': 'Queen from 1h1 to 8a8.',
+    'Ферзь с 8h2 на 8b8. Слон режет поля.': 'Queen from 8h2 to 8b8. The bishop cuts squares.',
+    'Ферзь с 8h2 на 8b8. Конь в поддержке.': 'Queen from 8h2 to 8b8. The knight supports.',
+    'Зеркало: ферзь с 8a2 на 8g8.': 'Mirror: queen from 8a2 to 8g8.',
+    'Ладья на 8h8. Чёрный конь на 3f3 не спасает.': 'Rook to 8h8. The black knight on 3f3 does not save Black.',
+    'Ферзь на 7b7. Ладья чёрных на 5a5 далеко.': 'Queen to 7b7. The black rook on 5a5 is far away.',
+    'Слон на 7a7. Пешка на 4e4 не держит.': 'Bishop to 7a7. The pawn on 4e4 does not hold.',
+    'Два ферзя, но мат один: 3b3 на 7b7.': 'Two queens, but only one mate: 3b3 to 7b7.',
+    'Сначала король на 6c6. Пешка на 2b2 ходит, но мат всё равно.':
+      'First the king to 6c6. The pawn on 2b2 can move, but it is still mate.',
+    'Король на 3f3, затем ферзь на 2g2. Пешка на 8g7.':
+      'King to 3f3, then queen to 2g2. Pawn on 8g7.',
 
     // gift / pay status
     'Введите ник друга, оплатите 10 000 ₽ и отправьте ему ссылку.':
