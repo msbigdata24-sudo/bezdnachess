@@ -698,6 +698,9 @@
     'Оферта': 'Offer',
     'Возврат': 'Refund',
     'Данные': 'Data',
+    'оферта': 'offer',
+    'возврат': 'refund',
+    'контакты': 'contacts',
     'УРОВЕНЬ ПРОТИВНИКА: 2 РАЗРЯД': 'OPPONENT LEVEL: ADVANCED',
     'Вы победили AI': 'You beat the AI',
     'Вы проиграли AI': 'You lost to the AI',
@@ -1141,6 +1144,19 @@
     if (ogLocale) ogLocale.setAttribute('content', 'en_US');
   }
 
+  function pointLegalLinksEn() {
+    const map = {
+      'kontakty.html': 'kontakty-en.html',
+      'oferta.html': 'oferta-en.html',
+      'vozvrat.html': 'vozvrat-en.html',
+      'politika.html': 'politika-en.html'
+    };
+    document.querySelectorAll('a[href]').forEach((a) => {
+      const href = a.getAttribute('href');
+      if (map[href]) a.setAttribute('href', map[href]);
+    });
+  }
+
   function applyDomI18n() {
     document.documentElement.lang = lang === 'en' ? 'en' : 'ru';
     if (lang !== 'en') return;
@@ -1148,6 +1164,7 @@
     translateBlocks(document.body);
     translateTextNodes(document.body);
     translateAttributes(document.body);
+    pointLegalLinksEn();
     // Жёстко проставляем ключевые кнопки интро — чтобы не откатывались на русский
     const yes = document.getElementById('btn-yes');
     const no = document.getElementById('btn-no');
