@@ -720,12 +720,14 @@ function createRoomAndNotifyPlayers({
     finished: false,
     createdAt: Date.now(),
     board: bezdnaRules.createStartBoard(),
+    positionCounts: {},
     moves: [],
     whiteAway: false,
     blackAway: false,
     whiteAwayTimer: null,
     blackAwayTimer: null
   };
+  noteGamePosition(game);
   activeGames.set(roomId, game);
   io.sockets.sockets.get(whiteSocketId)?.join(roomId);
   io.sockets.sockets.get(blackSocketId)?.join(roomId);
@@ -879,11 +881,24 @@ function parseArchiveMoves(raw) {
   return moves;
 }
 
+function noteGamePosition(game) {
+  if (!game.positionCounts) game.positionCounts = {};
+  const key = bezdnaRules.positionKey(game.board);
+  game.positionCounts[key] = (game.positionCounts[key] || 0) + 1;
+  return game.positionCounts[key];
+}
+
 function replayArchiveMoves(moves) {
   const board = bezdnaRules.createStartBoard();
+  const counts = {};
+  const startKey = bezdnaRules.positionKey(board);
+  counts[startKey] = 1;
   for (const move of moves) {
     const applied = bezdnaRules.applyClientMove(board, move);
     if (!applied.ok) return { ok: false, error: applied.error };
+    const key = bezdnaRules.positionKey(board);
+    counts[key] = (counts[key] || 0) + 1;
+    if (counts[key] >= 3) return { ok: true, result: 'draw' };
   }
   return { ok: true, result: bezdnaRules.positionResult(board) };
 }
@@ -2065,7 +2080,11 @@ io.on('connection', (socket) => {
       return socket.emit('error_message', { message: 'Соперник отключился. Ждём возвращения.' });
     }
 
-    if (!game.board) game.board = bezdnaRules.createStartBoard();
+    if (!game.board) {
+      game.board = bezdnaRules.createStartBoard();
+      game.positionCounts = {};
+      noteGamePosition(game);
+    }
     const applied = bezdnaRules.applyClientMove(game.board, move || {});
     if (!applied.ok) {
       socket.emit('move_rejected', { roomId, reason: applied.error, message: 'Сервер не принял этот ход' });
@@ -2084,7 +2103,9 @@ io.on('connection', (socket) => {
     socket.to(roomId).emit('opponent_move', { roomId, move, by: playerId });
     io.to(roomId).emit('turn_changed', { turn: game.turn, movesCount: game.movesCount });
 
-    const ended = bezdnaRules.positionResult(game.board);
+    const repeated = noteGamePosition(game) >= 3;
+    const boardEnd = bezdnaRules.positionResult(game.board);
+    const ended = (boardEnd && boardEnd !== 'draw') ? boardEnd : ((repeated || boardEnd === 'draw') ? 'draw' : null);
     if (ended) await settleOnlineGame(game, ended);
   });
 
@@ -2111,7 +2132,9 @@ io.on('connection', (socket) => {
   socket.on('game_end', async ({ roomId, result }) => {
     const game = activeGames.get(roomId);
     if (!game || game.finished) return;
-    const agreed = game.board ? bezdnaRules.positionResult(game.board) : null;
+    const repeated = game.board && game.positionCounts && game.positionCounts[bezdnaRules.positionKey(game.board)] >= 3;
+    const boardEnd = game.board ? bezdnaRules.positionResult(game.board) : null;
+    const agreed = game.board ? ((boardEnd && boardEnd !== 'draw') ? boardEnd : ((repeated || boardEnd === 'draw') ? 'draw' : null)) : null;
     if (!agreed || agreed !== result) {
       socket.emit('error_message', { message: 'Сервер не подтвердил конец партии' });
       return;

@@ -279,6 +279,13 @@ function isStalemate(board, color) {
   return !hasAnyMove(board, color);
 }
 
+function positionKey(board) {
+  const parts = board.pieces.map((p) => (p.color === 'black' ? 'b' : 'w') + p.type + p.z + p.y + p.x + (p.hasMoved ? '1' : '0'));
+  parts.sort();
+  const ep = board.enPassant ? (board.enPassant.z + '' + board.enPassant.y + '' + board.enPassant.x) : '-';
+  return (board.turn || '') + '|' + parts.join('.') + '|' + ep;
+}
+
 function positionResult(board) {
   const side = board.turn;
   if (isCheckmate(board, side)) return side === 'white' ? 'black' : 'white';
@@ -290,5 +297,6 @@ module.exports = {
   createStartBoard,
   applyClientMove,
   positionResult,
+  positionKey,
   cloneBoard
 };

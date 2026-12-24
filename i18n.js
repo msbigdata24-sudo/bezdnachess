@@ -188,6 +188,9 @@
     'Текст скопирован. Можно вставить куда угодно.': 'Text copied. You can paste it anywhere.',
     'ПАТ!<br>Ничья': 'STALEMATE!<br>Draw',
     '🌌 ПАТ! НИЧЬЯ! 🌌': '🌌 STALEMATE! DRAW! 🌌',
+    'НИЧЬЯ: позиция повторилась три раза': 'DRAW: the position repeated three times',
+    'Повтор позиции в партии с AI': 'Repetition draw vs AI',
+    'НИЧЬЯ!<br>Позиция повторилась три раза': 'DRAW!<br>The position repeated three times',
 
     // subscription / donate / gift
     '💎 ПРЕМИУМ ПОДПИСКА': '💎 PREMIUM SUBSCRIPTION',
