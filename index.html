@@ -1248,7 +1248,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261224links"></script>
+<script src="i18n.js?v=20261224more"></script>
 <script src="bezdna-ai-worker.js?v=20261223arch"></script>
 <script>
 // ============================================================
@@ -2147,8 +2147,8 @@ function renderOnlinePlayers() {
     .map((name) => {
       const safe = String(name);
       const isMe = safe.trim().toLowerCase() === myName;
-      if (isMe) return `<div style="margin-bottom:4px;">• ${safe} (это вы)</div>`;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;"><span>• ${safe}</span><button type="button" class="history-btn" onclick="inviteByNickname('${safe.replace(/'/g, "\\'")}')">пригласить</button></div>`;
+      if (isMe) return `<div style="margin-bottom:4px;">• ${safe} (${t('это вы')})</div>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;"><span>• ${safe}</span><button type="button" class="history-btn" onclick="inviteByNickname('${safe.replace(/'/g, "\\'")}')">${t('пригласить')}</button></div>`;
     });
   listEl.innerHTML = rows.join('') || t('Пока никого онлайн.');
 }
@@ -3190,7 +3190,9 @@ function openGameOverMate() {
   const winnerRu = turn === 'white' ? t('ЧЁРНЫЕ') : t('БЕЛЫЕ');
   const winnerColor = turn === 'white' ? 'black' : 'white';
   const moves = countPlayedMoves();
-  document.getElementById('info').innerHTML = `🏆 МАТ! ПОБЕДА ${winnerRu}! 🏆`;
+  document.getElementById('info').innerHTML = window.bezdnaLang === 'en'
+    ? `🏆 CHECKMATE! ${winnerRu} WINS! 🏆`
+    : `🏆 МАТ! ПОБЕДА ${winnerRu}! 🏆`;
   gameEnded = true;
   syncOpponentThinkClock();
   const titleEl = document.getElementById('result-title');
@@ -3208,8 +3210,10 @@ function openGameOverMate() {
     titleEl.textContent = t('МАТ!');
     levelEl.style.display = 'none';
   }
-  msgEl.innerHTML = `МАТ!<br>Победили ${winnerRu}`;
-  if (statsEl) statsEl.textContent = moves > 0 ? `Ходов: ${moves}` : '';
+  msgEl.innerHTML = window.bezdnaLang === 'en'
+    ? `CHECKMATE!<br>${winnerRu} wins`
+    : `МАТ!<br>Победили ${winnerRu}`;
+  if (statsEl) statsEl.textContent = moves > 0 ? `${t('Ходов:')} ${moves}` : '';
   lastResultForShare = composeMateShareText(winnerColor, moves);
   if (onlineMatchActive) notifyOnlineGameEnd(winnerColor);
   else sendLocalArchive(winnerColor);
@@ -3233,7 +3237,7 @@ function openGameOverStalemate() {
     levelEl.style.display = 'none';
   }
   msgEl.innerHTML = t('ПАТ!<br>Ничья');
-  if (statsEl) statsEl.textContent = moves > 0 ? `Ходов: ${moves}` : '';
+  if (statsEl) statsEl.textContent = moves > 0 ? `${t('Ходов:')} ${moves}` : '';
   lastResultForShare = composePatShareText(moves);
   if (onlineMatchActive) notifyOnlineGameEnd('draw');
   else sendLocalArchive('draw');
@@ -4979,8 +4983,8 @@ if(hits.length){
   const moveSummary = highlightValidMoves();
   advanceQuickOnboarding(2);
   const names={pawn:t('пешка'),rook:t('ладья'),knight:t('конь'),bishop:t('слон'),queen:t('ферзь'),king:t('король')};
-  let infoText = `✅ ${names[obj.userData.type]} ${obj.userData.color==='white'?'⚪':'⚫'} | ${moveSummary.total} ходов`;
-  if (moveSummary.stalemateRisk > 0) infoText += ` | ⚠ пат-риск: ${moveSummary.stalemateRisk}`;
+  let infoText = `✅ ${names[obj.userData.type]} ${obj.userData.color==='white'?'⚪':'⚫'} | ${moveSummary.total} ${t('ходов')}`;
+  if (moveSummary.stalemateRisk > 0) infoText += ` | ⚠ ${t('пат-риск')}: ${moveSummary.stalemateRisk}`;
   document.getElementById('info').textContent = infoText;
 }else{
   if (tryOpenDonationQr()) return;
@@ -5065,7 +5069,7 @@ let pendingTutorialPromotion = null;
 
 function setTutorialHint(text) {
   const el = document.getElementById('tutorial-message');
-  if (el) el.textContent = text;
+  if (el) el.textContent = (typeof t === 'function') ? t(text) : text;
 }
 
 function setTutorialWarn(text) {
@@ -5400,11 +5404,13 @@ function finishTutorialMoveRecord(piece, fromZ, fromY, fromX, z, y, x, captured,
   updateTutorialUndoButton();
   tutorialClearHL();
   tutorialSelected = null;
-  document.getElementById('tutorial-status').innerHTML = `ХОД: ${moveText.text}`;
+  document.getElementById('tutorial-status').innerHTML = `${t('ХОД:')} ${moveText.text}`;
   if (promotedTo) {
     setTutorialHint(t('Пешка превратилась. Запись обновлена. «Отменить ход» вернёт пешку.'));
   } else {
-    setTutorialHint(`Ход записан: ${moveText.text}. Кнопка «Отменить ход» под записью вернёт фигуру и уберёт эту строку.`);
+    setTutorialHint(window.bezdnaLang === 'en'
+      ? `Move recorded: ${moveText.text}. Undo under the log puts the piece back and removes this line.`
+      : `Ход записан: ${moveText.text}. Кнопка «Отменить ход» под записью вернёт фигуру и уберёт эту строку.`);
   }
 }
 
@@ -5538,7 +5544,7 @@ function onTutorialClick(event){
       }
     });
     const pieceNames = {pawn:t('ПЕШКА'),rook:t('ЛАДЬЯ'),knight:t('КОНЬ'),bishop:t('СЛОН'),queen:t('ФЕРЗЬ'),king:t('КОРОЛЬ')};
-    document.getElementById('tutorial-status').innerHTML=`${pieceNames[obj.userData.type] || ''} | ${moves.length} ХОДОВ`;
+    document.getElementById('tutorial-status').innerHTML=`${pieceNames[obj.userData.type] || ''} | ${moves.length} ${t('ХОДОВ')}`;
     if (legal.blocked > 0) {
       setTutorialWarn(t('Под удар ходить нельзя: король останется под боем. Такие клетки не загораются.'));
     } else {
@@ -5569,7 +5575,7 @@ function tutorialSelectPiece(type){
   createTutorialPiece(type, 'white', 4, 4, 4);
   placeTutorialRival();
   const names = {pawn:t('ПЕШКА'),rook:t('ЛАДЬЯ'),knight:t('КОНЬ'),bishop:t('СЛОН'),queen:t('ФЕРЗЬ'),king:t('КОРОЛЬ')};
-  document.getElementById('tutorial-status').innerHTML=`${names[type]} | НАЖМИТЕ ФИГУРУ`;
+  document.getElementById('tutorial-status').innerHTML=`${names[type]} | ${t('НАЖМИТЕ ФИГУРУ')}`;
   setTutorialHint(TUTORIAL_HINT_START);
 }
 
