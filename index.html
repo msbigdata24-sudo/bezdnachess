@@ -1249,7 +1249,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
 <script src="i18n.js?v=20261224rep"></script>
-<script src="bezdna-ai-worker.js?v=20261224rep2"></script>
+<script src="bezdna-ai-worker.js?v=20261225safe2"></script>
 <script>
 // ============================================================
 // БЕЗДНА — ФИНАЛЬНАЯ СБОРКА
@@ -4460,7 +4460,7 @@ function squareHeldBy(z,y,x,byColor){
   return held;
 }
 function evaluateMove(piece,move,isBlackMove){let score=0; const target=find(move.z,move.y,move.x); if(target&&target.userData.color!==piece.userData.color){const tv=pieceValues[target.userData.type]||0,pv=pieceValues[piece.userData.type]||0; score+=tv*12; if(tv<pv) score-=(pv-tv)*6;} if(piece.userData.type==='pawn'){if(isBlackMove&&move.z<piece.userData.z) score+=(8-move.z)*3; if(!isBlackMove&&move.z>piece.userData.z) score+=move.z*3; if(isBlackMove&&move.y<piece.userData.y) score+=(8-move.y)*3;} score+=(14-(Math.abs(move.y-4.5)+Math.abs(move.x-4.5)))*0.8; const k=getKing(piece.userData.color); if(k&&Math.abs(move.z-k.userData.z)+Math.abs(move.y-k.userData.y)+Math.abs(move.x-k.userData.x)<3) score+=5; const enemy=piece.userData.color==='white'?'black':'white'; if(squareHeldBy(move.z,move.y,move.x,enemy) && !squareHeldBy(move.z,move.y,move.x,piece.userData.color)) score-=(pieceValues[piece.userData.type]||1)*8; if(isBlackMove&&isReverseBlackMove(piece,move)) score-=45; return score;}
-function evaluateBoardForColor(color){let score=0; const enemy=color==='white'?'black':'white'; for(const p of pieces){const val=pieceValues[p.userData.type]||0; const multiplier=p.userData.color===color?1:-1; const posBonus=(4.5-Math.abs(p.userData.z-4.5))*0.1+(4.5-Math.abs(p.userData.y-4.5))*0.1; score+=multiplier*(val+posBonus); if(p.userData.type==='king') continue; const attacked=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color===color?enemy:color); const defended=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color); if(attacked&&!defended) score-=multiplier*val*0.85; else if(attacked&&defended) score-=multiplier*val*0.15;} const ownKing=getKing(color); const foeKing=getKing(enemy); if(ownKing&&isSquareAttacked(ownKing.userData.z,ownKing.userData.y,ownKing.userData.x,color)) score-=4; if(foeKing&&isSquareAttacked(foeKing.userData.z,foeKing.userData.y,foeKing.userData.x,enemy)) score+=3; if(foeKing&&ownKing){const gap=Math.abs(foeKing.userData.z-ownKing.userData.z)+Math.abs(foeKing.userData.y-ownKing.userData.y)+Math.abs(foeKing.userData.x-ownKing.userData.x); const foeMaterial=pieces.filter(p=>p.userData.color===enemy&&p.userData.type!=='king'&&p.userData.type!=='pawn').length; if(foeMaterial<=2) score+=(12-gap)*0.15;} return score;}
+function evaluateBoardForColor(color){let score=0; const enemy=color==='white'?'black':'white'; for(const p of pieces){const val=pieceValues[p.userData.type]||0; const multiplier=p.userData.color===color?1:-1; const posBonus=(4.5-Math.abs(p.userData.z-4.5))*0.1+(4.5-Math.abs(p.userData.y-4.5))*0.1; score+=multiplier*(val+posBonus); if(p.userData.type==='king') continue; const attacked=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color===color?enemy:color); const defended=squareHeldBy(p.userData.z,p.userData.y,p.userData.x,p.userData.color); if(attacked&&!defended) score-=multiplier*val*0.85; else if(attacked&&defended) score-=multiplier*val*0.15;} const ownKing=getKing(color); const foeKing=getKing(enemy); if(ownKing&&isSquareAttacked(ownKing.userData.z,ownKing.userData.y,ownKing.userData.x,color)) score-=6; if(foeKing&&isSquareAttacked(foeKing.userData.z,foeKing.userData.y,foeKing.userData.x,enemy)) score+=2; if(foeKing&&ownKing){const gap=Math.abs(foeKing.userData.z-ownKing.userData.z)+Math.abs(foeKing.userData.y-ownKing.userData.y)+Math.abs(foeKing.userData.x-ownKing.userData.x); const foeMaterial=pieces.filter(p=>p.userData.color===enemy&&p.userData.type!=='king'&&p.userData.type!=='pawn').length; if(foeMaterial<=2) score+=(12-gap)*0.15;} return score;}
 function parseLastBlackMove(){
   for(let i=moveHistory.length-1;i>=0;i--){
     const text=moveHistory[i]&&moveHistory[i].black;
@@ -4496,11 +4496,21 @@ function captureHint(piece,move){
   return 0;
 }
 function minimax(depth,isMax,alpha,beta){
-  if(depth===0||aiTimeUp()) return evaluateBoardForColor('black');
   const seenKey=aiPositionKey();
   let seen=0;
   for(let i=0;i<aiPositionHistory.length;i++) if(aiPositionHistory[i]===seenKey) seen++;
-  if(seen>=3) return 0;
+  // В истории уже два таких положения: этот заход третий, дальше ничья.
+  if(seen>=2){
+    let lead=0;
+    for(const p of pieces){ if(!p.userData||p.userData.spaceDemo||p.userData.type==='king') continue; const val=pieceValues[p.userData.type]||0; lead += p.userData.color==='black'?val:-val; }
+    if(lead>=3) return -4;
+    if(lead<=-3) return 4;
+    return 0;
+  }
+  if(depth===0||aiTimeUp()) return evaluateBoardForColor('black');
+  const sideNow=isMax?'black':'white';
+  const kingNow=getKing(sideNow);
+  if(depth===1 && kingNow && isSquareAttacked(kingNow.userData.z,kingNow.userData.y,kingNow.userData.x,sideNow) && !aiTimeUp()) depth=2;
   const color=isMax?'black':'white';
   const allMoves=[];
   for(const p of pieces.filter(p=>p.userData.color===color)){for(const m of getAllMoves(p)) allMoves.push({piece:p,move:m});}
@@ -4674,7 +4684,7 @@ function aiMoveFallback(){
 function ensureAiWorker(){
   if(aiWorker||typeof Worker==='undefined') return aiWorker;
   try{
-    aiWorker=new Worker('bezdna-ai-worker.js?v=20261224rep2');
+    aiWorker=new Worker('bezdna-ai-worker.js?v=20261225safe2');
     aiWorker.onmessage=(event)=>{
       const data=event.data||{};
       if(data.id!==aiRequestId) return;

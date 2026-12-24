@@ -117,12 +117,64 @@
     return sum;
   }
 
-  // Третий повтор — ничья. Если чёрные впереди, ничья им невыгодна, поэтому оценка чуть ниже нуля.
+  // Третий повтор — ничья. Шкала своя: ферзь = 9, чужой порог «800» сюда не подходит.
+  // Если чёрные впереди хотя бы на лёгкую фигуру, ничья им невыгодна и оценка уходит в минус.
   function repetitionEval(board) {
     const lead = materialOf(board, 'black') - materialOf(board, 'white');
-    if (lead >= 3) return -1.5;
-    if (lead <= -3) return 1.5;
+    if (lead >= 3) return -4;
+    if (lead <= -3) return 3;
     return 0;
+  }
+
+  // Ладья ходит по прямой, ферзь ещё и по диагонали. Нужно понять, стоят ли фигура и король на одной линии.
+  function heavyAligned(piece, king) {
+    const dz = king.z - piece.z;
+    const dy = king.y - piece.y;
+    const dx = king.x - piece.x;
+    const az = Math.abs(dz);
+    const ay = Math.abs(dy);
+    const ax = Math.abs(dx);
+    const zeros = (az ? 0 : 1) + (ay ? 0 : 1) + (ax ? 0 : 1);
+    if (piece.type === 'rook' || piece.type === 'queen') {
+      if (zeros === 2) return true;
+    }
+    if (piece.type === 'queen') {
+      const steps = [];
+      if (az) steps.push(az);
+      if (ay) steps.push(ay);
+      if (ax) steps.push(ax);
+      return steps.length >= 2 && steps.every((n) => n === steps[0]);
+    }
+    return false;
+  }
+
+  function lineClear(board, from, king) {
+    const dz = Math.sign(king.z - from.z);
+    const dy = Math.sign(king.y - from.y);
+    const dx = Math.sign(king.x - from.x);
+    let z = from.z + dz;
+    let y = from.y + dy;
+    let x = from.x + dx;
+    while (z !== king.z || y !== king.y || x !== king.x) {
+      if (!onBoard(z, y, x) || findPiece(board, z, y, x)) return false;
+      z += dz;
+      y += dy;
+      x += dx;
+    }
+    return true;
+  }
+
+  // Открытая линия ферзя или ладьи к королю. Штраф маленький: на полной доске таких линий много, а время хода короткое.
+  function openHeavyToKing(board, king, foe) {
+    let n = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color !== foe) continue;
+      if (p.type !== 'queen' && p.type !== 'rook') continue;
+      if (!heavyAligned(p, king)) continue;
+      if (lineClear(board, p, king)) n += 1;
+    }
+    return n;
   }
 
   // Повтор шаха уже на втором появлении позиции: это тот же круг, ещё до формальной ничьей.
@@ -526,8 +578,16 @@
     const wk = getKing(board, 'white');
     if (bk) score += piecesLeft > 10 ? PST.kingMid[cellIndex(bk.z, bk.y, bk.x)] : PST.kingEnd[cellIndex(bk.z, bk.y, bk.x)];
     if (wk) score -= piecesLeft > 10 ? PST.kingMid[cellIndex(wk.z, wk.y, wk.x)] : PST.kingEnd[cellIndex(wk.z, wk.y, wk.x)];
-    if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= 0.6;
-    // Сам шах оценку не поднимает. Польза шаха видна только если поиск находит мат или взятие.
+    // Шах своему королю. В конце партии штраф больше: там серия шахов часто ведёт к мату.
+    // Чужой шах сам по себе оценку почти не поднимает: иначе компьютер снова начнёт шаховать без толку.
+    // Шкала своя: ферзь = 9, чужие «−500» сюда не ставим, иначе один шах перевесит целого ферзя.
+    const late = piecesLeft <= 16;
+    if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= late ? 4.2 : 2.4;
+    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += late ? 1.6 : 1.1;
+    // Открытая линия ферзя или ладьи к королю. В дебюте вес маленький: таких линий на полной доске много.
+    const lineW = late ? 0.7 : 0.28;
+    if (bk) score -= openHeavyToKing(board, bk, 'white') * lineW;
+    if (wk) score += openHeavyToKing(board, wk, 'black') * lineW;
     const whiteLeft = board.pieces.filter((p) => p.color === 'white' && p.type !== 'king').length;
     // Меньше ходов у вражеского короля — выше оценка. В дебюте вес маленький, в конце партии больше.
     const kingMobWeight = piecesLeft <= 8 ? 0.1 : 0.02;
@@ -728,15 +788,21 @@
   function orderMoves(board, moves, ply, ttMove) {
     moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
     const killerRow = killers[ply] || [];
+    // Сначала ход из таблицы, затем взятие с шахом, тихий шах, остальные взятия, потом тихие ходы.
+    // Если король под шахом, все легальные ходы уже уводят его из-под удара.
+    // Их всё равно ставим в начало перебора: сначала взятие, потом остальные уходы.
+    const escaping = moves.length ? inCheck(board, moves[0].piece.color) : false;
     const buckets = [[], [], [], [], [], []];
     for (let i = 0; i < moves.length; i++) {
       const item = moves[i];
       const key = moveKey(item);
       const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
       if (ttMove && key === ttMove) buckets[0].push(item);
-      else if (capture) buckets[1].push(item);
-      else if (isPromotionMove(item)) buckets[2].push(item);
-      else if (item.givesCheck) buckets[3].push(item);
+      else if (escaping && capture) buckets[1].push(item);
+      else if (escaping) buckets[2].push(item);
+      else if (capture && item.givesCheck) buckets[1].push(item);
+      else if (item.givesCheck) buckets[2].push(item);
+      else if (capture || isPromotionMove(item)) buckets[3].push(item);
       else if (killerRow.indexOf(key) !== -1) buckets[4].push(item);
       else buckets[5].push(item);
     }
@@ -796,8 +862,9 @@
       searchAborted = true;
       return stand;
     }
-    // Жёсткий потолок: даже при постоянных шахах поиск спокойствия не уходит глубже 4.
-    if (plyQ >= 4) return stand;
+    // Тихий поиск не глубже 4. Под шахом даём ещё два полухода на уход, дальше время уже не держится.
+    if (plyQ >= 4 && !checked) return stand;
+    if (plyQ >= 6) return stand;
     let moves;
     let nextLeft = left;
     let nextExtra = extra || 0;
@@ -857,7 +924,7 @@
     return best;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply, checkLeft) {
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply, checkLeft, extLeft) {
     if (Date.now() > deadline) {
       searchAborted = true;
       return evaluate(board);
@@ -866,6 +933,14 @@
     if (reps >= 3) return repetitionEval(board);
     const repeatedCheck = repeatedCheckScore(board, reps);
     if (repeatedCheck !== null) return repeatedCheck;
+    const side = maximizing ? 'black' : 'white';
+    const checked = inCheck(board, side);
+    let extensions = extLeft || 0;
+    // Пока король под шахом и счёт уже у края, добавляем полуход. Запас продлений маленький, иначе ход не уложится во время.
+    if (checked && depth <= 1 && extensions > 0) {
+      depth += 1;
+      extensions -= 1;
+    }
     if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0, 0);
     const alphaOrig = alpha;
     const betaOrig = beta;
@@ -907,7 +982,7 @@
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
         pathKeys.push(positionKey(board));
-        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
+        const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft, extensions);
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         if (score > best) { best = score; bestMove = moves[i]; }
@@ -925,7 +1000,7 @@
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
       pathKeys.push(positionKey(board));
-      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft);
+      const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft, extensions);
       pathKeys.pop();
       undoMove(board, moves[i].piece, state);
       if (score < best) { best = score; bestMove = moves[i]; }
@@ -1044,6 +1119,9 @@
     gameKeys = Array.isArray(snapshot.positionHistory) ? snapshot.positionHistory.slice() : [];
     const here = positionKey(board);
     if (!gameKeys.length || gameKeys[gameKeys.length - 1] !== here) gameKeys.push(here);
+    const started = Date.now();
+    const budget = Math.max(200, timeMs || 900);
+    const deadline = started + budget;
     let moves = allMoves(board, 'black');
     if (!moves.length) return null;
     const last = snapshot.lastBlack || null;
@@ -1063,6 +1141,7 @@
     }
     if (level >= 5) {
       moves.forEach((item) => {
+        if (Date.now() > deadline) return;
         const state = applyMove(board, item.piece, item.move);
         item.hang = hangValue(board, 'black');
         item.loss = bestCaptureGain(board, 'white');
@@ -1070,17 +1149,41 @@
         undoMove(board, item.piece, state);
         item.see = item.loss > 0 ? -item.loss : 0;
       });
+      const scored = moves.filter((item) => typeof item.loss === 'number');
+      if (scored.length) moves = scored;
       let bestLoss = Infinity;
-      for (let i = 0; i < moves.length; i++) if (moves[i].loss < bestLoss) bestLoss = moves[i].loss;
+      for (let i = 0; i < moves.length; i++) if (typeof moves[i].loss === 'number' && moves[i].loss < bestLoss) bestLoss = moves[i].loss;
+      const pool = moves.slice();
       const safe = moves.filter((item) => item.loss === bestLoss);
       if (safe.length) moves = safe;
       const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
+      function repeatsKnown(item) {
+        const state = applyMove(board, item.piece, item.move);
+        const key = positionKey(board);
+        let seen = 0;
+        for (let k = 0; k < gameKeys.length; k++) if (gameKeys[k] === key) seen += 1;
+        undoMove(board, item.piece, state);
+        return seen >= 1;
+      }
+      // Второй заход в ту же позицию ещё не ничья, но круг из партии так и начинается.
+      // Если самый «дешёвый» ход только возвращает старую позицию, берём другой ход ценой не больше пешки.
+      // Когда чёрные сильно отстают, повтор оставляем: ничья тогда лучше поражения.
+      if (leadNow > -3) {
+        const fresh = moves.filter((item) => !repeatsKnown(item));
+        if (fresh.length) moves = fresh;
+        else {
+          const wider = pool.filter((item) => item.loss <= bestLoss + 1 && !repeatsKnown(item));
+          if (wider.length) moves = wider;
+        }
+      }
       const gapNow = kingGap(board);
       moves.forEach((item) => {
         const captured = !!(item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
         const state = applyMove(board, item.piece, item.move);
         const reps = repetitionCount(board) + 1;
         let score = evaluate(board) - (isReverse(item, last) ? 2 : 0);
+        if (reps >= 3) score = repetitionEval(board);
+        else if (reps >= 2) score -= leadNow >= 3 ? 2.2 : 0.7;
         if (item.givesCheck && reps >= 2) score -= 3;
         score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board));
         item.score = score;
@@ -1099,15 +1202,18 @@
         if (mateN) return pack(mateN);
       }
     }
-    const deadline = Date.now() + Math.max(200, timeMs || 900);
-    const maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
+    let maxDepth = level >= 10 ? 5 : level >= 8 ? 4 : level >= 7 ? 3 : 2;
+    // Свой король уже под шахом: один лишний слой, чтобы увидеть следующий шах, а не только уход.
+    if (level >= 5 && inCheck(board, 'black') && maxDepth < 4) maxDepth += 1;
     const qLeft = level >= 8 ? 3 : 2;
     const extra = level >= 5 ? 3 : 0;
     let pieceCount = 0;
     for (let i = 0; i < board.pieces.length; i++) if (board.pieces[i].type !== 'king') pieceCount += 1;
     const checkLeft = level >= 5 && pieceCount <= 16 ? 1 : 0;
+    const extLeft = level >= 5 ? 2 : 0;
     const quietLimit = 0;
     let best = moves[0];
+    let completedDepth = 0;
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (Date.now() > deadline) break;
       searchAborted = false;
@@ -1122,18 +1228,30 @@
         const gapNow = kingGap(board);
         const state = applyMove(board, moves[i].piece, moves[i].move);
         pathKeys.push(positionKey(board));
-        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft);
+        const afterKey = positionKey(board);
+        let seenAfter = 0;
+        for (let k = 0; k < gameKeys.length; k++) if (gameKeys[k] === afterKey) seenAfter += 1;
+        const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft, extLeft);
         const gapAfter = kingGap(board);
+        const repeatScore = seenAfter >= 2 ? repetitionEval(board) : null;
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         finished++;
         let adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
+        if (repeatScore !== null) adjusted = repeatScore;
+        else if (seenAfter >= 1) adjusted -= leadNow >= 3 ? 2.2 : 0.6;
         adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter);
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
         if (adjusted > alpha) alpha = adjusted;
       }
-      if (!searchAborted && depthBest && finished === moves.length) best = depthBest;
-      else if (depthBest && (depthScore >= 900 || finished >= Math.min(8, moves.length))) best = depthBest;
+      if (!searchAborted && depthBest && finished === moves.length) {
+        best = depthBest;
+        completedDepth = depth;
+      } else if (depthBest && (depthScore >= 900 || finished >= Math.min(8, moves.length))) best = depthBest;
+      else if (!completedDepth && depthBest && finished > 0) {
+        // Слой не досчитан: берём лучший из уже проверенных ходов, а не первый в списке, который поиск даже не трогал.
+        best = depthBest;
+      }
       if (searchAborted || Date.now() > deadline) break;
     }
     return pack(best);
