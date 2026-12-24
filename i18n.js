@@ -175,6 +175,17 @@
     'ФЕРЗЬ | НАЖМИТЕ ФИГУРУ': 'QUEEN | TAP A PIECE',
     '📣 ПОДЕЛИТЬСЯ': '📣 SHARE',
     'Отправить друзьям или опубликовать': 'Share with friends or post',
+    'КУДА ОТПРАВИТЬ': 'WHERE TO SEND',
+    'WhatsApp, Telegram, Threads и MAX откроются с текстом. Instagram и YouTube сами текст не подставляют — сайт его скопирует, вставь сам.': 'WhatsApp, Telegram, Threads and MAX open with the text. Instagram and YouTube do not take the text themselves — the site copies it, paste it yourself.',
+    'СКОПИРОВАТЬ ТЕКСТ': 'COPY TEXT',
+    'Открываю WhatsApp. Выбери, кому отправить.': 'Opening WhatsApp. Choose who to send it to.',
+    'Открываю Telegram. Выбери чат.': 'Opening Telegram. Choose a chat.',
+    'Открываю Threads. Текст поста уже подставлен.': 'Opening Threads. The post text is already filled in.',
+    'Открываю MAX. На компьютере этот шаг у MAX ещё в доработке: если окно не открылось, скопируй текст.': 'Opening MAX. On a computer this MAX step is still unfinished: if the window did not open, copy the text.',
+    'Текст скопирован. ': 'Text copied. ',
+    ' сам текст с сайта не принимает — вставь его в пост или описание.': ' does not take text from the site — paste it into a post or description.',
+    'Скопируй текст кнопкой ниже и вставь его в ': 'Copy the text with the button below and paste it into ',
+    'Текст скопирован. Можно вставить куда угодно.': 'Text copied. You can paste it anywhere.',
     'ПАТ!<br>Ничья': 'STALEMATE!<br>Draw',
     '🌌 ПАТ! НИЧЬЯ! 🌌': '🌌 STALEMATE! DRAW! 🌌',
 
@@ -701,6 +712,9 @@
     'оферта': 'offer',
     'возврат': 'refund',
     'контакты': 'contacts',
+    'Текстовые разделы': 'Text sections',
+    'Сделайте один ход для закрепления шага 2': 'Make one move to lock in step 2',
+    'Курс новичка завершён. Сыграйте короткую партию с AI': 'Beginner course done. Play a short game vs AI',
     'УРОВЕНЬ ПРОТИВНИКА: 2 РАЗРЯД': 'OPPONENT LEVEL: ADVANCED',
     'Вы победили AI': 'You beat the AI',
     'Вы проиграли AI': 'You lost to the AI',
@@ -1149,7 +1163,19 @@
       'kontakty.html': 'kontakty-en.html',
       'oferta.html': 'oferta-en.html',
       'vozvrat.html': 'vozvrat-en.html',
-      'politika.html': 'politika-en.html'
+      'politika.html': 'politika-en.html',
+      'pravila.html': 'pravila-en.html',
+      'kak-hodit.html': 'kak-hodit-en.html',
+      'kub-8x8x8.html': 'kub-8x8x8-en.html',
+      'zadachi.html': 'zadachi-en.html',
+      './kontakty.html': './kontakty-en.html',
+      './oferta.html': './oferta-en.html',
+      './vozvrat.html': './vozvrat-en.html',
+      './politika.html': './politika-en.html',
+      './pravila.html': './pravila-en.html',
+      './kak-hodit.html': './kak-hodit-en.html',
+      './kub-8x8x8.html': './kub-8x8x8-en.html',
+      './zadachi.html': './zadachi-en.html'
     };
     document.querySelectorAll('a[href]').forEach((a) => {
       const href = a.getAttribute('href');

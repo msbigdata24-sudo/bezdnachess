@@ -465,6 +465,15 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #result-buttons{display:flex;gap:15px;justify-content:center;flex-wrap:wrap}
 .result-btn{background:#111;color:#0f0;border:2px solid #0f0;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;touch-action:manipulation}
 .result-btn:hover{background:#0f0;color:#000;transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,255,0,0.3)}
+#share-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);justify-content:center;align-items:center;z-index:3100;padding:16px;box-sizing:border-box;overflow:auto}
+#share-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:4px solid #0f0;border-radius:15px;padding:22px 18px 18px;text-align:center;box-shadow:0 0 40px rgba(0,255,0,0.45);max-width:420px;width:100%;box-sizing:border-box;max-height:calc(100dvh - 32px);overflow:auto}
+#share-title{font-size:18px;color:#0f0;margin:0 0 8px;text-shadow:0 0 8px #0f0}
+#share-lead{font-size:12px;color:#9a9;line-height:1.4;margin:0 0 14px}
+#share-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.share-dest{background:#111;color:#0f0;border:2px solid #0f0;border-radius:6px;padding:10px 8px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;touch-action:manipulation}
+.share-dest:hover,.share-dest:focus{background:#0f0;color:#000;outline:none}
+#share-note{min-height:32px;font-size:12px;color:#f5d742;line-height:1.35;margin:12px 0 10px}
+#share-close{margin-top:4px}
 
 /* Tutorial Arena Styles */
 #tutorial-arena{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.98);z-index:8000;display:none;flex-direction:column}
@@ -736,6 +745,24 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <button type="button" class="result-btn" onclick="shareGameResult()" title="Отправить друзьям или опубликовать">📣 ПОДЕЛИТЬСЯ</button>
       <button class="result-btn" onclick="savePGN()">💾 СОХРАНИТЬ PGN</button>
     </div>
+  </div>
+</div>
+
+<div id="share-modal" onclick="if(event.target.id==='share-modal') closeSharePanel()">
+  <div id="share-content">
+    <div id="share-title">КУДА ОТПРАВИТЬ</div>
+    <p id="share-lead">WhatsApp, Telegram, Threads и MAX откроются с текстом. Instagram и YouTube сами текст не подставляют — сайт его скопирует, вставь сам.</p>
+    <div id="share-grid">
+      <button type="button" class="share-dest" onclick="shareToDest('whatsapp')">WhatsApp</button>
+      <button type="button" class="share-dest" onclick="shareToDest('telegram')">Telegram</button>
+      <button type="button" class="share-dest" onclick="shareToDest('threads')">Threads</button>
+      <button type="button" class="share-dest" onclick="shareToDest('max')">MAX</button>
+      <button type="button" class="share-dest" onclick="shareToDest('instagram')">Instagram</button>
+      <button type="button" class="share-dest" onclick="shareToDest('youtube')">YouTube</button>
+    </div>
+    <div id="share-note"></div>
+    <button type="button" class="result-btn" onclick="copyCurrentShareText()">СКОПИРОВАТЬ ТЕКСТ</button>
+    <button type="button" class="result-btn" id="share-close" onclick="closeSharePanel()">ЗАКРЫТЬ</button>
   </div>
 </div>
 
@@ -1221,7 +1248,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261224legal"></script>
+<script src="i18n.js?v=20261224links"></script>
 <script src="bezdna-ai-worker.js?v=20261223arch"></script>
 <script>
 // ============================================================
@@ -3010,36 +3037,137 @@ function countPlayedMoves() {
 function composeMateShareText(winnerColor, moves) {
   const lvl = levelNames[aiLevel];
   const url = GAME_SHARE_URL;
-  const movesBit = moves > 0 ? ` Мат за ${moves} ходов.` : '';
+  const en = window.bezdnaLang === 'en';
+  const movesBit = moves > 0 ? (en ? ` Mate in ${moves} moves.` : ` Мат за ${moves} ходов.`) : '';
   if (gameMode === 'ai') {
     const humanWon = winnerColor === 'white';
     if (humanWon) {
-      return `Я выиграл в 3D-шахматы «Бездна» у AI уровня «${lvl}»!${movesBit} Сыграй: ${url}`;
+      return en
+        ? `I beat the AI at level ${lvl} in 3D chess Bezdna!${movesBit} Play: ${url}`
+        : `Я выиграл в 3D-шахматы «Бездна» у AI уровня «${lvl}»!${movesBit} Сыграй: ${url}`;
     }
-    return `В 3D-шахматах «Бездна» меня обыграл AI уровня «${lvl}».${movesBit} Попробуй сам: ${url}`;
+    return en
+      ? `The AI at level ${lvl} beat me in 3D chess Bezdna.${movesBit} Try it: ${url}`
+      : `В 3D-шахматах «Бездна» меня обыграл AI уровня «${lvl}».${movesBit} Попробуй сам: ${url}`;
   }
   const side = winnerColor === 'white' ? t('белые') : t('чёрные');
-  const movesPvP = moves > 0 ? ` За ${moves} ходов.` : '';
-  return `Мат в 3D-шахматах «Бездна»! Победа ${side}.${movesPvP} ${url}`;
+  const movesPvP = moves > 0 ? (en ? ` In ${moves} moves.` : ` За ${moves} ходов.`) : '';
+  return en
+    ? `Mate in 3D chess Bezdna! ${side} won.${movesPvP} ${url}`
+    : `Мат в 3D-шахматах «Бездна»! Победа ${side}.${movesPvP} ${url}`;
 }
 
 function composePatShareText(moves) {
   const url = GAME_SHARE_URL;
-  const movesBit = moves > 0 ? ` (${moves} ходов)` : '';
+  const en = window.bezdnaLang === 'en';
+  const movesBit = moves > 0 ? (en ? ` (${moves} moves)` : ` (${moves} ходов)`) : '';
   if (gameMode === 'ai') {
-    return `Ничья — пат в 3D-шахматах «Бездна» против AI уровня «${levelNames[aiLevel]}»${movesBit}. ${url}`;
+    return en
+      ? `Draw — stalemate in 3D chess Bezdna vs AI level ${levelNames[aiLevel]}${movesBit}. ${url}`
+      : `Ничья — пат в 3D-шахматах «Бездна» против AI уровня «${levelNames[aiLevel]}»${movesBit}. ${url}`;
   }
-  return `Ничья — пат в 3D-шахматах «Бездна»${movesBit}. ${url}`;
+  return en
+    ? `Draw — stalemate in 3D chess Bezdna${movesBit}. ${url}`
+    : `Ничья — пат в 3D-шахматах «Бездна»${movesBit}. ${url}`;
+}
+
+let currentShareText = '';
+
+function currentSharePayload() {
+  const fallback = window.bezdnaLang === 'en' ? `3D chess Bezdna — ${GAME_SHARE_URL}` : `3D-шахматы «Бездна» — ${GAME_SHARE_URL}`;
+  const text = currentShareText || lastResultForShare || fallback;
+  return text.includes(GAME_SHARE_URL) ? text : `${text} ${GAME_SHARE_URL}`;
+}
+
+function setShareNote(text) {
+  const note = document.getElementById('share-note');
+  if (note) note.textContent = text || '';
+}
+
+function openSharePanel(text) {
+  currentShareText = text || lastResultForShare || (window.bezdnaLang === 'en' ? `3D chess Bezdna — ${GAME_SHARE_URL}` : `3D-шахматы «Бездна» — ${GAME_SHARE_URL}`);
+  setShareNote('');
+  const modal = document.getElementById('share-modal');
+  if (modal) modal.style.display = 'flex';
+}
+
+function closeSharePanel() {
+  const modal = document.getElementById('share-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+function openShareUrl(url) {
+  window.open(url, '_blank', 'noopener');
+}
+
+function copyTextLegacy(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.left = '-9999px';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  area.remove();
+  return ok ? Promise.resolve() : Promise.reject(new Error('copy failed'));
+}
+
+function copyTextQuiet(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).catch(() => copyTextLegacy(text));
+  }
+  return copyTextLegacy(text);
+}
+
+function shareToDest(dest) {
+  const text = currentSharePayload();
+  const encoded = encodeURIComponent(text);
+  const url = encodeURIComponent(GAME_SHARE_URL);
+  if (dest === 'whatsapp') {
+    openShareUrl('https://wa.me/?text=' + encoded);
+    setShareNote(t('Открываю WhatsApp. Выбери, кому отправить.'));
+    return;
+  }
+  if (dest === 'telegram') {
+    openShareUrl('https://t.me/share/url?url=' + url + '&text=' + encoded);
+    setShareNote(t('Открываю Telegram. Выбери чат.'));
+    return;
+  }
+  if (dest === 'threads') {
+    openShareUrl('https://www.threads.com/intent/post?text=' + encoded + '&url=' + url);
+    setShareNote(t('Открываю Threads. Текст поста уже подставлен.'));
+    return;
+  }
+  if (dest === 'max') {
+    openShareUrl('https://max.ru/:share?text=' + encoded);
+    setShareNote(t('Открываю MAX. На компьютере этот шаг у MAX ещё в доработке: если окно не открылось, скопируй текст.'));
+    return;
+  }
+  if (dest === 'instagram' || dest === 'youtube') {
+    const site = dest === 'instagram' ? 'https://www.instagram.com/' : 'https://www.youtube.com/';
+    const place = dest === 'instagram' ? 'Instagram' : 'YouTube';
+    openShareUrl(site);
+    copyTextQuiet(text).then(() => {
+      setShareNote(t('Текст скопирован. ') + place + t(' сам текст с сайта не принимает — вставь его в пост или описание.'));
+    }).catch(() => {
+      setShareNote(t('Скопируй текст кнопкой ниже и вставь его в ') + place + '. ' + text);
+    });
+  }
+}
+
+function copyCurrentShareText() {
+  const text = currentSharePayload();
+  copyTextQuiet(text).then(() => {
+    setShareNote(t('Текст скопирован. Можно вставить куда угодно.'));
+  }).catch(() => {
+    setShareNote(text);
+  });
 }
 
 function shareGameResult() {
-  const text = lastResultForShare || `3D-шахматы «Бездна» — ${GAME_SHARE_URL}`;
-  const title = t('БЕЗДНА — 3D шахматы');
-  if (navigator.share) {
-    navigator.share({ title, text }).catch(() => copyShareFallback(text));
-  } else {
-    copyShareFallback(text);
-  }
+  openSharePanel(lastResultForShare || (window.bezdnaLang === 'en' ? `3D chess Bezdna — ${GAME_SHARE_URL}` : `3D-шахматы «Бездна» — ${GAME_SHARE_URL}`));
 }
 
 function copyShareFallback(text) {
@@ -3053,12 +3181,9 @@ function copyShareFallback(text) {
 
 function shareGame() {
   const count = document.getElementById('stats-total')?.textContent || '???';
-  const text = `Я СЫГРАЛ В 3D-ШАХМАТЫ БЕЗДНА! Я ИГРОК #${count}. ПОПРОБУЙ → ${GAME_SHARE_URL}`;
-  if (navigator.share) {
-    navigator.share({ title: t('БЕЗДНА — 3D шахматы'), text }).catch(() => copyShareFallback(text));
-  } else {
-    copyShareFallback(text);
-  }
+  openSharePanel(window.bezdnaLang === 'en'
+    ? `I PLAYED 3D CHESS BEZDNA! I AM PLAYER #${count}. TRY IT → ${GAME_SHARE_URL}`
+    : `Я СЫГРАЛ В 3D-ШАХМАТЫ БЕЗДНА! Я ИГРОК #${count}. ПОПРОБУЙ → ${GAME_SHARE_URL}`);
 }
 
 function openGameOverMate() {
@@ -3807,7 +3932,8 @@ function goToGameWithTip(text) {
   showPage('game');
   closeMainMenu();
   const infoEl = document.getElementById('info');
-  if (infoEl) infoEl.textContent = `🎯 ${text}`;
+  const shown = (typeof t === 'function') ? t(text) : text;
+  if (infoEl) infoEl.textContent = `🎯 ${shown}`;
 }
 
 function pos(z, y, x) { return new THREE.Vector3(x - 4.5, z - 4.5, y - 4.5); }
@@ -4868,7 +4994,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
   );
 }
 
