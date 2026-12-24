@@ -2146,9 +2146,10 @@ function renderOnlinePlayers() {
     .filter(n => String(n || '').trim())
     .map((name) => {
       const safe = String(name);
+      const shown = isDefaultGuestNick(safe) ? t('Игрок_Бездны') : safe;
       const isMe = safe.trim().toLowerCase() === myName;
-      if (isMe) return `<div style="margin-bottom:4px;">• ${safe} (${t('это вы')})</div>`;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;"><span>• ${safe}</span><button type="button" class="history-btn" onclick="inviteByNickname('${safe.replace(/'/g, "\\'")}')">${t('пригласить')}</button></div>`;
+      if (isMe) return `<div style="margin-bottom:4px;">• ${shown} (${t('это вы')})</div>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;"><span>• ${shown}</span><button type="button" class="history-btn" onclick="inviteByNickname('${safe.replace(/'/g, "\\'")}')">${t('пригласить')}</button></div>`;
     });
   listEl.innerHTML = rows.join('') || t('Пока никого онлайн.');
 }
