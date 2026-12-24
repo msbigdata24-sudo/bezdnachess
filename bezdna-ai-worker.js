@@ -14,6 +14,7 @@
   const tt = new Map();
   const TT_LIMIT = 180000;
   const killers = [];
+  const historyScore = new Int32Array(512 * 512);
 
   function makeRng(seed) {
     let s = seed >>> 0;
@@ -636,6 +637,14 @@
       }
       score -= (8 - heavy) * 0.04;
     }
+    score += pawnStructure(board, bk, wk, piecesLeft > 10);
+    // Лёгкие фигуры: чем больше клеток бьют, тем лучше. Полный перебор всех фигур на старте слишком дорогой.
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.type !== 'knight' && p.type !== 'bishop') continue;
+      const n = rawMoves(board, p).length;
+      score += (p.color === 'black' ? 1 : -1) * n * 0.012;
+    }
     // Подвижность всех фигур считаем только когда фигур уже мало: на полной доске это слишком дорого.
     if (piecesLeft <= 10) {
       let blackMob = 0;
@@ -667,6 +676,45 @@
       if (bk) {
         const gap = Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
         score += (18 - gap) * 0.05;
+      }
+    }
+    return score;
+  }
+
+  // Пешки в кубе ходят по этажу и по ряду. Соседняя вертикаль здесь — соседняя буква.
+  function pawnStructure(board, bk, wk, middlegame) {
+    let score = 0;
+    const pawns = [];
+    for (let i = 0; i < board.pieces.length; i++) if (board.pieces[i].type === 'pawn') pawns.push(board.pieces[i]);
+    for (let i = 0; i < pawns.length; i++) {
+      const p = pawns[i];
+      const sign = p.color === 'black' ? 1 : -1;
+      let sameFile = 0;
+      let neighbor = false;
+      let blockedAhead = false;
+      for (let j = 0; j < pawns.length; j++) {
+        const q = pawns[j];
+        if (q === p) continue;
+        if (q.color === p.color && q.x === p.x) sameFile += 1;
+        if (q.color === p.color && Math.abs(q.x - p.x) === 1) neighbor = true;
+        if (q.color !== p.color && Math.abs(q.x - p.x) <= 1) {
+          if (p.color === 'black' && q.z <= p.z && q.y <= p.y) blockedAhead = true;
+          if (p.color === 'white' && q.z >= p.z && q.y >= p.y) blockedAhead = true;
+        }
+      }
+      if (sameFile) score -= sign * 0.12;
+      if (!neighbor) score -= sign * 0.08;
+      if (!blockedAhead) {
+        const progress = p.color === 'black' ? ((8 - p.z) + (8 - p.y)) : ((p.z - 1) + (p.y - 1));
+        score += sign * (0.28 + progress * 0.04);
+      }
+      if (middlegame) {
+        const king = p.color === 'black' ? bk : wk;
+        if (king && Math.abs(p.x - king.x) <= 1) {
+          const dz = p.color === 'black' ? king.z - p.z : p.z - king.z;
+          const dy = p.color === 'black' ? king.y - p.y : p.y - king.y;
+          if ((dz >= 1 && dz <= 2 && dy >= 0 && dy <= 2) || (dy >= 1 && dy <= 2 && dz >= 0 && dz <= 2)) score += sign * 0.08;
+        }
       }
     }
     return score;
@@ -782,7 +830,15 @@
     else if (item.piece.type === 'bishop') score += PST.bishop[dest] * 20;
     else score += PST.queen[dest] * 8;
     if (typeof item.see === 'number') score += item.see * 12;
+    const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
+    if (!capture) score += historyScore[cellIndex(item.piece.z, item.piece.y, item.piece.x) * 512 + dest] || 0;
     return score;
+  }
+
+  function rememberHistory(item, depth) {
+    const from = cellIndex(item.piece.z, item.piece.y, item.piece.x);
+    const to = cellIndex(item.move.z, item.move.y, item.move.x);
+    historyScore[from * 512 + to] += depth * depth;
   }
 
   function orderMoves(board, moves, ply, ttMove) {
@@ -792,7 +848,7 @@
     // Если король под шахом, все легальные ходы уже уводят его из-под удара.
     // Их всё равно ставим в начало перебора: сначала взятие, потом остальные уходы.
     const escaping = moves.length ? inCheck(board, moves[0].piece.color) : false;
-    const buckets = [[], [], [], [], [], []];
+    const buckets = [[], [], [], [], [], [], []];
     for (let i = 0; i < moves.length; i++) {
       const item = moves[i];
       const key = moveKey(item);
@@ -802,9 +858,10 @@
       else if (escaping) buckets[2].push(item);
       else if (capture && item.givesCheck) buckets[1].push(item);
       else if (item.givesCheck) buckets[2].push(item);
-      else if (capture || isPromotionMove(item)) buckets[3].push(item);
-      else if (killerRow.indexOf(key) !== -1) buckets[4].push(item);
-      else buckets[5].push(item);
+      else if (capture) buckets[3].push(item);
+      else if (isPromotionMove(item)) buckets[4].push(item);
+      else if (killerRow.indexOf(key) !== -1) buckets[5].push(item);
+      else buckets[6].push(item);
     }
     moves.length = 0;
     for (let b = 0; b < buckets.length; b++) {
@@ -924,7 +981,16 @@
     return best;
   }
 
-  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply, checkLeft, extLeft) {
+  function passTurn(board) {
+    const ep = board.enPassant;
+    if (board.hashReady) xorSideHash(board);
+    board.enPassant = null;
+    board.turn = otherColor(board.turn);
+    if (board.hashReady) xorSideHash(board);
+    return ep;
+  }
+
+  function search(board, depth, alpha, beta, maximizing, deadline, qLeft, extra, quietLimit, ply, checkLeft, extLeft, nullOk) {
     if (Date.now() > deadline) {
       searchAborted = true;
       return evaluate(board);
@@ -942,6 +1008,28 @@
       extensions -= 1;
     }
     if (depth === 0) return quiesce(board, alpha, beta, maximizing, deadline, qLeft, extra, checkLeft || 0, 0);
+    // Пропуск хода: если даже без ответа позиция остаётся слишком хорошей, глубокий перебор не нужен.
+    // В конце партии и под шахом так не делаем: там пропуск хода врёт.
+    if (nullOk !== false && depth >= 3 && !checked) {
+      let heavy = 0;
+      let left = 0;
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.type === 'king') continue;
+        left += 1;
+        if (p.color === side && p.type !== 'pawn') heavy += 1;
+      }
+      if (left > 12 && heavy > 0) {
+        const ep = passTurn(board);
+        const score = search(board, depth - 3, alpha, beta, !maximizing, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft, extensions, false);
+        if (board.hashReady) xorSideHash(board);
+        board.turn = otherColor(board.turn);
+        board.enPassant = ep;
+        if (board.hashReady) xorSideHash(board);
+        if (maximizing && score >= beta) return score;
+        if (!maximizing && score <= alpha) return score;
+      }
+    }
     const alphaOrig = alpha;
     const betaOrig = beta;
     let ttMove = null;
@@ -988,7 +1076,10 @@
         if (score > best) { best = score; bestMove = moves[i]; }
         if (best > alpha) alpha = best;
         if (beta <= alpha || Date.now() > deadline) {
-          if (beta <= alpha && !(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x))) rememberKiller(ply, moves[i]);
+          if (beta <= alpha && !(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x))) {
+            rememberKiller(ply, moves[i]);
+            rememberHistory(moves[i], depth);
+          }
           break;
         }
       }
@@ -1006,7 +1097,10 @@
       if (score < best) { best = score; bestMove = moves[i]; }
       if (best < beta) beta = best;
       if (beta <= alpha || Date.now() > deadline) {
-        if (beta <= alpha && !(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x))) rememberKiller(ply, moves[i]);
+        if (beta <= alpha && !(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x))) {
+          rememberKiller(ply, moves[i]);
+          rememberHistory(moves[i], depth);
+        }
         break;
       }
     }
@@ -1128,6 +1222,7 @@
     hashBoard(board);
     tt.clear();
     killers.length = 0;
+    historyScore.fill(0);
     pathKeys.length = 0;
     gameKeys = Array.isArray(snapshot.positionHistory) ? snapshot.positionHistory.slice() : [];
     const here = positionKey(board);
