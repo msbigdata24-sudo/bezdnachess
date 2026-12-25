@@ -437,6 +437,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-title span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #history-list{max-height:92px;overflow-y:auto;font-size:9px;margin-bottom:4px;font-family:monospace;padding-right:1px}
 #history-list div{padding:2px 2px;border-bottom:1px solid #222;white-space:normal;word-break:break-word}
+#history-list .history-undo{color:#f5d742;border-bottom-color:#3a3418}
 .history-white{color:#f5d742}
 .history-black{color:#88aaff}
 .move-piece{color:#ffaa66;font-weight:bold}
@@ -1262,7 +1263,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261225board"></script>
+<script src="i18n.js?v=20261225undo"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -2313,6 +2314,7 @@ async function restoreOnlineMatch(data) {
   rememberAiPosition();
   turn = 'white';
   moveHistory = [];
+  undoNotes = [];
   capturedByWhite = [];
   capturedByBlack = [];
   renderCapturesPanel();
@@ -3334,7 +3336,7 @@ function scheduleResultModal() {
 
 // ========== ОСНОВНАЯ ЛОГИКА ИГРЫ ==========
 let scene, camera, renderer, controls, raycaster, mouse;
-let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1;
+let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1, undoNotes = [];
 let playedMoves = [], localArchiveSent = false;
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
@@ -4459,13 +4461,40 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
 }
 
-function addToHistory(fmt,isWhite){
+function renderHistoryList(){
   const div=document.getElementById('history-list');
-  if(isWhite){div.innerHTML+=`<div><span style="color:#888">${moveNumber}.</span> <span class="history-white">${fmt.html}</span></div>`; moveHistory.push({number:moveNumber,white:fmt.text,black:null});}
-  else{const last=moveHistory[moveHistory.length-1]; if(last&&last.black===null){div.lastChild.innerHTML+=` <span class="history-black">${fmt.html}</span>`; last.black=fmt.text;} else{div.innerHTML+=`<div><span style="color:#888">${moveNumber}.</span> <span class="history-white">-</span> <span class="history-black">${fmt.html}</span></div>`; moveHistory.push({number:moveNumber,white:'-',black:fmt.text});} moveNumber++;}
+  if(!div) return;
+  div.innerHTML='';
+  moveHistory.forEach(mv => {
+    const whiteShow = mv.whiteHtml || mv.white;
+    const blackShow = mv.blackHtml || mv.black;
+    if(mv.white && mv.black) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-white">${whiteShow}</span> <span class="history-black">${blackShow}</span></div>`;
+    else if(mv.white) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-white">${whiteShow}</span></div>`;
+    else if(mv.black) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-black">${blackShow}</span></div>`;
+  });
+  undoNotes.forEach(note => {
+    div.innerHTML += `<div class="history-undo">${note}</div>`;
+  });
   div.scrollTop=div.scrollHeight;
 }
-function clearHistory(){moveHistory=[]; moveNumber=1; document.getElementById('history-list').innerHTML='';}
+function addToHistory(fmt,isWhite){
+  if(isWhite){ moveHistory.push({number:moveNumber,white:fmt.text,whiteHtml:fmt.html,black:null,blackHtml:null}); }
+  else{
+    const last=moveHistory[moveHistory.length-1];
+    if(last&&last.black===null){ last.black=fmt.text; last.blackHtml=fmt.html; }
+    else{ moveHistory.push({number:moveNumber,white:'-',whiteHtml:'-',black:fmt.text,blackHtml:fmt.html}); }
+    moveNumber++;
+  }
+  renderHistoryList();
+}
+function clearHistory(){moveHistory=[]; undoNotes=[]; moveNumber=1; renderHistoryList();}
+function lastRecordedPly(){
+  const last=moveHistory[moveHistory.length-1];
+  if(!last) return '';
+  if(last.black) return `${last.number}. ${last.black}`;
+  if(last.white && last.white!=='-') return `${last.number}. ${last.white}`;
+  return '';
+}
 
 function updateThreatHighlights(){
   if(threatLines){while(threatLines.children.length) threatLines.remove(threatLines.children[0]);}
@@ -4800,17 +4829,11 @@ function restoreState(state){
   });
   turn = state.turn;
   moveNumber = state.moveNumber;
-  moveHistory = state.moveHistory || [];
+  moveHistory = JSON.parse(JSON.stringify(state.moveHistory || []));
   capturedByWhite = Array.isArray(state.capturedByWhite) ? [...state.capturedByWhite] : [];
   capturedByBlack = Array.isArray(state.capturedByBlack) ? [...state.capturedByBlack] : [];
   renderCapturesPanel();
-  document.getElementById('history-list').innerHTML = '';
-  moveHistory.forEach(mv => {
-    const div = document.getElementById('history-list');
-    if(mv.white && mv.black) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-white">${mv.white}</span> <span class="history-black">${mv.black}</span></div>`;
-    else if(mv.white) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-white">${mv.white}</span></div>`;
-    else if(mv.black) div.innerHTML += `<div><span style="color:#888">${mv.number}.</span> <span class="history-black">${mv.black}</span></div>`;
-  });
+  renderHistoryList();
   updateTurnDisplay();
   if (state.enPassantTarget) {
     enPassantTarget = { z: state.enPassantTarget.z, y: state.enPassantTarget.y, x: state.enPassantTarget.x };
@@ -4842,8 +4865,11 @@ function undoMove(){
   if (aiTimeoutId) clearTimeout(aiTimeoutId);
   aiThinking = false;
   stopAiThinkClock();
+  const undone = lastRecordedPly();
   historyIndex--;
   restoreState(gameHistory[historyIndex]);
+  if (undone) undoNotes.push(`${t('Отмена хода')}: ${undone}`);
+  renderHistoryList();
   playedMoves = playedMoves.slice(0, Math.max(0, historyIndex));
   localArchiveSent = false;
   gameEnded = false;
@@ -5163,6 +5189,7 @@ function savePGN() {
     if (mv.black) moves += `${mv.black} `;
   });
   pgn += moves.trim();
+  if (undoNotes.length) pgn += `\n\n{${t('Отмены')}: ${undoNotes.join('; ')}}`;
   const blob = new Blob([pgn], { type: 'text/plain' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -5179,6 +5206,10 @@ function saveTXT() {
     if (mv.white !== '-') txt += `${mv.number}. ${mv.white} `;
     if (mv.black) txt += `${mv.black}\n`;
   });
+  if (undoNotes.length) {
+    txt += `\n${t('Отмены')}:\n`;
+    undoNotes.forEach(note => { txt += `${note}\n`; });
+  }
   const blob = new Blob([txt], { type: 'text/plain' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
