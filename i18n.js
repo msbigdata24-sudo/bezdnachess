@@ -174,6 +174,8 @@
     'НАЖМИТЕ ФИГУРУ': 'TAP A PIECE',
     'ФЕРЗЬ | НАЖМИТЕ ФИГУРУ': 'QUEEN | TAP A PIECE',
     '📣 ПОДЕЛИТЬСЯ': '📣 SHARE',
+    '👁 ПОСМОТРЕТЬ ДОСКУ': '👁 REVIEW BOARD',
+    '↩ К РЕЗУЛЬТАТУ': '↩ BACK TO RESULT',
     'Отправить друзьям или опубликовать': 'Share with friends or post',
     'КУДА ОТПРАВИТЬ': 'WHERE TO SEND',
     'WhatsApp, Telegram, Threads и MAX откроются с текстом. Instagram и YouTube сами текст не подставляют — сайт его скопирует, вставь сам.': 'WhatsApp, Telegram, Threads and MAX open with the text. Instagram and YouTube do not take the text themselves — the site copies it, paste it yourself.',

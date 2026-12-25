@@ -463,6 +463,8 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #result-level{font-size:16px;color:#f5d742;margin-bottom:12px;font-weight:bold;text-shadow:0 0 5px #f5d742}
 #result-stats{font-size:13px;color:#888;margin-bottom:16px}
 #result-buttons{display:flex;gap:15px;justify-content:center;flex-wrap:wrap}
+#result-review-bar{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:7620;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);padding:8px 10px;background:rgba(8,12,10,0.92);border:2px solid #0f0;border-radius:8px;box-shadow:0 0 18px rgba(0,255,0,0.28);box-sizing:border-box}
+#result-review-bar .result-btn{padding:8px 14px;white-space:nowrap}
 .result-btn{background:#111;color:#0f0;border:2px solid #0f0;padding:8px 20px;border-radius:6px;cursor:pointer;font-family:'Courier New',monospace;font-size:13px;font-weight:bold;transition:all 0.3s;touch-action:manipulation}
 .result-btn:hover{background:#0f0;color:#000;transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,255,0,0.3)}
 #share-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.92);justify-content:center;align-items:center;z-index:3100;padding:16px;box-sizing:border-box;overflow:auto}
@@ -567,6 +569,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #tutorial-controls{padding:6px;gap:4px}
   #tutorial-controls .tutorial-arena-btn{padding:6px 8px;font-size:11px}
   #tutorial-status{width:100%;margin:0;padding:4px;text-align:center;font-size:11px}
+  #result-content{max-width:calc(100vw - 24px);width:calc(100vw - 24px);padding:16px 12px;max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box}
+  #result-icon{font-size:40px;margin-bottom:8px}
+  #result-title{font-size:22px;margin-bottom:8px}
+  #result-buttons{gap:8px}
+  #result-buttons .result-btn{width:100%;padding:8px 10px}
+  #result-review-bar{top:44px;bottom:auto;left:8px;right:8px;transform:none;max-width:none;padding:6px 8px}
+  #result-review-bar .result-btn{font-size:11px;padding:7px 10px;flex:1 1 140px}
   #tournament-page .tn-prize{font-size:30px;}
   #tournament-page h1{font-size:18px;}
   #tournament-page .tn-status{display:block;}
@@ -732,7 +741,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   </div>
 </div>
 
-<div id="result-modal">
+<div id="result-modal" onclick="if(event.target.id==='result-modal') reviewFinalBoard()">
   <div id="result-content">
     <div id="result-icon">🏆</div>
     <div id="result-title">ПОБЕДА!</div>
@@ -741,11 +750,16 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="result-stats"></div>
     <div id="result-save-hint">Законченную партию сайт кладёт в архив без почты и ника. PGN можно скачать себе.</div>
     <div id="result-buttons">
+      <button type="button" class="result-btn" onclick="reviewFinalBoard()">👁 ПОСМОТРЕТЬ ДОСКУ</button>
       <button class="result-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
       <button type="button" class="result-btn" onclick="shareGameResult()" title="Отправить друзьям или опубликовать">📣 ПОДЕЛИТЬСЯ</button>
       <button class="result-btn" onclick="savePGN()">💾 СОХРАНИТЬ PGN</button>
     </div>
   </div>
+</div>
+<div id="result-review-bar">
+  <button type="button" class="result-btn" onclick="showResultModalNow()">↩ К РЕЗУЛЬТАТУ</button>
+  <button type="button" class="result-btn" onclick="highlightLastMove(true)">🔦 ПОДСВЕТИТЬ</button>
 </div>
 
 <div id="share-modal" onclick="if(event.target.id==='share-modal') closeSharePanel()">
@@ -1248,7 +1262,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261224rep"></script>
+<script src="i18n.js?v=20261225board"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -3233,7 +3247,7 @@ function openGameOverMate() {
   lastResultForShare = composeMateShareText(winnerColor, moves);
   if (onlineMatchActive) notifyOnlineGameEnd(winnerColor);
   else sendLocalArchive(winnerColor);
-  document.getElementById('result-modal').style.display = 'flex';
+  scheduleResultModal();
 }
 
 function openGameOverRepetition() {
@@ -3257,7 +3271,7 @@ function openGameOverRepetition() {
   lastResultForShare = composeRepeatShareText(moves);
   if (onlineMatchActive) notifyOnlineGameEnd('draw');
   else sendLocalArchive('draw');
-  document.getElementById('result-modal').style.display = 'flex';
+  scheduleResultModal();
 }
 function openGameOverStalemate() {
   const moves = countPlayedMoves();
@@ -3280,7 +3294,42 @@ function openGameOverStalemate() {
   lastResultForShare = composePatShareText(moves);
   if (onlineMatchActive) notifyOnlineGameEnd('draw');
   else sendLocalArchive('draw');
-  document.getElementById('result-modal').style.display = 'flex';
+  scheduleResultModal();
+}
+
+let resultRevealTimer = null;
+function hideResultReviewBar() {
+  const bar = document.getElementById('result-review-bar');
+  if (bar) bar.style.display = 'none';
+}
+function showResultModalNow() {
+  if (resultRevealTimer) {
+    clearTimeout(resultRevealTimer);
+    resultRevealTimer = null;
+  }
+  hideResultReviewBar();
+  const modal = document.getElementById('result-modal');
+  if (modal) modal.style.display = 'flex';
+}
+function reviewFinalBoard() {
+  if (resultRevealTimer) {
+    clearTimeout(resultRevealTimer);
+    resultRevealTimer = null;
+  }
+  const modal = document.getElementById('result-modal');
+  if (modal) modal.style.display = 'none';
+  const bar = document.getElementById('result-review-bar');
+  if (bar) bar.style.display = 'flex';
+  highlightLastMove(true);
+}
+function scheduleResultModal() {
+  // Сначала дать увидеть последний ход, потом закрыть доску окном результата.
+  highlightLastMove(true);
+  if (resultRevealTimer) clearTimeout(resultRevealTimer);
+  resultRevealTimer = setTimeout(() => {
+    resultRevealTimer = null;
+    if (gameEnded) showResultModalNow();
+  }, 3000);
 }
 
 // ========== ОСНОВНАЯ ЛОГИКА ИГРЫ ==========
@@ -4798,8 +4847,13 @@ function undoMove(){
   playedMoves = playedMoves.slice(0, Math.max(0, historyIndex));
   localArchiveSent = false;
   gameEnded = false;
+  if (resultRevealTimer) {
+    clearTimeout(resultRevealTimer);
+    resultRevealTimer = null;
+  }
   const resultModal = document.getElementById('result-modal');
   if (resultModal) resultModal.style.display = 'none';
+  hideResultReviewBar();
   isUndoMode = true;
   clearHL();
   selected = null;
@@ -4945,7 +4999,7 @@ function renderPieceMoves(piece, moves){
   });
   box.hidden=moves.length===0;
 }
-function highlightLastMove(){
+function highlightLastMove(hold){
   if(spaceIntroActive) return;
   if(!lastMoveCoords){
     document.getElementById('info').textContent=t('ℹ️ Подсветка: сначала сделайте хотя бы 1 ход');
@@ -4983,7 +5037,7 @@ function highlightLastMove(){
   lastMoveHighlightTimer = setTimeout(() => {
     clearHL();
     lastMoveHighlightTimer = null;
-  }, 4500);
+  }, hold ? 20000 : 4500);
 }
 
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
