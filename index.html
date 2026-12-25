@@ -363,6 +363,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #history-panel:not(.collapsed) #collapse-history-btn{background:transparent;border:none;color:#0f0;cursor:pointer;font-size:14px;margin-left:0;line-height:1}
 
 #info{bottom:14px;left:270px;font-size:10px;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
+#selected-piece{bottom:36px;left:270px;font-size:12px;color:#9dffb0;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #check{top:80px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
 #copyright-note{position:fixed;right:8px;bottom:3px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
@@ -527,6 +528,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #copyright-note{right:6px;bottom:2px;max-width:42vw}
   #ig-note{left:8px;right:auto;bottom:102px;max-width:calc(100vw - 16px);white-space:normal}
   #info{left:8px;right:8px;bottom:134px;max-width:calc(100vw - 16px);white-space:normal;line-height:1.25}
+  #selected-piece{left:8px;right:8px;bottom:156px;max-width:calc(100vw - 16px);white-space:normal;line-height:1.25}
 }
 @media(max-width:980px){
   #seo-nav{display:none}
@@ -545,6 +547,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #history-panel{width:158px;left:5px;top:44px;max-height:50vh;padding:4px 2px}
   #history-panel.collapsed{width:30px}
   #info{left:5px;right:5px;bottom:122px;font-size:9px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
+  #selected-piece{left:5px;right:5px;bottom:142px;font-size:11px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #camera-control{left:5px;bottom:4px;font-size:7px;max-width:calc(100vw - 120px)}
   #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5;max-width:42vw}
   #ig-note{left:5px;right:auto;bottom:94px;font-size:9px;padding:4px 6px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
@@ -727,6 +730,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="ai-think-clock" aria-live="polite"></div>
 <div id="check" class="game-ui">⚠️ ШАХ! ⚠️</div>
 <div id="info" class="game-ui">🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ</div>
+<div id="selected-piece" class="game-ui" hidden></div>
 <div id="copyright-note">© 2026 Иван Савельев. Все права защищены.</div>
 <div id="ig-note">Инстаграм <a href="https://www.instagram.com/vibekobo/" target="_blank" rel="noopener">@vibekobo</a> - пишите что нужно улучшить.</div>
 
@@ -1261,9 +1265,12 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='./Vendor/three-r128.min.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js" onerror="this.onerror=null;this.src='./Vendor/OrbitControls-r128.js'"></script>
+<script src="./Vendor/LineSegmentsGeometry.js"></script>
+<script src="./Vendor/LineMaterial.js"></script>
+<script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261225undo"></script>
+<script src="i18n.js?v=20261225grid"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -2326,6 +2333,7 @@ async function restoreOnlineMatch(data) {
     await applyRemoteMove(mv);
   }
   if (data.turn === 'white' || data.turn === 'black') turn = data.turn;
+  refreshPiecePads();
   onlineResumeLock = false;
   onlineLinkPaused = !!data.opponentAway;
   updateTurnDisplay();
@@ -3335,6 +3343,11 @@ function scheduleResultModal() {
 }
 
 // ========== ОСНОВНАЯ ЛОГИКА ИГРЫ ==========
+// Сетка при выборе фигуры. 0 — полное плавное скрытие.
+const GRID_FADE_OPACITY = 0;
+const GRID_FADE_DURATION = 200; // миллисекунды плавного перехода
+const GRID_REST_OPACITY = 0.15; // обычная яркость линий: было 0.3, вдвое бледнее
+const GRID_LINE_WIDTH = 0.5; // толщина линии в пикселях: было около 1, вдвое тоньше
 let scene, camera, renderer, controls, raycaster, mouse;
 let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber = 1, undoNotes = [];
 let playedMoves = [], localArchiveSent = false;
@@ -3958,6 +3971,103 @@ function onSpaceIntroPointer(e) {
   }
 }
 
+let cubeGrid = null;
+let piecePads = null;
+let gridFadeFrame = 0;
+// Тёмная клетка: на первом этаже a1 тёмная, как в обычных шахматах.
+// Шаг вверх, вниз, вбок или в глубину меняет цвет. Поэтому этаж входит в сумму.
+function cellIsDark(x, y, z) { return ((x + y + z) % 2 === 0); }
+function gridMaterial() {
+  if (!cubeGrid || !cubeGrid.children.length) return null;
+  return cubeGrid.children[0].material;
+}
+// Плавно меняет яркость линий сетки. Фигуры, шары хода и подписи осей не трогает.
+function fadeGrid(targetOpacity, duration = GRID_FADE_DURATION) {
+  const mat = gridMaterial();
+  if (!cubeGrid || !mat) return;
+  if (gridFadeFrame) cancelAnimationFrame(gridFadeFrame);
+  gridFadeFrame = 0;
+  const hideFully = targetOpacity <= 0;
+  const goal = hideFully ? 0 : targetOpacity;
+  mat.transparent = true;
+  // Если сетка уже спрятана, считаем текущую яркость нулём и не показываем её снова зря.
+  const startOpacity = cubeGrid.visible ? mat.opacity : 0;
+  if (Math.abs(startOpacity - goal) < 0.01) {
+    mat.opacity = goal;
+    cubeGrid.visible = !hideFully;
+    return;
+  }
+  cubeGrid.visible = true;
+  mat.opacity = startOpacity;
+  const startTime = performance.now();
+  function animateFade(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const next = startOpacity + (goal - startOpacity) * progress;
+    mat.opacity = Math.max(0, Math.min(1, next));
+    if (progress < 1) {
+      gridFadeFrame = requestAnimationFrame(animateFade);
+      return;
+    }
+    gridFadeFrame = 0;
+    mat.opacity = goal;
+    // При нуле прячем линии целиком, чтобы не оставлять невидимую сетку в сцене.
+    if (hideFully) cubeGrid.visible = false;
+  }
+  if (duration <= 0) {
+    mat.opacity = goal;
+    cubeGrid.visible = !hideFully;
+    return;
+  }
+  gridFadeFrame = requestAnimationFrame(animateFade);
+}
+function setCubeGridVisible(on) {
+  fadeGrid(on ? GRID_REST_OPACITY : GRID_FADE_OPACITY);
+}
+function updateSelectedPieceLabel(piece) {
+  const box = document.getElementById('selected-piece');
+  if (!box) return;
+  if (!piece || !piece.userData) {
+    box.hidden = true;
+    box.textContent = '';
+    return;
+  }
+  const names = { pawn: t('пешка'), rook: t('ладья'), knight: t('конь'), bishop: t('слон'), queen: t('ферзь'), king: t('король') };
+  const feminine = piece.userData.type === 'pawn' || piece.userData.type === 'rook';
+  const verb = feminine ? t('Выбрана') : t('Выбран');
+  const color = piece.userData.color === 'white'
+    ? (feminine ? t('белая') : t('белый'))
+    : (feminine ? t('чёрная') : t('чёрный'));
+  const name = names[piece.userData.type] || piece.userData.type;
+  const coord = formatCoord(piece.userData.z, piece.userData.y, piece.userData.x);
+  box.hidden = false;
+  box.textContent = verb + ': ' + color + ' ' + name + ' (' + coord + ')';
+  if (box.classList) box.classList.add('visible');
+}
+function refreshPiecePads() {
+  if (!scene) return;
+  if (piecePads) scene.remove(piecePads);
+  piecePads = new THREE.Group();
+  piecePads.name = 'piecePads';
+  const geo = new THREE.PlaneGeometry(0.84, 0.84);
+  const dark = new THREE.MeshBasicMaterial({
+    color: 0x0a1c30, transparent: true, opacity: 0.94, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const lite = new THREE.MeshBasicMaterial({
+    color: 0x4eb4dc, transparent: true, opacity: 0.9, depthWrite: false,
+    side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  pieces.forEach(p => {
+    if (!p.userData || !p.userData.type || p.userData.spaceDemo) return;
+    const tile = new THREE.Mesh(geo, cellIsDark(p.userData.x, p.userData.y, p.userData.z) ? dark : lite);
+    const center = pos(p.userData.z, p.userData.y, p.userData.x);
+    tile.position.set(center.x, center.y - 0.46, center.z);
+    tile.rotation.x = -Math.PI / 2;
+    piecePads.add(tile);
+  });
+  scene.add(piecePads);
+}
+
 function addHomeFloors() {
   const group = new THREE.Group();
   group.name = 'homeFloors';
@@ -3973,8 +4083,8 @@ function addHomeFloors() {
   for (const z of [1, 8]) {
     for (let y = 1; y <= 8; y++) {
       for (let x = 1; x <= 8; x++) {
-        // Как на обычной доске: a1 тёмная. Буква a — это x=8, поэтому тёмная клетка при нечётной сумме x+y.
-        const tile = new THREE.Mesh(geo, ((x + y) % 2 === 1) ? dark : lite);
+        // Как на обычной доске: на первом этаже a1 тёмная. Соседняя клетка сверху уже другого цвета.
+        const tile = new THREE.Mesh(geo, cellIsDark(x, y, z) ? dark : lite);
         const center = pos(z, y, x);
         tile.position.set(center.x, (z - 5) + 0.025, center.z);
         tile.rotation.x = -Math.PI / 2;
@@ -4456,6 +4566,9 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
     openGameOverRepetition();
   }
   clearHL(); selected=null;
+  updateSelectedPieceLabel(null);
+  setCubeGridVisible(true);
+  refreshPiecePads();
   if (!(typeof puzzleMode !== 'undefined' && puzzleMode)) saveState();
   else if (typeof puzzleAfterMove === 'function') puzzleAfterMove();
   if(gameMode==='ai'&&turn==='black'&&!gameEnded&&!isUndoMode) aiTimeoutId=setTimeout(()=>aiMove(),75);
@@ -4847,6 +4960,9 @@ function restoreState(state){
   aiPositionHistory = Array.isArray(state.aiPositionHistory) ? state.aiPositionHistory.slice() : [];
   updateThreatHighlights();
   updateUndoButton();
+  setCubeGridVisible(true);
+  updateSelectedPieceLabel(null);
+  refreshPiecePads();
 }
 function undoMove(){
   if (spaceIntroActive) return;
@@ -4976,6 +5092,8 @@ function addPawnCaptureDash(fromPiece, move){
 
 function highlightValidMoves(){
   if(!selected) return { total: 0, stalemateRisk: 0 };
+  setCubeGridVisible(false);
+  updateSelectedPieceLabel(selected);
   clearHL();
   const moves=getAllMoves(selected);
   renderPieceMoves(selected, moves);
@@ -5002,7 +5120,7 @@ function highlightValidMoves(){
   });
   return { total: moves.length, stalemateRisk: stalemateRiskCount };
 }
-function clearHL(){while(hl.children.length) hl.remove(hl.children[0]); clearPieceMoves();}
+function clearHL(){while(hl.children.length) hl.remove(hl.children[0]); clearPieceMoves(); if(!selected) updateSelectedPieceLabel(null);}
 function clearPieceMoves(){
   const box=document.getElementById('piece-moves');
   const list=document.getElementById('piece-moves-list');
@@ -5138,10 +5256,13 @@ if(hits.length){
   let infoText = `✅ ${names[obj.userData.type]} ${obj.userData.color==='white'?'⚪':'⚫'} | ${moveSummary.total} ${t('ходов')}`;
   if (moveSummary.stalemateRisk > 0) infoText += ` | ⚠ ${t('пат-риск')}: ${moveSummary.stalemateRisk}`;
   document.getElementById('info').textContent = infoText;
+  updateSelectedPieceLabel(obj);
 }else{
   if (tryOpenDonationQr()) return;
   clearHL();
   selected=null;
+  updateSelectedPieceLabel(null);
+  setCubeGridVisible(true);
   document.getElementById('info').textContent=t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
 }
 }
@@ -5962,16 +6083,41 @@ function init(){
     starField=new THREE.Points(stars,new THREE.PointsMaterial({size:0.2,color:0xffffff,transparent:true,opacity:0.9}));
     scene.add(starField);
     addCubeLabels();
-    const gridMat=new THREE.LineBasicMaterial({color:0x00ffff,transparent:true,opacity:0.3});
+    cubeGrid = new THREE.Group();
+    cubeGrid.name = 'cubeGrid';
+    const gridPoints = [];
     for(let i=0;i<=8;i++) for(let j=0;j<=8;j++){
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i-4,j-4,-4),new THREE.Vector3(i-4,j-4,4)]),gridMat));
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(i-4,-4,j-4),new THREE.Vector3(i-4,4,j-4)]),gridMat));
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4,i-4,j-4),new THREE.Vector3(4,i-4,j-4)]),gridMat));
+      gridPoints.push(i-4, j-4, -4, i-4, j-4, 4);
+      gridPoints.push(i-4, -4, j-4, i-4, 4, j-4);
+      gridPoints.push(-4, i-4, j-4, 4, i-4, j-4);
     }
+    // Обычные линии браузер тоньше 1 пикселя не рисует. Эти линии умеют толщину 0.5.
+    if (THREE.LineSegments2 && THREE.LineSegmentsGeometry && THREE.LineMaterial) {
+      const gridGeo = new THREE.LineSegmentsGeometry();
+      gridGeo.setPositions(gridPoints);
+      const gridMat = new THREE.LineMaterial({
+        color: 0x00ffff,
+        transparent: true,
+        opacity: GRID_REST_OPACITY,
+        linewidth: GRID_LINE_WIDTH,
+        worldUnits: false
+      });
+      gridMat.resolution.set(window.innerWidth, window.innerHeight);
+      cubeGrid.add(new THREE.LineSegments2(gridGeo, gridMat));
+    } else {
+      const gridMat = new THREE.LineBasicMaterial({ color: 0x00ffff, transparent: true, opacity: GRID_REST_OPACITY });
+      for (let n = 0; n < gridPoints.length; n += 6) {
+        cubeGrid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(gridPoints[n], gridPoints[n+1], gridPoints[n+2]),
+          new THREE.Vector3(gridPoints[n+3], gridPoints[n+4], gridPoints[n+5])
+        ]), gridMat));
+      }
+    }
+    scene.add(cubeGrid);
     addHomeFloors();
     hl=new THREE.Group(); scene.add(hl);
     threatLines=new THREE.Group(); scene.add(threatLines);
-    setupPieces(); rememberAiPosition(); saveState(); animate();
+    setupPieces(); refreshPiecePads(); rememberAiPosition(); saveState(); animate();
     if (pendingOnlineResume) {
       const resumeData = pendingOnlineResume;
       pendingOnlineResume = null;
@@ -6021,7 +6167,7 @@ window.addEventListener('load',()=>{
         }
     }, 100);
 });
-window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);}});
+window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);} const gridMat = typeof gridMaterial === 'function' ? gridMaterial() : null; if (gridMat && gridMat.resolution) gridMat.resolution.set(window.innerWidth, window.innerHeight);});
 document.addEventListener('click',onMouseClick);
 window.addEventListener('touchstart',onTouchStart,{passive:false});
 window.addEventListener('touchmove',onTouchMove,{passive:false});
