@@ -549,6 +549,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #info{left:5px;right:5px;bottom:122px;font-size:9px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #selected-piece{left:5px;right:5px;bottom:142px;font-size:11px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #camera-control{left:5px;bottom:4px;font-size:7px;max-width:calc(100vw - 120px)}
+  #check{top:46px;left:8px;right:auto;max-width:calc(100vw - 16px)}
   #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5;max-width:42vw}
   #ig-note{left:5px;right:auto;bottom:94px;font-size:9px;padding:4px 6px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
@@ -729,7 +730,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <div id="turn" class="game-ui">⚪ ХОД БЕЛЫХ</div>
 <div id="ai-think-clock" aria-live="polite"></div>
 <div id="check" class="game-ui">⚠️ ШАХ! ⚠️</div>
-<div id="info" class="game-ui">🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ</div>
+<div id="info" class="game-ui">🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ</div>
 <div id="selected-piece" class="game-ui" hidden></div>
 <div id="copyright-note">© 2026 Иван Савельев. Все права защищены.</div>
 <div id="ig-note">Инстаграм <a href="https://www.instagram.com/vibekobo/" target="_blank" rel="noopener">@vibekobo</a> - пишите что нужно улучшить.</div>
@@ -1270,7 +1271,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261225grid"></script>
+<script src="i18n.js?v=20261225check"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -2337,6 +2338,7 @@ async function restoreOnlineMatch(data) {
   onlineResumeLock = false;
   onlineLinkPaused = !!data.opponentAway;
   updateTurnDisplay();
+  updateThreatHighlights();
   updateUndoButton();
   if (onlineLinkPaused) {
     showOnlineLinkMessage(t('Связь у соперника пропала. Ждём возвращения до 3 минут.'), true);
@@ -3353,6 +3355,9 @@ let pieces = [], selected = null, turn = 'white', moveHistory = [], moveNumber =
 let playedMoves = [], localArchiveSent = false;
 let gameMode = 'ai', aiThinking = false, aiLevel = 5, gameEnded = false;
 let isIntroActive = true, hl, starField, cinematicMode = false, cinematicStartTime = 0, aiTimeoutId = null;
+let checkMarks = null, checkPulseKing = null, checkPulseRing = null;
+const CHECK_PULSE_MS = 1000;
+const REDUCE_CHECK_PULSE = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const CINEMATIC_DURATION = 12;
 // Белые на y=1 → world Z≈-3.5. Камера за ними (ещё более отрицательный Z), смотрит к чёрным (+Z) — видны спины белых.
 const CINEMATIC_END = new THREE.Vector3(0, 8, -15.5);
@@ -3905,7 +3910,7 @@ function endSpaceIntro(markDone, silent) {
   }
   try { updateThreatHighlights(); } catch (e) {}
   const info = document.getElementById('info');
-  if (info && !silent) info.textContent = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
+  if (info && !silent) info.textContent = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ');
   if (!silent && gameMode === 'ai' && turn === 'black' && !gameEnded && !isUndoMode) aiMove();
 }
 
@@ -4523,7 +4528,7 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
     setTimeout(() => {
       const infoEl = document.getElementById('info');
       if (infoEl && infoEl.textContent.includes(t('ВЗЯЛ'))) {
-        infoEl.textContent = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
+        infoEl.textContent = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ');
       }
     }, 1400);
   }
@@ -4551,8 +4556,6 @@ function finishMove(piece,fromZ,fromY,fromX,toZ,toY,toX,wasCapture,capturedPiece
   turn=turn==='white'?'black':'white';
   updateTurnDisplay();
   updateThreatHighlights();
-  const king=getKing(turn);
-  if(king&&isSquareAttacked(king.userData.z,king.userData.y,king.userData.x,turn)){document.getElementById('check').innerHTML=`⚠️ ${t('ШАХ')} ${turn==='white'?t('БЕЛЫМ'):t('ЧЁРНЫМ')}! ⚠️`; document.getElementById('check').style.display='block'; setTimeout(()=>document.getElementById('check').style.display='none',1500);}
   rememberAiPosition();
   if(isCheckmate(turn)){
     if (typeof puzzleMode !== 'undefined' && puzzleMode && typeof puzzleOnMate === 'function') puzzleOnMate();
@@ -4633,6 +4636,70 @@ function updateThreatHighlights(){
       });
     }
   });
+  updateCheckBanner();
+  updateKingCheckMarks();
+}
+
+function clearKingCheckMarks(){
+  checkPulseKing = null;
+  checkPulseRing = null;
+  if (!checkMarks) return;
+  while (checkMarks.children.length) {
+    const child = checkMarks.children[0];
+    checkMarks.remove(child);
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) child.material.dispose();
+  }
+}
+
+function updateKingCheckMarks(){
+  clearKingCheckMarks();
+  if (!checkMarks || typeof getKing !== 'function') return;
+  const king = getKing(turn);
+  if (!king || !isSquareAttacked(king.userData.z, king.userData.y, king.userData.x, turn)) return;
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.46, 0.05, 10, 28),
+    new THREE.MeshBasicMaterial({ color: 0xff2222, transparent: true, opacity: 0.95 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.copy(king.position);
+  ring.userData.guideOnly = true;
+  checkMarks.add(ring);
+  checkPulseKing = king;
+  checkPulseRing = ring;
+  king.traverse(child => {
+    if (child.isMesh && child.material && child.material.emissive) {
+      child.material.emissive.setHex(0xff2222);
+      child.material.emissiveIntensity = 1.15;
+    }
+  });
+}
+
+function pulseKingInCheck(now){
+  if (!checkPulseKing) return;
+  const wave = REDUCE_CHECK_PULSE ? 1 : (0.55 + 0.45 * (0.5 + 0.5 * Math.sin((now / CHECK_PULSE_MS) * Math.PI * 2)));
+  checkPulseKing.traverse(child => {
+    if (child.isMesh && child.material && child.material.emissive) {
+      child.material.emissive.setHex(0xff2222);
+      child.material.emissiveIntensity = 0.7 + wave * 0.7;
+    }
+  });
+  if (checkPulseRing && checkPulseRing.material) {
+    checkPulseRing.material.opacity = 0.45 + wave * 0.5;
+  }
+}
+
+function updateCheckBanner(){
+  const el = document.getElementById('check');
+  if (!el) return;
+  const king = (typeof getKing === 'function') ? getKing(turn) : null;
+  const inCheck = !!(king && isSquareAttacked(king.userData.z, king.userData.y, king.userData.x, turn));
+  if (inCheck) {
+    el.innerHTML = `⚠️ ${t('ШАХ')} ${turn==='white'?t('БЕЛЫМ'):t('ЧЁРНЫМ')}! ⚠️`;
+    el.style.display = 'block';
+  } else {
+    el.style.display = 'none';
+  }
 }
 
 function squareHeldBy(z,y,x,byColor){
@@ -5060,14 +5127,33 @@ function causesStalemateAfterMove(piece, move) {
 }
 
 function addHL(m,isCapture=false,customColor=null,atCoord=null){
-  const color=customColor!==null?customColor:(isCapture?0xff3333:0x44ff44);
-  const emissive=customColor!==null?customColor:(isCapture?0xff0000:0x44ff44);
-  const intensity=customColor!==null?0.7:(isCapture?1.5:0.4);
-  const radius = m.castling ? 0.2 : 0.15;
-  const s=new THREE.Mesh(new THREE.SphereGeometry(radius,16,16),new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,transparent:true,opacity:0.9}));
   const pz = atCoord ? atCoord.z : m.z;
   const py = atCoord ? atCoord.y : m.y;
   const px = atCoord ? atCoord.x : m.x;
+  if (isCapture && !m.castling) {
+    const ringColor = customColor !== null ? customColor : 0xff3333;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.055, 10, 28),
+      new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.95 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.copy(pos(pz, py, px));
+    ring.userData = { ...m };
+    hl.add(ring);
+    const pip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, 12, 12),
+      new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.95 })
+    );
+    pip.position.copy(pos(pz, py, px));
+    pip.userData = { ...m };
+    hl.add(pip);
+    return;
+  }
+  const color=customColor!==null?customColor:0x44ff44;
+  const emissive=customColor!==null?customColor:0x44ff44;
+  const intensity=customColor!==null?0.7:0.4;
+  const radius = m.castling ? 0.2 : 0.15;
+  const s=new THREE.Mesh(new THREE.SphereGeometry(radius,16,16),new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:intensity,transparent:true,opacity:0.9}));
   s.position.copy(pos(pz,py,px));
   s.userData={...m};
   hl.add(s);
@@ -5149,7 +5235,7 @@ function highlightLastMove(hold){
     document.getElementById('info').textContent=t('ℹ️ Подсветка: сначала сделайте хотя бы 1 ход');
     setTimeout(() => {
       if (document.getElementById('info').textContent.includes(t('Подсветка'))) {
-        document.getElementById('info').textContent=t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
+        document.getElementById('info').textContent=t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ');
       }
     }, 1500);
     return;
@@ -5263,7 +5349,7 @@ if(hits.length){
   selected=null;
   updateSelectedPieceLabel(null);
   setCubeGridVisible(true);
-  document.getElementById('info').textContent=t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
+  document.getElementById('info').textContent=t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ');
 }
 }
 
@@ -5340,8 +5426,8 @@ function saveTXT() {
 }
 
 // ========== ФУНКЦИИ ЗАПИСИ ХОДОВ ДЛЯ ТРЕНАЖЁРА ==========
-const TUTORIAL_HINT_START = t('Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.');
-const TUTORIAL_HINT_AIM = t('Шары на месте. Зелёный — обычный ход. Красный шар и жёлтый пунктир — взятие. Нажмите шар.');
+const TUTORIAL_HINT_START = t('Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красное кольцо и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.');
+const TUTORIAL_HINT_AIM = t('Шары на месте. Зелёный — обычный ход. Красное кольцо и жёлтый пунктир — взятие. Нажмите шар или кольцо.');
 let tutorialUndoStack = [];
 let pendingTutorialPromotion = null;
 
@@ -5632,8 +5718,25 @@ function placeTutorialRival() {
 }
 
 function tutorialAddHL(m, isCapture){
-  const color = isCapture ? 0xff3333 : 0x44ff44;
-  const s=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0.5,transparent:true,opacity:0.8}));
+  if (isCapture) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.055, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff3333, transparent: true, opacity: 0.95 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.copy(tutorialPos(m.z,m.y,m.x));
+    ring.userData = m;
+    tutorialHl.add(ring);
+    const pip = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, 12, 12),
+      new THREE.MeshBasicMaterial({ color: 0xff3333, transparent: true, opacity: 0.95 })
+    );
+    pip.position.copy(tutorialPos(m.z,m.y,m.x));
+    pip.userData = m;
+    tutorialHl.add(pip);
+    return;
+  }
+  const s=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16),new THREE.MeshStandardMaterial({color:0x44ff44,emissive:0x44ff44,emissiveIntensity:0.5,transparent:true,opacity:0.8}));
   s.position.copy(tutorialPos(m.z,m.y,m.x));
   s.userData=m;
   tutorialHl.add(s);
@@ -5829,7 +5932,7 @@ function onTutorialClick(event){
       setTutorialWarn('');
     }
     if (obj.userData.type === 'pawn' && captureCount > 0) {
-      setTutorialHint(t('Красный шар и жёлтый пунктир — взятие. Зелёный шар — обычный ход. На 8-й линии откроется выбор фигуры.'));
+      setTutorialHint(t('Красное кольцо и жёлтый пунктир — взятие. Зелёный шар — обычный ход. На 8-й линии откроется выбор фигуры.'));
     } else {
       setTutorialHint(TUTORIAL_HINT_AIM);
     }
@@ -5929,7 +6032,7 @@ async function startVideoRecording() {
             document.getElementById('info').innerHTML = t('✅ Видео сохранено!');
             setTimeout(() => {
                 if (document.getElementById('info').innerHTML.includes(t('Видео сохранено'))) 
-                    document.getElementById('info').innerHTML = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ');
+                    document.getElementById('info').innerHTML = t('🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ');
             }, 2000);
         };
         
@@ -6117,6 +6220,7 @@ function init(){
     addHomeFloors();
     hl=new THREE.Group(); scene.add(hl);
     threatLines=new THREE.Group(); scene.add(threatLines);
+    checkMarks=new THREE.Group(); scene.add(checkMarks);
     setupPieces(); refreshPiecePads(); rememberAiPosition(); saveState(); animate();
     if (pendingOnlineResume) {
       const resumeData = pendingOnlineResume;
@@ -6143,6 +6247,7 @@ function animate(){
   } else if(starField){
     starField.rotation.y+=0.0005;
   }
+  pulseKingInCheck(performance.now());
   renderer.render(scene,camera);
   if (isRecording) captureFrame();
 }
@@ -6184,6 +6289,6 @@ document.addEventListener('keydown', (e) => {
     }
 });
 </script>
-<script src="puzzles.js?v=20261224en"></script>
+<script src="puzzles.js?v=20261225check"></script>
 </body>
 </html>

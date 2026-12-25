@@ -67,6 +67,12 @@
       'Promotion cancelled. The pawn is back on the old square.',
     'Первую игру лучше начать с Демо: меню ☰ → «Демо — начни с этого».':
       'Start your first game in Demo: menu ☰ → “Demo — start here”.',
+    'Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красное кольцо и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.':
+      'Tap a piece. Green orbs are its moves. Then tap an orb. A red ring and yellow dashes mean a pawn capture. On the 8th line the pawn promotes — pick a piece.',
+    'Шары на месте. Зелёный — обычный ход. Красное кольцо и жёлтый пунктир — взятие. Нажмите шар или кольцо.':
+      'Moves are ready. Green — normal move. A red ring and yellow dashes — capture. Tap an orb or a ring.',
+    'Красное кольцо и жёлтый пунктир — взятие. Зелёный шар — обычный ход. На 8-й линии откроется выбор фигуры.':
+      'A red ring and yellow dashes — capture. Green orb — normal move. On the 8th line you will choose a piece.',
     'Нажмите фигуру. Зелёные шары — куда она ходит. Потом нажмите шар. Красный шар и жёлтый пунктир — взятие пешкой. На 8-й линии пешка превращается — выберите фигуру.':
       'Tap a piece. Green orbs are its moves. Then tap an orb. Red orb and yellow dashes mean a pawn capture. On the 8th line the pawn promotes — pick a piece.',
     'Шары на месте. Зелёный — обычный ход. Красный шар и жёлтый пунктир — взятие. Нажмите шар.':
@@ -137,6 +143,7 @@
     '⚪ ХОД БЕЛЫХ': '⚪ WHITE TO MOVE',
     '⚫ ХОД ЧЁРНЫХ': '⚫ BLACK TO MOVE',
     '⚠️ ШАХ! ⚠️': '⚠️ CHECK! ⚠️',
+    '🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЙ ШАР ХОДА ИЛИ КОЛЬЦО ВЗЯТИЯ': '🎯 CLICK A PIECE → GREEN MOVE ORB OR CAPTURE RING',
     '🎯 КЛИК ПО ФИГУРЕ → ЗЕЛЁНЫЕ/КРАСНЫЕ ШАРЫ → КЛИК ПО ШАРУ': '🎯 CLICK A PIECE → GREEN/RED ORBS → CLICK AN ORB',
     'Выбрана': 'Selected',
     'Выбран': 'Selected',

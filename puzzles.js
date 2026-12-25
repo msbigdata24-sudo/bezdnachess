@@ -362,6 +362,7 @@ function exitPuzzle() {
   puzzleClearBoard();
   if (typeof setupPieces === 'function') setupPieces();
   turn = 'white';
+  if (typeof updateThreatHighlights === 'function') updateThreatHighlights();
   gameMode = 'ai';
   if (typeof setPlayCameraBehindWhite === 'function') setPlayCameraBehindWhite();
   showPage('rules');
