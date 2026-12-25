@@ -122,9 +122,32 @@
   // Если чёрные впереди хотя бы на лёгкую фигуру, ничья им невыгодна и оценка уходит в минус.
   function repetitionEval(board) {
     const lead = materialOf(board, 'black') - materialOf(board, 'white');
-    if (lead >= 3) return -4;
+    // Чужой штраф «−200» сюда не ставим: ферзь у нас = 9, иначе повтор перевесит любую фигуру.
+    if (lead >= 5) return -6.5;
+    if (lead >= 3) return -4.5;
     if (lead <= -3) return 3;
     return 0;
+  }
+
+  function pieceCount(board) {
+    let n = 0;
+    for (let i = 0; i < board.pieces.length; i++) if (board.pieces[i].type !== 'king') n += 1;
+    return n;
+  }
+
+  // Конец партии: фигур уже мало. Порог тот же, что у поздней оценки ниже.
+  function isEndgame(board) {
+    return pieceCount(board) <= 16;
+  }
+
+  function centerGap(piece) {
+    return Math.abs(piece.z - 4.5) + Math.abs(piece.y - 4.5) + Math.abs(piece.x - 4.5);
+  }
+
+  function pawnAdvances(item) {
+    if (item.piece.type !== 'pawn') return false;
+    if (item.piece.color === 'black') return item.move.z < item.piece.z || item.move.y < item.piece.y;
+    return item.move.z > item.piece.z || item.move.y > item.piece.y;
   }
 
   // Ладья ходит по прямой, ферзь ещё и по диагонали. Нужно понять, стоят ли фигура и король на одной линии.
@@ -193,12 +216,18 @@
   }
 
   // При большом перевесе тихий ход без взятия, без шага пешки и без сближения королей штрафуется.
-  function idleLeadPenalty(lead, gapBefore, item, captured, gapAfter) {
+  // Чужие «−5» и «+20» сюда не ставим: шкала своя, ферзь = 9.
+  function idleLeadPenalty(lead, gapBefore, item, captured, gapAfter, givesCheck, tradeValue) {
     if (lead < 5) return 0;
-    if (captured || isPromotionMove(item)) return 0;
-    if (item.piece.type === 'pawn' && item.piece.color === 'black' && (item.move.z < item.piece.z || item.move.y < item.piece.y)) return 0;
+    if (captured) {
+      // Размен своей фигуры на равную или более слабую упрощает выигранную позицию.
+      if (typeof tradeValue === 'number' && tradeValue >= 0) return -0.22;
+      return 0;
+    }
+    if (isPromotionMove(item) || givesCheck) return 0;
+    if (pawnAdvances(item)) return 0;
     if (item.piece.type === 'king' && gapAfter < gapBefore) return 0;
-    return 0.45;
+    return 0.7;
   }
   function rememberKiller(ply, item) {
     if (!killers[ply]) killers[ply] = [];
@@ -612,6 +641,17 @@
       const gap = Math.abs(bk.z - wk.z) + Math.abs(bk.y - wk.y) + Math.abs(bk.x - wk.x);
       score += (blackMat > whiteMat ? 1 : -1) * (18 - gap) * 0.04;
     }
+    // В конце партии король не прячется: ближе к середине куба и к чужому королю, если сам не под шахом.
+    if (isEndgame(board)) {
+      if (bk && !attacked(board, bk.z, bk.y, bk.x, 'black')) {
+        score += (12 - centerGap(bk)) * 0.035;
+        if (wk) score += (18 - kingGap(board)) * 0.03;
+      }
+      if (wk && !attacked(board, wk.z, wk.y, wk.x, 'white')) {
+        score -= (12 - centerGap(wk)) * 0.035;
+        if (bk) score -= (18 - kingGap(board)) * 0.03;
+      }
+    }
     // Перевес: в нашей шкале ферзь = 9, порог «1000» из чужой шкалы сюда не подходит.
     // При лишней ладье или больше компьютер должен вести пешки и упрощать тяжёлые фигуры, а не шаховать без толку.
     if (blackMat >= whiteMat + 5) {
@@ -832,6 +872,8 @@
     if (typeof item.see === 'number') score += item.see * 12;
     const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
     if (!capture) score += historyScore[cellIndex(item.piece.z, item.piece.y, item.piece.x) * 512 + dest] || 0;
+    // В конце партии шаг пешки вперёд смотрим раньше пустых ходов фигур.
+    if (isEndgame(board) && pawnAdvances(item)) score += isPromotionMove(item) ? 900 : 700;
     return score;
   }
 
@@ -848,20 +890,28 @@
     // Если король под шахом, все легальные ходы уже уводят его из-под удара.
     // Их всё равно ставим в начало перебора: сначала взятие, потом остальные уходы.
     const escaping = moves.length ? inCheck(board, moves[0].piece.color) : false;
-    const buckets = [[], [], [], [], [], [], []];
+    const buckets = [[], [], [], [], [], [], [], []];
+    const endgame = isEndgame(board);
+    const lead = materialOf(board, 'black') - materialOf(board, 'white');
     for (let i = 0; i < moves.length; i++) {
       const item = moves[i];
       const key = moveKey(item);
       const capture = item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x);
       if (ttMove && key === ttMove) buckets[0].push(item);
       else if (escaping && capture) buckets[1].push(item);
-      else if (escaping) buckets[2].push(item);
+      else if (escaping && item.piece.type !== 'king') buckets[2].push(item);
+      else if (escaping) buckets[3].push(item);
       else if (capture && item.givesCheck) buckets[1].push(item);
       else if (item.givesCheck) buckets[2].push(item);
       else if (capture) buckets[3].push(item);
       else if (isPromotionMove(item)) buckets[4].push(item);
-      else if (killerRow.indexOf(key) !== -1) buckets[5].push(item);
-      else buckets[6].push(item);
+      else if (endgame && pawnAdvances(item)) buckets[5].push(item);
+      else if (killerRow.indexOf(key) !== -1) buckets[6].push(item);
+      else buckets[7].push(item);
+    }
+    // Под шахом и при перевесе уход королём смотрим ближе к центру, а не в угол.
+    if (escaping && lead >= 5 && buckets[3].length > 1) {
+      buckets[3].sort((a, b) => centerGap({ z: a.move.z, y: a.move.y, x: a.move.x }) - centerGap({ z: b.move.z, y: b.move.y, x: b.move.x }));
     }
     moves.length = 0;
     for (let b = 0; b < buckets.length; b++) {
@@ -1264,6 +1314,11 @@
       const pool = moves.slice();
       const safe = moves.filter((item) => item.loss === bestLoss);
       if (safe.length) moves = safe;
+      // Под шахом самый «дешёвый» ответ часто только шаг короля. Если есть взятие или закрытие той же цены, оставляем и его.
+      if (inCheck(board, 'black') && moves.length && moves.every((item) => item.piece.type === 'king')) {
+        const extra = pool.filter((item) => item.piece.type !== 'king' && item.loss <= bestLoss + 1);
+        if (extra.length) moves = moves.concat(extra);
+      }
       const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
       function repeatsKnown(item) {
         const state = applyMove(board, item.piece, item.move);
@@ -1286,14 +1341,16 @@
       }
       const gapNow = kingGap(board);
       moves.forEach((item) => {
-        const captured = !!(item.move.enPassant || findPiece(board, item.move.z, item.move.y, item.move.x));
+        const taken = item.move.enPassant ? { type: 'pawn' } : findPiece(board, item.move.z, item.move.y, item.move.x);
+        const captured = !!taken;
+        const tradeValue = captured ? (VALUES[item.piece.type] || 0) - (VALUES[taken.type] || 0) : null;
         const state = applyMove(board, item.piece, item.move);
         const reps = repetitionCount(board) + 1;
         let score = evaluate(board) - (isReverse(item, last) ? 2 : 0);
         if (reps >= 3) score = repetitionEval(board);
         else if (reps >= 2) score -= leadNow >= 3 ? 2.2 : 0.7;
         if (item.givesCheck && reps >= 2) score -= 3;
-        score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board));
+        score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board), item.givesCheck, tradeValue);
         item.score = score;
         undoMove(board, item.piece, state);
       });
@@ -1345,7 +1402,9 @@
       let alpha = -Infinity;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline && finished) break;
-        const captured = !!(moves[i].move.enPassant || findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x));
+        const taken = moves[i].move.enPassant ? { type: 'pawn' } : findPiece(board, moves[i].move.z, moves[i].move.y, moves[i].move.x);
+        const captured = !!taken;
+        const tradeValue = captured ? (VALUES[moves[i].piece.type] || 0) - (VALUES[taken.type] || 0) : null;
         const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
         const gapNow = kingGap(board);
         const state = applyMove(board, moves[i].piece, moves[i].move);
@@ -1362,7 +1421,7 @@
         let adjusted = score - (isReverse(moves[i], last) ? 2 : 0);
         if (repeatScore !== null) adjusted = repeatScore;
         else if (seenAfter >= 1) adjusted -= leadNow >= 3 ? 2.2 : 0.6;
-        adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter);
+        adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter, moves[i].givesCheck, tradeValue);
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
         if (adjusted > alpha) alpha = adjusted;
       }
