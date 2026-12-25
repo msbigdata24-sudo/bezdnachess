@@ -100,6 +100,12 @@
 
   let gameKeys = [];
   const pathKeys = [];
+  // Номер полного хода партии. Нужен дебюту и середине: в поиске история корня не меняется.
+  let evalFullMove = 1;
+
+  function fullMoveFromHistory() {
+    return Math.max(1, Math.ceil(gameKeys.length / 2));
+  }
 
   function repetitionCount(board) {
     const key = positionKey(board);
@@ -664,6 +670,17 @@
         if (p.color === 'white') whiteQueenMoved = true;
         else blackQueenMoved = true;
       }
+      // Середина партии: пешка, ушедшая вперёд, и центральная пешка получают маленький бонус.
+      // Чужие «+15» и «+20» сюда не ставим: пешка у нас = 1.
+      // До 10-го хода бонус не даём: иначе пешка прёт раньше коней и слонов.
+      if (evalFullMove >= 10 && evalFullMove <= 30 && p.type === 'pawn') {
+        const zAdv = p.color === 'black' ? Math.max(0, 7 - p.z) : Math.max(0, p.z - 2);
+        const yAdv = p.color === 'black' ? Math.max(0, 7 - p.y) : Math.max(0, p.y - 2);
+        const steps = Math.max(zAdv, yAdv);
+        if (steps >= 2) score += sign * 0.12;
+        const central = p.x >= 3 && p.x <= 6 && p.y >= 3 && p.y <= 6;
+        if (central && steps >= 1) score += sign * 0.14;
+      }
       if (p.type === 'king') {
         const home = homeRank(p.color);
         const onHome = p.z === home && p.y === home;
@@ -678,6 +695,19 @@
     if (piecesLeft > 10) {
       if (blackQueenMoved && blackMinorsHome >= 2) score -= 0.32;
       if (whiteQueenMoved && whiteMinorsHome >= 2) score += 0.32;
+    }
+    // Ранний выход ферзя. В партии на 237 ходов ферзь вышел уже на 12-м ходе и стал мишенью.
+    // Чужой штраф «−50» сюда не ставим: ферзь у нас = 9, иначе один выход перевесит фигуру.
+    // В конце партии штраф не нужен: там ферзь уже должен работать.
+    if (evalFullMove <= 15 && piecesLeft > 10) {
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.type !== 'queen' || !p.hasMoved) continue;
+        const sign = p.color === 'black' ? 1 : -1;
+        score -= sign * 0.42;
+        const home = homeRank(p.color);
+        if (p.z !== home || p.y !== home) score -= sign * 0.18;
+      }
     }
     const bk = getKing(board, 'black');
     const wk = getKing(board, 'white');
@@ -737,18 +767,20 @@
     // Чужие «+100» тоже не ставим, иначе теснота перевесит фигуру.
     if (bk && wk && blackMat >= whiteMat + 5) {
       const mob = legalMoves(board, wk).length;
-      score += (16 - mob) * 0.16;
+      // Меньше ходов у чужого короля — выше оценка. Чужие «(20 − ходы) × 150» не ставим: ферзь = 9.
+      score += (20 - mob) * 0.2;
       if (kingOnRim(wk)) score += 0.4;
       const hunters = kingNetAttackers(board, 'black', wk);
-      if (hunters >= 3) score += 0.62;
-      else if (hunters >= 2) score += 0.32;
+      // В конце партии две и три фигуры у короля ценятся выше. Чужие «+150» и «+400» не ставим.
+      if (hunters >= 3) score += isEndgame(board) ? 0.82 : 0.62;
+      else if (hunters >= 2) score += isEndgame(board) ? 0.46 : 0.32;
     } else if (bk && wk && whiteMat >= blackMat + 5) {
       const mob = legalMoves(board, bk).length;
-      score -= (16 - mob) * 0.16;
+      score -= (20 - mob) * 0.2;
       if (kingOnRim(bk)) score -= 0.4;
       const hunters = kingNetAttackers(board, 'white', bk);
-      if (hunters >= 3) score -= 0.62;
-      else if (hunters >= 2) score -= 0.32;
+      if (hunters >= 3) score -= isEndgame(board) ? 0.82 : 0.62;
+      else if (hunters >= 2) score -= isEndgame(board) ? 0.46 : 0.32;
     }
     // Свой король в выигранном конце подходит к чужому. Чужой «+50» за шаг не ставим: ферзь = 9.
     if (bk && wk && isEndgame(board)) {
@@ -991,6 +1023,8 @@
     if (isEndgame(board) && pawnAdvances(item)) score += isPromotionMove(item) ? 900 : 700;
     const lead = materialOf(board, item.piece.color) - materialOf(board, otherColor(item.piece.color));
     if (lead >= 5 && pawnAdvances(item) && passedPawn(board, item.piece)) score += 500;
+    // В середине партии шаг пешки смотрим раньше пустого хода фигуры. Это только порядок перебора, не оценка.
+    if (evalFullMove >= 10 && evalFullMove <= 30 && pawnAdvances(item) && lead < 5) score += 90;
     return score;
   }
 
@@ -1041,6 +1075,7 @@
         else if (item.givesCheck && tighter) buckets[5].push(item);
         else if (item.givesCheck) buckets[7].push(item);
         else if (endgame && pawnAdvances(item)) buckets[5].push(item);
+        else if (evalFullMove >= 10 && evalFullMove <= 30 && pawnAdvances(item)) buckets[5].push(item);
         else if (killerRow.indexOf(key) !== -1) buckets[6].push(item);
         else buckets[6].push(item);
       }
@@ -1141,6 +1176,7 @@
       }
       moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
       let best = checked ? -Infinity : stand;
+      let seenQuiet = 0;
       for (let i = 0; i < moves.length; i++) {
         if (Date.now() > deadline) { searchAborted = true; break; }
         const state = applyMove(board, moves[i].piece, moves[i].move);
@@ -1148,10 +1184,13 @@
         const score = quiesce(board, alpha, beta, false, deadline, nextLeft, nextExtra, nextCheck, plyQ + 1);
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
+        seenQuiet += 1;
         if (score > best) best = score;
         if (best > alpha) alpha = best;
         if (beta <= alpha) break;
       }
+      // Обрыв до первого ответа не должен отдавать «бесконечность»: иначе корень принимает чужой ход за мат.
+      if (checked && !seenQuiet) return stand;
       return best;
     }
     if (!checked) {
@@ -1160,6 +1199,7 @@
     }
     moves.sort((a, b) => orderScore(board, b) - orderScore(board, a));
     let best = checked ? Infinity : stand;
+    let seenQuiet = 0;
     for (let i = 0; i < moves.length; i++) {
       if (Date.now() > deadline) { searchAborted = true; break; }
       const state = applyMove(board, moves[i].piece, moves[i].move);
@@ -1167,10 +1207,12 @@
       const score = quiesce(board, alpha, beta, true, deadline, nextLeft, nextExtra, nextCheck, plyQ + 1);
       pathKeys.pop();
       undoMove(board, moves[i].piece, state);
+      seenQuiet += 1;
       if (score < best) best = score;
       if (best < beta) beta = best;
       if (beta <= alpha) break;
     }
+    if (checked && !seenQuiet) return stand;
     return best;
   }
 
@@ -1260,12 +1302,14 @@
     let bestMove = null;
     if (maximizing) {
       let best = -Infinity;
+      let seen = 0;
       for (let i = 0; i < moves.length; i++) {
         const state = applyMove(board, moves[i].piece, moves[i].move);
         pathKeys.push(positionKey(board));
         const score = search(board, depth - 1, alpha, beta, false, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft, extensions);
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
+        seen += 1;
         if (score > best) { best = score; bestMove = moves[i]; }
         if (best > alpha) alpha = best;
         if (beta <= alpha || Date.now() > deadline) {
@@ -1277,16 +1321,20 @@
         }
       }
       if (Date.now() > deadline) searchAborted = true;
+      // Если время кончилось до первого хода, нельзя вернуть «минус бесконечность».
+      if (!seen || !Number.isFinite(best)) return evaluate(board);
       if (!searchAborted && board.hashReady && bestMove && reps < 2) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
       return best;
     }
     let best = Infinity;
+    let seen = 0;
     for (let i = 0; i < moves.length; i++) {
       const state = applyMove(board, moves[i].piece, moves[i].move);
       pathKeys.push(positionKey(board));
       const score = search(board, depth - 1, alpha, beta, true, deadline, qLeft, extra, quietLimit, ply + 1, checkLeft, extensions);
       pathKeys.pop();
       undoMove(board, moves[i].piece, state);
+      seen += 1;
       if (score < best) { best = score; bestMove = moves[i]; }
       if (best < beta) beta = best;
       if (beta <= alpha || Date.now() > deadline) {
@@ -1298,6 +1346,8 @@
       }
     }
     if (Date.now() > deadline) searchAborted = true;
+    // Обрыв на стороне соперника раньше возвращал «плюс бесконечность», и корень брал этот ход как лучший.
+    if (!seen || !Number.isFinite(best)) return evaluate(board);
     if (!searchAborted && board.hashReady && bestMove && reps < 2) storeTt(board, depth, best, alphaOrig, betaOrig, bestMove);
     return best;
   }
@@ -1452,6 +1502,7 @@
     gameKeys = Array.isArray(snapshot.positionHistory) ? snapshot.positionHistory.slice() : [];
     const here = positionKey(board);
     if (!gameKeys.length || gameKeys[gameKeys.length - 1] !== here) gameKeys.push(here);
+    evalFullMove = fullMoveFromHistory();
     const started = Date.now();
     const budget = Math.max(200, timeMs || 900);
     const deadline = started + budget;
@@ -1540,12 +1591,13 @@
           score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board), item.givesCheck, tradeValue);
         }
         // Чужой штраф «−100» сюда не ставим: ферзь у нас = 9.
-        if (tighter && !item.givesCheck) score += 0.38;
+        // Тихий ход, который отсёк поля королю. Чужой бонус «+200» не ставим: ферзь у нас = 9.
+        if (tighter && !item.givesCheck) score += 0.48;
         if (leadNow >= 5 && pawnAdvances(item) && passedPawn(board, item.piece)) score += 0.42;
         if (leadNow >= 5 && item.piece.type === 'king' && kingGap(board) < gapNow) score += 0.22;
         if (leadNow >= 5 && foeKing && kingNetAttackers(board, 'black', foeKing) >= 2 && (tighter || !item.givesCheck)) score += 0.18;
-        // Шах без взятия и без сужения ходов чужого короля — пустой. Штраф меньше пешки, но больше прошлого.
-        if (leadNow >= 5 && item.givesCheck && !captured && mobAfter >= kingMobilityBefore) score -= 0.9;
+        // Шах без взятия и без сужения ходов чужого короля — пустой. Чужой штраф «−150» не ставим: ферзь = 9.
+        if (leadNow >= 5 && item.givesCheck && !captured && mobAfter >= kingMobilityBefore) score -= 1.05;
         item.score = score;
         undoMove(board, item.piece, state);
       });
@@ -1619,14 +1671,16 @@
         if (repeatScore !== null) adjusted = repeatScore;
         else if (seenAfter >= 1) adjusted -= leadNow >= 3 ? 2.2 : 0.6;
         adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter, moves[i].givesCheck, tradeValue);
-        if (leadNow >= 5 && moves[i].givesCheck && !captured && mobAfter >= kingMobilityBeforeRoot) adjusted -= 0.28;
+        if (leadNow >= 5 && moves[i].givesCheck && !captured && mobAfter >= kingMobilityBeforeRoot) adjusted -= 0.36;
+        // Обрыв мог вернуть бесконечность. Такой ход нельзя считать лучшим.
+        if (!Number.isFinite(adjusted)) continue;
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
         if (adjusted > alpha) alpha = adjusted;
       }
       if (!searchAborted && depthBest && finished === moves.length) {
         best = depthBest;
         completedDepth = depth;
-      } else if (depthBest && (depthScore >= 900 || finished >= Math.min(8, moves.length))) best = depthBest;
+      } else if (depthBest && Number.isFinite(depthScore) && (depthScore >= 900 || finished >= Math.min(8, moves.length))) best = depthBest;
       else if (!completedDepth && depthBest && finished > 0) {
         // Слой не досчитан: берём лучший из уже проверенных ходов, а не первый в списке, который поиск даже не трогал.
         best = depthBest;
