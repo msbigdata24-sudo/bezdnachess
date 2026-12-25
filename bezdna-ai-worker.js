@@ -154,6 +154,51 @@
     return king ? legalMoves(board, king).length : 0;
   }
 
+  // Клетки вокруг короля в кубе: сам король и все соседние поля, до 26 штук.
+  function kingNetCells(king) {
+    const cells = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const z = king.z + dz;
+          const y = king.y + dy;
+          const x = king.x + dx;
+          if (onBoard(z, y, x)) cells.push({ z: z, y: y, x: x });
+        }
+      }
+    }
+    return cells;
+  }
+
+  // Сколько своих фигур бьют короля или клетку рядом с ним. Король тоже считается: он помогает сети.
+  function kingNetAttackers(board, attackerColor, king) {
+    if (!king) return 0;
+    const cells = kingNetCells(king);
+    let n = 0;
+    for (let i = 0; i < board.pieces.length; i++) {
+      const p = board.pieces[i];
+      if (p.color !== attackerColor) continue;
+      let hits = false;
+      for (let c = 0; c < cells.length; c++) {
+        if (pieceControls(board, p, cells[c].z, cells[c].y, cells[c].x)) {
+          hits = true;
+          break;
+        }
+      }
+      if (hits) n += 1;
+    }
+    return n;
+  }
+
+  function pieceHitsKingNet(board, piece, king) {
+    if (!piece || !king) return false;
+    const cells = kingNetCells(king);
+    for (let c = 0; c < cells.length; c++) {
+      if (pieceControls(board, piece, cells[c].z, cells[c].y, cells[c].x)) return true;
+    }
+    return false;
+  }
+
   // Проходная: впереди на своей и соседних буквах нет чужой пешки.
   function passedPawn(board, pawn) {
     for (let i = 0; i < board.pieces.length; i++) {
@@ -643,7 +688,12 @@
     // Шкала своя: ферзь = 9, чужие «−500» сюда не ставим, иначе один шах перевесит целого ферзя.
     const late = piecesLeft <= 16;
     if (bk && attacked(board, bk.z, bk.y, bk.x, 'black')) score -= late ? 4.2 : 2.4;
-    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) score += late ? 1.6 : 1.1;
+    if (wk && attacked(board, wk.z, wk.y, wk.x, 'white')) {
+      // При своём перевесе сам шах почти не поднимает оценку: иначе ферзь снова бегает за королём.
+      const leadNow = materialOf(board, 'black') - materialOf(board, 'white');
+      if (late && leadNow >= 5) score += 0.45;
+      else score += late ? 1.6 : 1.1;
+    }
     // Открытая линия ферзя или ладьи к королю. В дебюте вес маленький: таких линий на полной доске много.
     const lineW = late ? 0.7 : 0.28;
     if (bk) score -= openHeavyToKing(board, bk, 'white') * lineW;
@@ -683,21 +733,28 @@
       }
     }
     // Матовая сеть: при лишней ладье или больше ценим не сам шах, а тесноту чужого короля.
-    // Чужие «+50» и «+100» сюда не ставим: ферзь у нас = 9, иначе теснота перевесит фигуру.
+    // Порог «1500» из чужой шкалы сюда не подходит: ферзь у нас = 9, лишняя ладья уже = 5.
+    // Чужие «+100» тоже не ставим, иначе теснота перевесит фигуру.
     if (bk && wk && blackMat >= whiteMat + 5) {
       const mob = legalMoves(board, wk).length;
-      score += (16 - mob) * 0.12;
+      score += (16 - mob) * 0.16;
       if (kingOnRim(wk)) score += 0.4;
+      const hunters = kingNetAttackers(board, 'black', wk);
+      if (hunters >= 3) score += 0.62;
+      else if (hunters >= 2) score += 0.32;
     } else if (bk && wk && whiteMat >= blackMat + 5) {
       const mob = legalMoves(board, bk).length;
-      score -= (16 - mob) * 0.12;
+      score -= (16 - mob) * 0.16;
       if (kingOnRim(bk)) score -= 0.4;
+      const hunters = kingNetAttackers(board, 'white', bk);
+      if (hunters >= 3) score -= 0.62;
+      else if (hunters >= 2) score -= 0.32;
     }
-    // Свой король в выигранном конце подходит к чужому. Бонус маленький: ферзь = 9.
+    // Свой король в выигранном конце подходит к чужому. Чужой «+50» за шаг не ставим: ферзь = 9.
     if (bk && wk && isEndgame(board)) {
       const gap = kingDistance(board);
-      if (blackMat >= whiteMat + 5 && !attacked(board, bk.z, bk.y, bk.x, 'black')) score += (18 - gap) * 0.05;
-      if (whiteMat >= blackMat + 5 && !attacked(board, wk.z, wk.y, wk.x, 'white')) score -= (18 - gap) * 0.05;
+      if (blackMat >= whiteMat + 5 && !attacked(board, bk.z, bk.y, bk.x, 'black')) score += (18 - gap) * 0.08;
+      if (whiteMat >= blackMat + 5 && !attacked(board, wk.z, wk.y, wk.x, 'white')) score -= (18 - gap) * 0.08;
     }
     // Проходная пешка и её шаг вперёд, когда уже есть лишняя ладья.
     if (blackMat >= whiteMat + 5 || whiteMat >= blackMat + 5) {
@@ -957,6 +1014,8 @@
     const gapBefore = kingGap(board);
     const foe = otherColor(mover);
     const foeMobBefore = lead >= 5 ? kingMobility(board, foe) : 0;
+    const foeKingNow = lead >= 5 ? getKing(board, foe) : null;
+    const huntersBefore = foeKingNow ? kingNetAttackers(board, mover, foeKingNow) : 0;
     for (let i = 0; i < moves.length; i++) {
       const item = moves[i];
       const key = moveKey(item);
@@ -966,15 +1025,27 @@
       else if (escaping && item.piece.type !== 'king') buckets[2].push(item);
       else if (escaping) buckets[3].push(item);
       else if (lead >= 5 && (isPromotionMove(item) || (pawnAdvances(item) && passedPawn(board, item.piece)))) buckets[1].push(item);
-      else if (lead >= 5 && item.piece.type === 'king' && getKing(board, foe) && (Math.abs(item.move.z - getKing(board, foe).z) + Math.abs(item.move.y - getKing(board, foe).y) + Math.abs(item.move.x - getKing(board, foe).x)) < gapBefore) buckets[2].push(item);
-      else if (capture && item.givesCheck) buckets[3].push(item);
-      else if (capture) buckets[3].push(item);
-      else if (lead >= 5 && item.givesCheck) {
+      else if (lead >= 5) {
+        // При перевесе сначала тихий ход, который отрезает поля королю, потом новая фигура к королю.
+        // Пустой шах одним ферзём смотрим в самом конце: он часто только гоняет короля.
         const state = applyMove(board, item.piece, item.move);
         const tighter = kingMobility(board, foe) < foeMobBefore;
+        const foeKing = getKing(board, foe);
+        const huntersAfter = foeKing ? kingNetAttackers(board, mover, foeKing) : 0;
+        const joined = huntersAfter > huntersBefore || pieceHitsKingNet(board, item.piece, foeKing);
         undoMove(board, item.piece, state);
-        buckets[tighter ? 4 : 6].push(item);
+        if (!item.givesCheck && !capture && tighter) buckets[2].push(item);
+        else if (item.piece.type === 'king' && foeKingNow && (Math.abs(item.move.z - foeKingNow.z) + Math.abs(item.move.y - foeKingNow.y) + Math.abs(item.move.x - foeKingNow.x)) < gapBefore) buckets[3].push(item);
+        else if (joined && !item.givesCheck) buckets[3].push(item);
+        else if (capture) buckets[4].push(item);
+        else if (item.givesCheck && tighter) buckets[5].push(item);
+        else if (item.givesCheck) buckets[7].push(item);
+        else if (endgame && pawnAdvances(item)) buckets[5].push(item);
+        else if (killerRow.indexOf(key) !== -1) buckets[6].push(item);
+        else buckets[6].push(item);
       }
+      else if (capture && item.givesCheck) buckets[3].push(item);
+      else if (capture) buckets[3].push(item);
       else if (item.givesCheck) buckets[4].push(item);
       else if (isPromotionMove(item)) buckets[4].push(item);
       else if (endgame && pawnAdvances(item)) buckets[5].push(item);
@@ -1423,12 +1494,20 @@
         if (reps >= 3) score = repetitionEval(board);
         else if (reps >= 2) score -= leadNow >= 3 ? 2.2 : 0.7;
         if (item.givesCheck && reps >= 2) score -= 3;
-        score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board), item.givesCheck, tradeValue);
-        // Шах без взятия и без сужения ходов чужого короля — пустой. Штраф маленький, шкала своя.
-        if (leadNow >= 5 && item.givesCheck && !captured) {
-          const foeKing = getKing(board, 'white');
-          if (foeKing && legalMoves(board, foeKing).length >= kingMobilityBefore) score -= 0.28;
+        const foeKing = getKing(board, 'white');
+        const mobAfter = foeKing ? legalMoves(board, foeKing).length : kingMobilityBefore;
+        const tighter = leadNow >= 5 && mobAfter < kingMobilityBefore;
+        // Тихий ход, который отсёк поля королю, не считаем пустым: это и есть сеть.
+        if (!(tighter && !captured && !item.givesCheck)) {
+          score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board), item.givesCheck, tradeValue);
         }
+        // Чужой штраф «−100» сюда не ставим: ферзь у нас = 9.
+        if (tighter && !item.givesCheck) score += 0.38;
+        if (leadNow >= 5 && pawnAdvances(item) && passedPawn(board, item.piece)) score += 0.42;
+        if (leadNow >= 5 && item.piece.type === 'king' && kingGap(board) < gapNow) score += 0.22;
+        if (leadNow >= 5 && foeKing && kingNetAttackers(board, 'black', foeKing) >= 2 && (tighter || !item.givesCheck)) score += 0.18;
+        // Шах без взятия и без сужения ходов чужого короля — пустой. Штраф меньше пешки, но больше прошлого.
+        if (leadNow >= 5 && item.givesCheck && !captured && mobAfter >= kingMobilityBefore) score -= 0.9;
         item.score = score;
         undoMove(board, item.piece, state);
       });
