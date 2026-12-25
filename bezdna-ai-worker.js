@@ -140,6 +140,36 @@
     return pieceCount(board) <= 16;
   }
 
+  // 3D-расстояние королей: сумма шагов по этажу, ряду и букве. Это уже kingGap.
+  function kingDistance(board) {
+    return kingGap(board);
+  }
+
+  function kingOnRim(king) {
+    return !!(king && (king.z === 1 || king.z === 8 || king.y === 1 || king.y === 8 || king.x === 1 || king.x === 8));
+  }
+
+  function kingMobility(board, color) {
+    const king = getKing(board, color);
+    return king ? legalMoves(board, king).length : 0;
+  }
+
+  // Проходная: впереди на своей и соседних буквах нет чужой пешки.
+  function passedPawn(board, pawn) {
+    for (let i = 0; i < board.pieces.length; i++) {
+      const q = board.pieces[i];
+      if (q.type !== 'pawn' || q.color === pawn.color) continue;
+      if (Math.abs(q.x - pawn.x) > 1) continue;
+      if (pawn.color === 'black' && q.z <= pawn.z && q.y <= pawn.y) return false;
+      if (pawn.color === 'white' && q.z >= pawn.z && q.y >= pawn.y) return false;
+    }
+    return true;
+  }
+
+  function pawnProgress(pawn) {
+    return pawn.color === 'black' ? ((8 - pawn.z) + (8 - pawn.y)) : ((pawn.z - 1) + (pawn.y - 1));
+  }
+
   function centerGap(piece) {
     return Math.abs(piece.z - 4.5) + Math.abs(piece.y - 4.5) + Math.abs(piece.x - 4.5);
   }
@@ -652,6 +682,34 @@
         if (bk) score -= (18 - kingGap(board)) * 0.03;
       }
     }
+    // Матовая сеть: при лишней ладье или больше ценим не сам шах, а тесноту чужого короля.
+    // Чужие «+50» и «+100» сюда не ставим: ферзь у нас = 9, иначе теснота перевесит фигуру.
+    if (bk && wk && blackMat >= whiteMat + 5) {
+      const mob = legalMoves(board, wk).length;
+      score += (16 - mob) * 0.12;
+      if (kingOnRim(wk)) score += 0.4;
+    } else if (bk && wk && whiteMat >= blackMat + 5) {
+      const mob = legalMoves(board, bk).length;
+      score -= (16 - mob) * 0.12;
+      if (kingOnRim(bk)) score -= 0.4;
+    }
+    // Свой король в выигранном конце подходит к чужому. Бонус маленький: ферзь = 9.
+    if (bk && wk && isEndgame(board)) {
+      const gap = kingDistance(board);
+      if (blackMat >= whiteMat + 5 && !attacked(board, bk.z, bk.y, bk.x, 'black')) score += (18 - gap) * 0.05;
+      if (whiteMat >= blackMat + 5 && !attacked(board, wk.z, wk.y, wk.x, 'white')) score -= (18 - gap) * 0.05;
+    }
+    // Проходная пешка и её шаг вперёд, когда уже есть лишняя ладья.
+    if (blackMat >= whiteMat + 5 || whiteMat >= blackMat + 5) {
+      for (let i = 0; i < board.pieces.length; i++) {
+        const p = board.pieces[i];
+        if (p.type !== 'pawn' || !passedPawn(board, p)) continue;
+        const leadSide = p.color === 'black' ? blackMat >= whiteMat + 5 : whiteMat >= blackMat + 5;
+        if (!leadSide) continue;
+        const sign = p.color === 'black' ? 1 : -1;
+        score += sign * (0.45 + pawnProgress(p) * 0.06);
+      }
+    }
     // Перевес: в нашей шкале ферзь = 9, порог «1000» из чужой шкалы сюда не подходит.
     // При лишней ладье или больше компьютер должен вести пешки и упрощать тяжёлые фигуры, а не шаховать без толку.
     if (blackMat >= whiteMat + 5) {
@@ -874,6 +932,8 @@
     if (!capture) score += historyScore[cellIndex(item.piece.z, item.piece.y, item.piece.x) * 512 + dest] || 0;
     // В конце партии шаг пешки вперёд смотрим раньше пустых ходов фигур.
     if (isEndgame(board) && pawnAdvances(item)) score += isPromotionMove(item) ? 900 : 700;
+    const lead = materialOf(board, item.piece.color) - materialOf(board, otherColor(item.piece.color));
+    if (lead >= 5 && pawnAdvances(item) && passedPawn(board, item.piece)) score += 500;
     return score;
   }
 
@@ -892,7 +952,11 @@
     const escaping = moves.length ? inCheck(board, moves[0].piece.color) : false;
     const buckets = [[], [], [], [], [], [], [], []];
     const endgame = isEndgame(board);
-    const lead = materialOf(board, 'black') - materialOf(board, 'white');
+    const mover = moves.length ? moves[0].piece.color : board.turn;
+    const lead = materialOf(board, mover) - materialOf(board, otherColor(mover));
+    const gapBefore = kingGap(board);
+    const foe = otherColor(mover);
+    const foeMobBefore = lead >= 5 ? kingMobility(board, foe) : 0;
     for (let i = 0; i < moves.length; i++) {
       const item = moves[i];
       const key = moveKey(item);
@@ -901,9 +965,17 @@
       else if (escaping && capture) buckets[1].push(item);
       else if (escaping && item.piece.type !== 'king') buckets[2].push(item);
       else if (escaping) buckets[3].push(item);
-      else if (capture && item.givesCheck) buckets[1].push(item);
-      else if (item.givesCheck) buckets[2].push(item);
+      else if (lead >= 5 && (isPromotionMove(item) || (pawnAdvances(item) && passedPawn(board, item.piece)))) buckets[1].push(item);
+      else if (lead >= 5 && item.piece.type === 'king' && getKing(board, foe) && (Math.abs(item.move.z - getKing(board, foe).z) + Math.abs(item.move.y - getKing(board, foe).y) + Math.abs(item.move.x - getKing(board, foe).x)) < gapBefore) buckets[2].push(item);
+      else if (capture && item.givesCheck) buckets[3].push(item);
       else if (capture) buckets[3].push(item);
+      else if (lead >= 5 && item.givesCheck) {
+        const state = applyMove(board, item.piece, item.move);
+        const tighter = kingMobility(board, foe) < foeMobBefore;
+        undoMove(board, item.piece, state);
+        buckets[tighter ? 4 : 6].push(item);
+      }
+      else if (item.givesCheck) buckets[4].push(item);
       else if (isPromotionMove(item)) buckets[4].push(item);
       else if (endgame && pawnAdvances(item)) buckets[5].push(item);
       else if (killerRow.indexOf(key) !== -1) buckets[6].push(item);
@@ -1340,6 +1412,7 @@
         }
       }
       const gapNow = kingGap(board);
+      const kingMobilityBefore = kingMobility(board, 'white');
       moves.forEach((item) => {
         const taken = item.move.enPassant ? { type: 'pawn' } : findPiece(board, item.move.z, item.move.y, item.move.x);
         const captured = !!taken;
@@ -1351,6 +1424,11 @@
         else if (reps >= 2) score -= leadNow >= 3 ? 2.2 : 0.7;
         if (item.givesCheck && reps >= 2) score -= 3;
         score -= idleLeadPenalty(leadNow, gapNow, item, captured, kingGap(board), item.givesCheck, tradeValue);
+        // Шах без взятия и без сужения ходов чужого короля — пустой. Штраф маленький, шкала своя.
+        if (leadNow >= 5 && item.givesCheck && !captured) {
+          const foeKing = getKing(board, 'white');
+          if (foeKing && legalMoves(board, foeKing).length >= kingMobilityBefore) score -= 0.28;
+        }
         item.score = score;
         undoMove(board, item.piece, state);
       });
@@ -1393,6 +1471,7 @@
     const quietLimit = 0;
     let best = moves[0];
     let completedDepth = 0;
+    const kingMobilityBeforeRoot = kingMobility(board, 'white');
     for (let depth = 1; depth <= maxDepth; depth++) {
       if (Date.now() > deadline) break;
       searchAborted = false;
@@ -1415,6 +1494,7 @@
         const score = search(board, depth - 1, alpha, Infinity, false, deadline, qLeft, extra, quietLimit, 1, checkLeft, extLeft);
         const gapAfter = kingGap(board);
         const repeatScore = seenAfter >= 2 ? repetitionEval(board) : null;
+        const mobAfter = (leadNow >= 5 && moves[i].givesCheck && !captured) ? kingMobility(board, 'white') : 0;
         pathKeys.pop();
         undoMove(board, moves[i].piece, state);
         finished++;
@@ -1422,6 +1502,7 @@
         if (repeatScore !== null) adjusted = repeatScore;
         else if (seenAfter >= 1) adjusted -= leadNow >= 3 ? 2.2 : 0.6;
         adjusted -= idleLeadPenalty(leadNow, gapNow, moves[i], captured, gapAfter, moves[i].givesCheck, tradeValue);
+        if (leadNow >= 5 && moves[i].givesCheck && !captured && mobAfter >= kingMobilityBeforeRoot) adjusted -= 0.28;
         if (adjusted > depthScore) { depthScore = adjusted; depthBest = moves[i]; }
         if (adjusted > alpha) alpha = adjusted;
       }
