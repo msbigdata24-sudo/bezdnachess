@@ -9,7 +9,7 @@
     6: 'серебро и камни',
     7: 'малахит и золото',
     8: 'платина и оникс',
-    9: 'живой материал'
+    9: 'опал'
   };
   // Звание открывает скин. Свет — нынешний вид. Странник с 1400 открывает мрамор.
   const RANK_UNLOCK = {
@@ -905,7 +905,7 @@
     const open = unlockedMax();
     let look = 'Открыто до: ' + SKIN_NAMES[open] + '.';
     if (state.demoSkin) look = 'Примерка: ' + SKIN_NAMES[state.demoSkin] + '. ' + look;
-    if (!state.auraAllowed) look += ' Живой скин упрощён.';
+    if (!state.auraAllowed) look += ' Опал упрощён.';
     el.textContent = look;
   }
 
@@ -1319,7 +1319,7 @@
     if (state.demoSkin && typeof gameEnded !== 'undefined' && gameEnded && !state._demoNoted) {
       state._demoNoted = true;
       const el = document.getElementById('skin-game-status');
-      if (el) el.textContent = 'Примерка кончилась с этой партией. Чтобы надеть этот скин, нужно звание. Живой материал открывается на звании БЕЗДНА (2400).';
+      if (el) el.textContent = 'Примерка кончилась с этой партией. Чтобы надеть этот скин, нужно звание. Опал открывается на звании БЕЗДНА (2400).';
     }
     if (!auraGroup && typeof scene !== 'undefined' && scene) {
       auraGroup = new THREE.Group();

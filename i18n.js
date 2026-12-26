@@ -1105,14 +1105,15 @@
     'серебро и камни': 'silver and gems',
     'малахит и золото': 'malachite and gold',
     'платина и оникс': 'platinum and onyx',
-    'живой материал': 'living material',
+    'опал': 'opal',
+    'Опал упрощён.': 'Opal simplified.',
     'Сразу надеть': 'Wear now',
     'Посмотреть в галерее': 'See in the collection',
     'Закрыть': 'Close',
     'Скин': 'Skin',
     'Открыть коллекцию скинов': 'Open the skin collection',
-    'Скин фигур открывается званием. Подписка открывает уровни компьютера, не живой материал.':
-      'A piece skin opens with rank. Subscription opens computer levels, not living material.',
+    'Скин фигур открывается званием. Подписка открывает уровни компьютера, не опал.':
+      'A piece skin opens with rank. Subscription opens computer levels, not opal.',
     'ТЬМА и СУМЕРКИ — лакированное дерево': 'DARKNESS and TWILIGHT — lacquered wood',
     'ПОЛУМРАК — янтарь': 'HALF-LIGHT — amber',
     'СВЕТ — фарфор и золотое кольцо': 'LIGHT — porcelain and a gold ring',
@@ -1121,7 +1122,11 @@
     'ХРАНИТЕЛЬ — серебро и камни': 'KEEPER — silver and gems',
     'АРХИТЕКТОР — малахит и золото': 'ARCHITECT — malachite and gold',
     'ВЛАСТЕЛИН — платина и оникс': 'SOVEREIGN — platinum and onyx',
-    'БЕЗДНА (2400) — живой материал': 'ABYSS (2400) — living material',
+    'БЕЗДНА (2400) — опал': 'ABYSS (2400) — opal',
+    'Опал открывается на звании БЕЗДНА, с рейтинга 2400. Подписка этот скин не продаёт.':
+      'Opal opens at rank ABYSS, from rating 2400. Subscription does not sell this skin.',
+    'Примерка кончилась с этой партией. Чтобы надеть этот скин, нужно звание. Опал открывается на звании БЕЗДНА (2400).':
+      'The try-on ended with this game. To wear this skin you need the rank. Opal opens at rank ABYSS (2400).',
   });
 
   function detect() {
