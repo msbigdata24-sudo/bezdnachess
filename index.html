@@ -308,6 +308,9 @@ a.menu-btn{display:block;text-decoration:none;box-sizing:border-box}
 .intro-btn:hover{background:#0f0;color:#000;box-shadow:0 0 15px rgba(0,255,0,0.6);transform:scale(1.02)}
 #intro-subtitle{margin-top:30px;font-size:9px;color:#335533;letter-spacing:2px}
 #skip-hint{margin-top:15px;font-size:10px;color:#444;animation:blink 2s infinite}
+#skin-collection-overlay{display:none;position:fixed;inset:0;z-index:7600;background:#000}
+#skin-collection-overlay.open{display:block}
+#skin-collection-frame{width:100%;height:100%;border:0;background:#000}
 
 .game-ui{position:absolute;background:rgba(0,0,0,0.8);color:#0f0;padding:6px 10px;font-family:'Courier New',monospace;z-index:100;border-radius:4px;opacity:0;pointer-events:none;transition:opacity 1.5s ease;font-size:11px}
 .game-ui.visible{opacity:1;pointer-events:auto}
@@ -683,6 +686,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   </div>
   <div id="intro-subtitle">3D CHESS ENGINE // BEZDNA MODULE // VIDEO REC</div>
   <div id="skip-hint">НАЖМИТЕ ПРОБЕЛ ИЛИ КЛИКНИТЕ ЧТОБЫ ПРОПУСТИТЬ</div>
+</div>
+
+<div id="skin-collection-overlay" aria-hidden="true">
+  <iframe id="skin-collection-frame" title="Коллекция скинов" src="about:blank"></iframe>
 </div>
 
 <div id="history-panel" class="game-ui">
@@ -2476,6 +2483,7 @@ function initOnlineBridge() {
     renderNetworkAuthPanel();
     renderRatingPage();
     requestOnlinePlayers();
+    setTimeout(maybeResumeSearchAfterReturn, 400);
   });
 
   onlineSocket.on('search_queue', (data) => {
@@ -2850,6 +2858,42 @@ function cancelOnlineSearch() {
   updateOnlineStatus(t('Поиск остановлен.'), false);
 }
 
+function openSkinCollection() {
+  const overlay = document.getElementById('skin-collection-overlay');
+  const frame = document.getElementById('skin-collection-frame');
+  if (!overlay || !frame) {
+    location.href = 'kollekciya.html';
+    return;
+  }
+  frame.src = 'kollekciya.html?embed=1';
+  overlay.classList.add('open');
+  overlay.setAttribute('aria-hidden', 'false');
+}
+function closeSkinCollection() {
+  const overlay = document.getElementById('skin-collection-overlay');
+  const frame = document.getElementById('skin-collection-frame');
+  if (overlay) {
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+  if (frame) frame.src = 'about:blank';
+}
+function maybeResumeSearchAfterReturn() {
+  let want = false;
+  let room = '';
+  try { want = sessionStorage.getItem('bezdna_resume_search_v1') === '1'; } catch (e) {}
+  try { room = sessionStorage.getItem('bezdna_online_room_v1') || ''; } catch (e) {}
+  if (!want) return;
+  try { sessionStorage.removeItem('bezdna_resume_search_v1'); } catch (e) {}
+  if (room || onlineMatchActive || onlineSearching) return;
+  findOnlineOpponent();
+}
+function rememberLeaveForCollection() {
+  try {
+    sessionStorage.setItem('bezdna_resume_search_v1', onlineSearching ? '1' : '0');
+    if (!isIntroActive) sessionStorage.setItem('bezdna_cube_entered_v1', '1');
+  } catch (e) {}
+}
 function showNetwork() {
   document.getElementById('network-modal').style.display = 'flex';
   renderNetworkAuthPanel();
@@ -3184,9 +3228,16 @@ function playMajesticChord() { if (!audioContext || !audioEnabled) return; try {
 // ========== ИНТРО ==========
 let introSkipped = false, introTimeouts = [];
 function typeText(el, txt, cb) { el.innerHTML = '<span class="cursor"></span>'; let i = 0; function t() { if (introSkipped) return; if (i < txt.length) { if (audioEnabled) playTypeSound(); el.innerHTML = txt.slice(0, ++i) + '<span class="cursor"></span>'; const timeout = setTimeout(t, 40 + Math.random() * 20); introTimeouts.push(timeout); } else if (cb) { const timeout = setTimeout(cb, 300); introTimeouts.push(timeout); } } t(); }
+function markCubeEntered() {
+  try { sessionStorage.setItem('bezdna_cube_entered_v1', '1'); } catch (e) {}
+}
+function cubeAlreadyEntered() {
+  try { return sessionStorage.getItem('bezdna_cube_entered_v1') === '1'; } catch (e) { return false; }
+}
 function forceSkipIntro() {
   if (introSkipped || !isIntroActive) return;
   introSkipped = true;
+  markCubeEntered();
   introTimeouts.forEach(clearTimeout);
   introTimeouts = [];
   cinematicMode = false;
@@ -6449,8 +6500,9 @@ window.addEventListener('load',()=>{
     document.querySelectorAll('.game-ui').forEach(el => el.classList.remove('visible'));
     loadSubscription().then(function(){ maybeOpenTournamentFromUrl(); }).catch(function(){ maybeOpenTournamentFromUrl(); });
     setupAudioAutostart();
-    initIntro(); 
-    init(); 
+    initIntro();
+    init();
+    if (cubeAlreadyEntered()) forceSkipIntro(); 
     updateUndoButton(); 
     layoutRightPanels();
     updateQuickOnboardingView();
@@ -6464,6 +6516,26 @@ window.addEventListener('load',()=>{
             captureFrame();
         }
     }, 100);
+});
+window.addEventListener('pagehide', rememberLeaveForCollection);
+window.addEventListener('message', function (event) {
+  if (event.origin !== location.origin) return;
+  if (event.data && event.data.type === 'bezdna-close-collection') closeSkinCollection();
+});
+document.addEventListener('click', function (event) {
+  const link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+  if (!link) return;
+  const href = link.getAttribute('href') || '';
+  if (href.indexOf('kollekciya.html') === -1) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target === '_blank') return;
+  event.preventDefault();
+  closeMainMenu();
+  openSkinCollection();
+}, true);
+document.addEventListener('keydown', function (event) {
+  if (event.key !== 'Escape') return;
+  const overlay = document.getElementById('skin-collection-overlay');
+  if (overlay && overlay.classList.contains('open')) closeSkinCollection();
 });
 window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);} const gridMat = typeof gridMaterial === 'function' ? gridMaterial() : null; if (gridMat && gridMat.resolution) gridMat.resolution.set(window.innerWidth, window.innerHeight);});
 document.addEventListener('click',onMouseClick);
@@ -6484,6 +6556,6 @@ document.addEventListener('keydown', (e) => {
 </script>
 <script src="puzzles.js?v=20261225check"></script>
 <script src="figures.js?v=20261226solid"></script>
-<script src="skins.js?v=20261227ranks"></script>
+<script src="skins.js?v=20261227myskin"></script>
 </body>
 </html>

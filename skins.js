@@ -141,7 +141,7 @@
     const online = typeof onlineMatchActive !== 'undefined' && onlineMatchActive;
     if (state.mode === 'ai') {
       if (mine) {
-        const id = state.demoSkin || 0;
+        const id = wornSkin();
         return { id: id, aura: id === 9 };
       }
       return skinForAiLevel(state.aiLevel);

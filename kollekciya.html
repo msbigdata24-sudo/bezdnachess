@@ -26,8 +26,8 @@
 </head>
 <body>
   <div class="top">
-    <a href="./">Бездна</a>
-    <a href="./">Играть</a>
+    <a href="./" data-back-game>Бездна</a>
+    <a href="./" data-back-game>Играть</a>
     <a href="pravila.html">Правила</a>
     <a href="kollekciya.html">Коллекция</a>
   </div>
@@ -38,13 +38,26 @@
     <div id="gallery-list"></div>
     <div id="gallery-caption"></div>
     <p class="hint">Потяните мышью или пальцем, чтобы повернуть. Колёсико приближает. На телефоне сведите или разведите два пальца, если браузер это умеет; иначе смотрите с текущего расстояния.</p>
-    <p><a href="./">Вернуться в игру</a></p>
+    <p><a href="./" data-back-game>Вернуться в игру</a></p>
   </div>
   <script>
     window.BEZDNA_SKINS_GALLERY = true;
+    (function () {
+      var embedded = false;
+      try { embedded = window.parent !== window; } catch (e) { embedded = false; }
+      if (!embedded) return;
+      document.querySelectorAll('[data-back-game]').forEach(function (link) {
+        link.addEventListener('click', function (event) {
+          event.preventDefault();
+          try {
+            window.parent.postMessage({ type: 'bezdna-close-collection' }, location.origin);
+          } catch (e) {}
+        });
+      });
+    })();
   </script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='./Vendor/three-r128.min.js'"></script>
 <script src="figures.js?v=20261226solid"></script>
-<script src="skins.js?v=20261227ranks"></script>
+<script src="skins.js?v=20261227myskin"></script>
 </body>
 </html>
