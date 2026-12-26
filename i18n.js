@@ -489,6 +489,7 @@
     '⚠ Этот ход ведёт к ПАТУ (ничья). Выполнить его?': '⚠ This move leads to STALEMATE (draw). Play it anyway?',
     '🌐 Ход соперника. Подождите, пока придет его ход.': "🌐 Opponent's turn. Wait for their move.",
     '. Потом вернётся разряд, который был до покупки.': '. Then the AI level returns to what it was before purchase.',
+    ' Потом вернётся разряд, который был до покупки.': ' Then the AI level returns to what it was before purchase.',
     '🔴 ЗАПИСЬ АКТИВНА... Нажмите кнопку для остановки.': '🔴 RECORDING... Press the button to stop.',
     '✅ Ваше приглашение принято. Подключаем к партии...': '✅ Your invite was accepted. Joining the game...',
     '❌ Не найдена фигура соперника для применения хода.': '❌ Opponent piece not found to apply the move.',

@@ -3025,7 +3025,7 @@ function refreshSubscriptionUi() {
   if (!untilEl) return;
   const until = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
   if (hasSubscription && until > Date.now()) {
-    untilEl.textContent = t('Действует до ') + formatSubUntil(until) + t('. Потом вернётся разряд, который был до покупки.');
+    untilEl.textContent = t('Действует до ') + formatSubUntil(until) + t(' Потом вернётся разряд, который был до покупки.');
   } else {
     untilEl.textContent = t('Без автосписания: год от оплаты, потом прежняя сила AI.');
   }
