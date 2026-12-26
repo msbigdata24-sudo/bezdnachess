@@ -85,14 +85,10 @@
 
   function skinForAiLevel(level) {
     const n = Math.max(1, Math.min(10, level | 0));
-    if (n <= 1) return { id: 1, aura: false };
-    if (n <= 4) return { id: 2, aura: false };
-    if (n === 5) return { id: 3, aura: false };
-    if (n === 6) return { id: 4, aura: false };
-    if (n === 7) return { id: 6, aura: false };
-    if (n === 8) return { id: 7, aura: false };
-    if (n === 9) return { id: 8, aura: false };
-    return { id: 9, aura: true };
+    // Новичок — прежние фигуры. Дальше каждый разряд берёт следующий скин.
+    if (n <= 1) return { id: 0, aura: false };
+    const id = n - 1;
+    return { id: id, aura: id === 9 };
   }
 
   function rankFromRating(rating) {
