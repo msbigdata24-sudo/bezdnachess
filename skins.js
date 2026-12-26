@@ -659,6 +659,19 @@
 
   function originalShiftMat(base, color, role) {
     const mat = base.clone();
+    // Пластмасса остаётся своим цветом. Перелив высветлял чёрные фигуры до серых.
+    if (color === 'black') {
+      if (role === 'body' || role === 'rim') {
+        mat.color.setHex(role === 'rim' ? 0x05070c : 0x07090e);
+        mat.metalness = 0.08;
+        mat.roughness = 0.48;
+        if (mat.emissive) {
+          mat.emissive.setHex(0x000000);
+          mat.emissiveIntensity = 0;
+        }
+      }
+      return mat;
+    }
     attachViewShift(mat, 0, color, role);
     return mat;
   }
@@ -1243,11 +1256,11 @@
     const type = piece.userData.type;
     const isWhite = piece.userData.color === 'white';
     const body = new THREE.MeshStandardMaterial({
-      color: isWhite ? 0xfff8ee : 0x08111f,
-      metalness: isWhite ? 0.06 : 0.42,
-      roughness: isWhite ? 0.42 : 0.36,
-      emissive: isWhite ? 0xe8dfd0 : 0x03060d,
-      emissiveIntensity: isWhite ? 0.28 : 0.04
+      color: isWhite ? 0xfff8ee : 0x07090e,
+      metalness: isWhite ? 0.06 : 0.08,
+      roughness: isWhite ? 0.42 : 0.48,
+      emissive: isWhite ? 0xe8dfd0 : 0x000000,
+      emissiveIntensity: isWhite ? 0.28 : 0
     });
     const brass = new THREE.MeshStandardMaterial({
       color: isWhite ? 0xe2b657 : 0xc4a04a,
@@ -1308,12 +1321,12 @@
       part(new THREE.BoxGeometry(0.26, 0.07, 0.07), brass, 0, 0.35, 0);
     }
     const rimMat = new THREE.MeshStandardMaterial({
-      color: isWhite ? 0xfff6e8 : 0x0d1828,
+      color: isWhite ? 0xfff6e8 : 0x05070c,
       side: THREE.BackSide,
-      roughness: isWhite ? 0.9 : 0.55,
-      metalness: isWhite ? 0 : 0.35,
-      emissive: isWhite ? 0xd2c8b4 : 0x050910,
-      emissiveIntensity: isWhite ? 0.2 : 0.03
+      roughness: isWhite ? 0.9 : 0.62,
+      metalness: isWhite ? 0 : 0.08,
+      emissive: isWhite ? 0xd2c8b4 : 0x000000,
+      emissiveIntensity: isWhite ? 0.2 : 0
     });
     rimMeshes.forEach(function (mesh) {
       const rim = new THREE.Mesh(mesh.geometry, rimMat);

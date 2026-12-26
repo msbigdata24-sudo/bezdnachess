@@ -4630,11 +4630,11 @@ function createPiece(type, color, z, y, x) {
   g.userData = { type, color, z, y, x, hasMoved: false };
   const isWhite = color === 'white';
   const body = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0xfff8ee : 0x08111f,
-    metalness: isWhite ? 0.06 : 0.42,
-    roughness: isWhite ? 0.42 : 0.36,
-    emissive: isWhite ? 0xe8dfd0 : 0x03060d,
-    emissiveIntensity: isWhite ? 0.28 : 0.04
+    color: isWhite ? 0xfff8ee : 0x07090e,
+    metalness: isWhite ? 0.06 : 0.08,
+    roughness: isWhite ? 0.42 : 0.48,
+    emissive: isWhite ? 0xe8dfd0 : 0x000000,
+    emissiveIntensity: isWhite ? 0.28 : 0
   });
   const brass = new THREE.MeshStandardMaterial({
     color: isWhite ? 0xe2b657 : 0xc4a04a,
@@ -4716,12 +4716,12 @@ function createPiece(type, color, z, y, x) {
   }
 
   const rimMat = new THREE.MeshStandardMaterial({
-    color: isWhite ? 0xfff6e8 : 0x0d1828,
+    color: isWhite ? 0xfff6e8 : 0x05070c,
     side: THREE.BackSide,
-    roughness: isWhite ? 0.9 : 0.55,
-    metalness: isWhite ? 0 : 0.35,
-    emissive: isWhite ? 0xd2c8b4 : 0x050910,
-    emissiveIntensity: isWhite ? 0.2 : 0.03
+    roughness: isWhite ? 0.9 : 0.62,
+    metalness: isWhite ? 0 : 0.08,
+    emissive: isWhite ? 0xd2c8b4 : 0x000000,
+    emissiveIntensity: isWhite ? 0.2 : 0
   });
   rimMeshes.forEach((mesh) => {
     const rim = new THREE.Mesh(mesh.geometry, rimMat);
@@ -6648,6 +6648,6 @@ document.addEventListener('keydown', (e) => {
 </script>
 <script src="puzzles.js?v=20261225check"></script>
 <script src="figures.js?v=20261226solid"></script>
-<script src="skins.js?v=20261227plastic"></script>
+<script src="skins.js?v=20261227black"></script>
 </body>
 </html>
