@@ -364,7 +364,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 
 #info{bottom:14px;left:270px;font-size:10px;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #selected-piece{bottom:36px;left:270px;font-size:12px;color:#9dffb0;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
-#check{top:80px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
+#check{top:168px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
+#search-lobby{position:fixed;top:48px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));z-index:5500;border:1px solid #f5d742;background:rgba(0,0,0,0.92);border-radius:8px;padding:8px 10px;text-align:center;text-transform:none;box-sizing:border-box}
+#search-lobby-title{color:#f5d742;font-size:12px;margin:0 0 4px;letter-spacing:0.4px}
+#search-lobby-count{color:#0f0;font-size:28px;line-height:1;font-weight:bold;margin:2px 0 6px}
+#search-lobby-text{color:#d8e6d8;font-size:11px;line-height:1.35;margin:0 0 8px}
+#search-lobby-btn{background:#111;color:#f5d742;border:1px solid #f5d742;padding:6px 10px;border-radius:4px;cursor:pointer;font-family:'Courier New',monospace;font-size:11px;touch-action:manipulation}
+#search-lobby-btn:hover,#search-lobby-btn:focus{background:#f5d742;color:#000;outline:none}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
 #copyright-note{position:fixed;right:8px;bottom:3px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
 #ig-note{position:fixed;right:150px;bottom:14px;z-index:960;color:#c8ffc8;font-size:10px;line-height:1.2;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.8);border:none;border-radius:4px;padding:6px 10px;pointer-events:auto}
@@ -549,7 +555,11 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #info{left:5px;right:5px;bottom:122px;font-size:9px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #selected-piece{left:5px;right:5px;bottom:142px;font-size:11px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #camera-control{left:5px;bottom:4px;font-size:7px;max-width:calc(100vw - 120px)}
-  #check{top:46px;left:8px;right:auto;max-width:calc(100vw - 16px)}
+  #search-lobby{top:40px;width:calc(100vw - 10px);padding:6px 8px}
+  #history-panel{top:172px}
+  #search-lobby-count{font-size:22px}
+  #search-lobby-text{font-size:10px}
+  #check{top:128px;left:8px;right:auto;max-width:calc(100vw - 16px)}
   #copyright-note{right:4px;bottom:2px;font-size:6px;opacity:0.5;max-width:42vw}
   #ig-note{left:5px;right:auto;bottom:94px;font-size:9px;padding:4px 6px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #right-panel-toggle{right:5px;top:40px;font-size:9px;padding:4px 7px}
@@ -622,6 +632,13 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <button class="menu-btn" onclick="showGift(); closeMainMenu();">🎁 ПОДАРИТЬ</button>
   <button class="menu-btn" onclick="showPage('tictactoe'); closeMainMenu();">❌ КРЕСТИКИ-НОЛИКИ</button>
   <button class="menu-btn" onclick="showPage('battleship'); closeMainMenu();">🚢 МОРСКОЙ БОЙ</button>
+</div>
+
+<div id="search-lobby" class="game-ui" role="status" aria-live="polite">
+  <div id="search-lobby-title">Ищут соперника</div>
+  <div id="search-lobby-count">—</div>
+  <p id="search-lobby-text">Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».</p>
+  <button type="button" id="search-lobby-btn" onclick="openSearchLobby()">Открыть сетевую игру</button>
 </div>
 
 <div id="stats-panel">
@@ -1288,7 +1305,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261226opal"></script>
+<script src="i18n.js?v=20261226search"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -1486,6 +1503,7 @@ document.addEventListener('DOMContentLoaded', function() {
     resetNetworkPasswordFromUrl();
     loadTelegramSDKNonBlocking();
     initOnlineBridge();
+    refreshSearchLobby();
     setTimeout(layoutRightPanels, 0);
     document.addEventListener('click', function(e) {
       const drawer = document.getElementById('menu-drawer');
@@ -2391,6 +2409,7 @@ function initOnlineBridge() {
     onlineSocket.emit('register', identity);
     if (!onlineSearching) updateOnlineStatus(t('🟢 Сервер сети подключен.'), false);
     requestOnlinePlayers();
+    onlineSocket.emit('request_search_queue');
   });
 
   onlineSocket.on('disconnect', () => {
@@ -2441,6 +2460,10 @@ function initOnlineBridge() {
     requestOnlinePlayers();
   });
 
+  onlineSocket.on('search_queue', (data) => {
+    renderSearchLobby(data && Number.isFinite(Number(data.count)) ? Number(data.count) : null);
+  });
+
   onlineSocket.on('online_players', (data) => {
     onlinePlayers = Array.isArray(data?.players) ? data.players : [];
     updateStatValue('stats-online', onlinePlayers.length);
@@ -2475,6 +2498,7 @@ function initOnlineBridge() {
     onlineLinkPaused = false;
     try { sessionStorage.setItem('bezdna_online_room_v1', currentOnlineRoomId || ''); } catch (e) {}
     updateOnlineStatus(`✅ Матч найден! Комната: ${currentOnlineRoomId}. Ваш цвет: ${currentOnlinePlayerColor === 'white' ? 'белые' : 'черные'}.`, false);
+    signalMatchFound();
     document.getElementById('info').textContent = currentOnlinePlayerColor === 'white'
       ? t('🌐 СЕТЕВАЯ ИГРА: ВЫ БЕЛЫЕ, ВАШ ПЕРВЫЙ ХОД.')
       : t('🌐 СЕТЕВАЯ ИГРА: ВЫ ЧЕРНЫЕ, ОЖИДАЙТЕ ХОД БЕЛЫХ.');
@@ -2617,7 +2641,47 @@ function initOnlineBridge() {
   });
 }
 
+function renderSearchLobby(count) {
+  const countEl = document.getElementById('search-lobby-count');
+  const textEl = document.getElementById('search-lobby-text');
+  if (!countEl || !textEl) return;
+  if (!Number.isFinite(count) || count < 0) {
+    countEl.textContent = '—';
+    textEl.textContent = t('Счётчик поиска появится после обновления сервера. Пока откройте «Сетевая игра».');
+    return;
+  }
+  countEl.textContent = String(count);
+  if (count === 0) {
+    textEl.textContent = t('Сейчас никто не ищет соперника. Можно встать в поиск самому: откройте «Сетевая игра» и нажмите «Искать свободного соперника».');
+  } else if (count === 1) {
+    textEl.textContent = t('Сейчас 1 игрок ищет соперника. Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».');
+  } else {
+    textEl.textContent = t('Сейчас игроки ищут соперника. Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».');
+  }
+}
+
+async function refreshSearchLobby() {
+  try {
+    const res = await fetch(`${ONLINE_API_URL}/queue/searching`, { cache: 'no-store' });
+    if (!res.ok) {
+      renderSearchLobby(null);
+      return;
+    }
+    const data = await res.json();
+    renderSearchLobby(Number(data && data.count));
+  } catch (e) {
+    renderSearchLobby(null);
+  }
+}
+
+function openSearchLobby() {
+  askMatchNotifications();
+  showNetwork();
+  closeMainMenu();
+}
+
 function findOnlineOpponent() {
+  askMatchNotifications();
   syncOnlineNicknameFromInput();
   if (onlineSearching) {
     updateOnlineStatus(t('Поиск уже идет...'), false);
@@ -2997,6 +3061,76 @@ function isPremiumLevel() { return aiLevel >= 7; }
 let audioContext = null, audioEnabled = false;
 function playTypeSound() { if (!audioEnabled || !audioContext) return; try { const buffer = audioContext.createBuffer(1, 4096, audioContext.sampleRate); const data = buffer.getChannelData(0); for (let i = 0; i < 4096; i++) data[i] = (Math.random() - 0.5) * 0.3 * Math.exp(-i / audioContext.sampleRate * 150); const src = audioContext.createBufferSource(); src.buffer = buffer; src.connect(audioContext.destination); src.start(); } catch(e) {} }
 function playClick() { if (!audioEnabled || !audioContext) return; try { const o = audioContext.createOscillator(), g = audioContext.createGain(); o.type = 'sine'; o.frequency.value = 1200; g.gain.setValueAtTime(0.05, audioContext.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1); o.connect(g); g.connect(audioContext.destination); o.start(); o.stop(audioContext.currentTime + 0.1); } catch(e) {} }
+function playMatchFoundSound() {
+  if (!audioContext) return;
+  try {
+    const now = audioContext.currentTime;
+    for (let i = 0; i < 5; i++) {
+      const t0 = now + i * 0.075;
+      const bubble = audioContext.createOscillator();
+      const bubbleGain = audioContext.createGain();
+      const bubbleFilter = audioContext.createBiquadFilter();
+      bubble.type = 'sine';
+      bubble.frequency.setValueAtTime(380 + i * 55, t0);
+      bubble.frequency.exponentialRampToValueAtTime(120, t0 + 0.16);
+      bubbleFilter.type = 'lowpass';
+      bubbleFilter.frequency.value = 820;
+      bubbleGain.gain.setValueAtTime(0.0001, t0);
+      bubbleGain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.018);
+      bubbleGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      bubble.connect(bubbleFilter);
+      bubbleFilter.connect(bubbleGain);
+      bubbleGain.connect(audioContext.destination);
+      bubble.start(t0);
+      bubble.stop(t0 + 0.2);
+    }
+    const chirps = [
+      { at: 0.42, from: 1760, mid: 2480, to: 1680 },
+      { at: 0.62, from: 1980, mid: 2720, to: 1540 }
+    ];
+    chirps.forEach((chirp) => {
+      const t0 = now + chirp.at;
+      const bird = audioContext.createOscillator();
+      const birdGain = audioContext.createGain();
+      bird.type = 'sine';
+      bird.frequency.setValueAtTime(chirp.from, t0);
+      bird.frequency.exponentialRampToValueAtTime(chirp.mid, t0 + 0.07);
+      bird.frequency.exponentialRampToValueAtTime(chirp.to, t0 + 0.16);
+      birdGain.gain.setValueAtTime(0.0001, t0);
+      birdGain.gain.exponentialRampToValueAtTime(0.05, t0 + 0.02);
+      birdGain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      bird.connect(birdGain);
+      birdGain.connect(audioContext.destination);
+      bird.start(t0);
+      bird.stop(t0 + 0.2);
+    });
+  } catch (e) {}
+}
+
+async function signalMatchFound() {
+  try { await enableAudio(); } catch (e) {}
+  playMatchFoundSound();
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!document.hidden && document.hasFocus()) return;
+    const note = new Notification(t('Бездна: партия найдена'), {
+      body: t('Соперник найден. Откройте вкладку и нажмите «Играть».'),
+      icon: 'favicon-192.png',
+      tag: 'bezdna-match-found'
+    });
+    note.onclick = () => {
+      try { window.focus(); } catch (e) {}
+      note.close();
+    };
+  } catch (e) {}
+}
+
+function askMatchNotifications() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'default') return;
+  try { Notification.requestPermission(); } catch (e) {}
+}
+
 function playCaptureSound() {
   if (!audioEnabled || !audioContext) return;
   try {
@@ -5396,7 +5530,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #search-lobby, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
   );
 }
 

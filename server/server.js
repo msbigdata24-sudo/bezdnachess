@@ -914,6 +914,18 @@ function emitOnlinePlayersToAll() {
   io.emit('online_players', { players: buildOnlinePlayersList() });
 }
 
+function rankedSearchCount() {
+  let n = 0;
+  for (const item of queue) {
+    if (item.mode === 'ranked') n += 1;
+  }
+  return n;
+}
+
+function emitSearchQueueToAll() {
+  io.emit('search_queue', { count: rankedSearchCount() });
+}
+
 function archiveSquare(value) {
   const n = Number(value);
   return Number.isInteger(n) && n >= 1 && n <= 8 ? n : null;
@@ -989,6 +1001,10 @@ async function archiveOnlineGame(game, result, extra) {
     console.error('archiveOnlineGame', e);
   }
 }
+
+app.get('/queue/searching', (_req, res) => {
+  res.json({ ok: true, count: rankedSearchCount() });
+});
 
 app.get('/health', async (_req, res) => {
   try {
@@ -1857,6 +1873,10 @@ io.on('connection', (socket) => {
     socket.emit('online_players', { players: buildOnlinePlayersList() });
   });
 
+  socket.on('request_search_queue', () => {
+    socket.emit('search_queue', { count: rankedSearchCount() });
+  });
+
   socket.on('queue_join', async ({ mode = 'ranked', skinId } = {}) => {
     try {
       const playerId = socketToPlayer.get(socket.id);
@@ -1893,6 +1913,7 @@ io.on('connection', (socket) => {
         rating: pRes.rows[0].rating
       });
       socket.emit('queue_status', { inQueue: true, size: queue.length });
+      emitSearchQueueToAll();
 
       const pair = findMatchmakingPair();
       if (!pair) return;
@@ -1903,6 +1924,7 @@ io.on('connection', (socket) => {
         if (!allowed) {
           io.to(a.socketId).emit('error_message', { message: 'Лимит рейтинговых игр с этим соперником на сегодня достигнут' });
           io.to(b.socketId).emit('error_message', { message: 'Лимит рейтинговых игр с этим соперником на сегодня достигнут' });
+          emitSearchQueueToAll();
           return;
         }
       }
@@ -1916,6 +1938,7 @@ io.on('connection', (socket) => {
         blackSocketId: black.socketId,
         mode: a.mode === 'ranked' && b.mode === 'ranked' ? 'ranked' : 'casual'
       });
+      emitSearchQueueToAll();
     } catch (e) {
       socket.emit('error_message', { message: 'Ошибка queue_join' });
     }
@@ -1926,6 +1949,7 @@ io.on('connection', (socket) => {
     if (!playerId) return;
     clearQueueForPlayer(playerId);
     socket.emit('queue_status', { inQueue: false, size: queue.length });
+    emitSearchQueueToAll();
   });
 
   socket.on('invite_by_nick', async ({ targetNickname, skinId }) => {
@@ -1946,6 +1970,7 @@ io.on('connection', (socket) => {
 
       clearQueueForPlayer(fromPlayerId);
       clearQueueForPlayer(toPlayerId);
+      emitSearchQueueToAll();
 
       const inviteId = uuidv4();
       pendingInvites.set(inviteId, {
@@ -2213,6 +2238,7 @@ io.on('connection', (socket) => {
 
     markPlayerAway(playerId);
     clearQueueForPlayer(playerId);
+    emitSearchQueueToAll();
     playerToSocket.delete(playerId);
     playerIdToUsername.delete(playerId);
 
