@@ -445,6 +445,7 @@ function kFactor(rating, gamesPlayed, calibrationGamesRemaining) {
 }
 
 const SKIN_NAMES = {
+  0: 'пластмасса',
   1: 'лакированное дерево',
   2: 'янтарь',
   3: 'фарфор и золотое кольцо',
@@ -486,8 +487,8 @@ async function rememberPlayerSkin(playerId, requested) {
   }
   const cap = skinCapForPeak(peak);
   let want = parseInt(requested, 10);
-  if (!Number.isFinite(want) || want < 1) want = wornSkinByPlayer.get(playerId) || cap;
-  const skin = Math.min(cap, Math.max(1, want));
+  if (!Number.isFinite(want) || want < 0) want = wornSkinByPlayer.has(playerId) ? wornSkinByPlayer.get(playerId) : cap;
+  const skin = want === 0 ? 0 : Math.min(cap, Math.max(1, want));
   wornSkinByPlayer.set(playerId, skin);
   return skin;
 }

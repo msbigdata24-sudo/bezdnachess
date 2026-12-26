@@ -1,6 +1,7 @@
 // Скины фигур. Звание открывает скин. В партии с человеком соперник видит чужой скин.
 (function () {
   const SKIN_NAMES = {
+    0: 'пластмасса',
     1: 'лакированное дерево',
     2: 'янтарь',
     3: 'фарфор и золотое кольцо',
@@ -63,6 +64,7 @@
     myRank: 'СВЕТ',
     bestRank: 'СВЕТ',
     chosenSkin: 3,
+    galleryOn: false,
     gallerySkin: 0,
     localColor: 'white',
     opponentSkin: 0,
@@ -126,7 +128,13 @@
     return Math.max(RANK_UNLOCK[state.myRank] || 1, RANK_UNLOCK[state.bestRank] || 1);
   }
 
+  function skinTitle(id) {
+    const n = Math.max(0, Math.min(9, id | 0));
+    return (n + 1) + ' · ' + SKIN_NAMES[n];
+  }
+
   function networkSkin() {
+    if ((state.chosenSkin | 0) === 0) return 0;
     return Math.min(state.chosenSkin, unlockedMax());
   }
 
@@ -136,7 +144,7 @@
   }
 
   function lookForPiece(piece) {
-    if (state.gallerySkin) return { id: state.gallerySkin, aura: state.gallerySkin === 9 };
+    if (state.galleryOn) return { id: state.gallerySkin, aura: state.gallerySkin === 9 };
     const mine = piece.userData.color === state.localColor;
     const online = typeof onlineMatchActive !== 'undefined' && onlineMatchActive;
     if (state.mode === 'ai') {
@@ -909,7 +917,7 @@
     const el = document.getElementById('skin-game-status');
     if (!el) return;
     const open = unlockedMax();
-    let look = 'Открыто до: ' + SKIN_NAMES[open] + '.';
+    let look = 'Открыто до: ' + SKIN_NAMES[open] + '. Пластмасса открыта сразу.';
     if (state.demoSkin) look = 'Примерка: ' + SKIN_NAMES[state.demoSkin] + '. ' + look;
     if (!state.auraAllowed) look += ' Опал упрощён.';
     el.textContent = look;
@@ -940,13 +948,14 @@
       const saved = parseInt(localStorage.getItem(SKIN_KEY) || String(keep), 10);
       if (Number.isFinite(saved)) keep = saved;
     } catch (e) {}
-    keep = Math.max(1, Math.min(max, keep || max));
+    if (keep !== 0) keep = Math.max(1, Math.min(max, keep || max));
     sel.innerHTML = '';
-    for (let i = 1; i <= 9; i++) {
+    for (let i = 0; i <= 9; i++) {
       const opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = i + ' · ' + SKIN_NAMES[i] + (i > max ? ' · закрыт' : '');
-      opt.disabled = i > max;
+      const locked = i > 0 && i > max;
+      opt.textContent = skinTitle(i) + (locked ? ' · закрыт' : '');
+      opt.disabled = locked;
       if (i === keep) opt.selected = true;
       sel.appendChild(opt);
     }
@@ -976,6 +985,7 @@
   }
 
   function unlockLine(skinId) {
+    if (!skinId) return 'Пластмасса открыта сразу';
     const rank = RANK_NEED[skinId] || 'ТЬМА';
     const at = RANK_AT[rank] || 0;
     return 'Откроется на звании ' + rank + ' (' + at + ')';
@@ -1060,12 +1070,13 @@
     for (let i = 1; i <= 9; i++) {
       const opt = document.createElement('option');
       opt.value = String(i);
-      opt.textContent = i + ' · ' + SKIN_NAMES[i];
+      opt.textContent = skinTitle(i);
       demoPick.appendChild(opt);
     }
     demoPick.value = '9';
     document.getElementById('skin-chosen').addEventListener('change', function () {
-      state.chosenSkin = parseInt(this.value, 10) || 1;
+      const picked = parseInt(this.value, 10);
+      state.chosenSkin = Number.isFinite(picked) ? picked : 1;
       try { localStorage.setItem(SKIN_KEY, String(state.chosenSkin)); } catch (e) {}
       applyAllSkins();
       updatePanelStatus();
@@ -1184,6 +1195,136 @@
     pmrem.dispose();
   }
 
+  function classicKnightGeometry() {
+    const s = new THREE.Shape();
+    s.moveTo(0.00, 0.00);
+    s.lineTo(0.12, 0.00);
+    s.lineTo(0.15, 0.10);
+    s.quadraticCurveTo(0.20, 0.18, 0.14, 0.26);
+    s.quadraticCurveTo(0.24, 0.30, 0.32, 0.33);
+    s.lineTo(0.36, 0.37);
+    s.lineTo(0.34, 0.42);
+    s.quadraticCurveTo(0.24, 0.52, 0.14, 0.47);
+    s.lineTo(0.12, 0.50);
+    s.lineTo(0.17, 0.64);
+    s.lineTo(0.05, 0.50);
+    s.lineTo(0.01, 0.57);
+    s.lineTo(-0.05, 0.40);
+    s.quadraticCurveTo(-0.09, 0.24, -0.02, 0.10);
+    s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, {
+      depth: 0.26,
+      bevelEnabled: true,
+      bevelThickness: 0.02,
+      bevelSize: 0.016,
+      bevelSegments: 2,
+      curveSegments: 12
+    });
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+    return geo;
+  }
+
+  function classicBishopGeometry() {
+    const pts = [
+      new THREE.Vector2(0.15, 0.00),
+      new THREE.Vector2(0.12, 0.07),
+      new THREE.Vector2(0.055, 0.18),
+      new THREE.Vector2(0.09, 0.26),
+      new THREE.Vector2(0.038, 0.40),
+      new THREE.Vector2(0.078, 0.48),
+      new THREE.Vector2(0.012, 0.56)
+    ];
+    return new THREE.LatheGeometry(pts, 18);
+  }
+
+  function attachClassicPiece(piece) {
+    const type = piece.userData.type;
+    const isWhite = piece.userData.color === 'white';
+    const body = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xfff8ee : 0x08111f,
+      metalness: isWhite ? 0.06 : 0.42,
+      roughness: isWhite ? 0.42 : 0.36,
+      emissive: isWhite ? 0xe8dfd0 : 0x03060d,
+      emissiveIntensity: isWhite ? 0.28 : 0.04
+    });
+    const brass = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xe2b657 : 0xc4a04a,
+      metalness: isWhite ? 0.62 : 0.72,
+      roughness: isWhite ? 0.34 : 0.28
+    });
+    const mark = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0x2c2822 : 0xd2c09a,
+      metalness: 0.04,
+      roughness: 0.5
+    });
+    const rimMeshes = [];
+    function part(geo, mat, px, py, pz, rx, ry, rz) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(px || 0, py || 0, pz || 0);
+      if (rx) mesh.rotation.x = rx;
+      if (ry) mesh.rotation.y = ry;
+      if (rz) mesh.rotation.z = rz;
+      mesh.userData.skinRole = mat === brass ? 'trim' : (mat === mark ? 'mark' : 'body');
+      piece.add(mesh);
+      if (mat === body) rimMeshes.push(mesh);
+      return mesh;
+    }
+    part(new THREE.CylinderGeometry(0.26, 0.32, 0.07, 28), body, 0, -0.30, 0);
+    part(new THREE.CylinderGeometry(0.305, 0.305, 0.02, 28), brass, 0, -0.255, 0);
+    part(new THREE.CylinderGeometry(0.17, 0.21, 0.04, 24), body, 0, -0.22, 0);
+    if (type === 'pawn') {
+      part(new THREE.CylinderGeometry(0.07, 0.11, 0.18, 16), body, 0, -0.11, 0);
+      part(new THREE.SphereGeometry(0.125, 18, 14), body, 0, 0.08, 0);
+    } else if (type === 'rook') {
+      part(new THREE.CylinderGeometry(0.15, 0.17, 0.32, 20), body, 0, -0.04, 0);
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4;
+        part(new THREE.BoxGeometry(0.11, 0.14, 0.11), body, Math.sin(a) * 0.11, 0.20, Math.cos(a) * 0.11);
+      }
+    } else if (type === 'knight') {
+      const head = part(classicKnightGeometry(), body, 0, -0.20, 0, 0, isWhite ? -0.55 : Math.PI + 0.55, 0);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mark);
+      eye.position.set(0.10, 0.40, 0.07);
+      eye.userData.skinRole = 'mark';
+      head.add(eye);
+    } else if (type === 'bishop') {
+      part(classicBishopGeometry(), body, 0, -0.20, 0);
+      part(new THREE.BoxGeometry(0.028, 0.20, 0.07), mark, 0, 0.12, isWhite ? 0.055 : -0.055);
+      part(new THREE.SphereGeometry(0.035, 10, 8), body, 0, 0.37, 0);
+    } else if (type === 'queen') {
+      part(new THREE.CylinderGeometry(0.10, 0.15, 0.34, 20), body, 0, -0.03, 0);
+      part(new THREE.TorusGeometry(0.125, 0.016, 8, 24), brass, 0, 0.13, 0, Math.PI / 2, 0, 0);
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        part(new THREE.SphereGeometry(0.04, 12, 10), brass, Math.sin(a) * 0.125, 0.20, Math.cos(a) * 0.125);
+      }
+      part(new THREE.SphereGeometry(0.055, 14, 12), brass, 0, 0.30, 0);
+    } else if (type === 'king') {
+      part(new THREE.CylinderGeometry(0.115, 0.16, 0.38, 20), body, 0, -0.02, 0);
+      part(new THREE.TorusGeometry(0.14, 0.018, 8, 24), brass, 0, 0.15, 0, Math.PI / 2, 0, 0);
+      part(new THREE.BoxGeometry(0.07, 0.24, 0.07), brass, 0, 0.32, 0);
+      part(new THREE.BoxGeometry(0.26, 0.07, 0.07), brass, 0, 0.35, 0);
+    }
+    const rimMat = new THREE.MeshStandardMaterial({
+      color: isWhite ? 0xfff6e8 : 0x0d1828,
+      side: THREE.BackSide,
+      roughness: isWhite ? 0.9 : 0.55,
+      metalness: isWhite ? 0 : 0.35,
+      emissive: isWhite ? 0xd2c8b4 : 0x050910,
+      emissiveIntensity: isWhite ? 0.2 : 0.03
+    });
+    rimMeshes.forEach(function (mesh) {
+      const rim = new THREE.Mesh(mesh.geometry, rimMat);
+      rim.position.copy(mesh.position);
+      rim.quaternion.copy(mesh.quaternion);
+      rim.scale.copy(mesh.scale).multiplyScalar(isWhite ? 1.06 : 1.08);
+      rim.userData.skinRole = 'rim';
+      piece.add(rim);
+    });
+  }
+
   function bootGallery() {
     if (typeof THREE === 'undefined' || !figureBuilder) return;
     const host = document.getElementById('gallery-stage');
@@ -1237,6 +1378,7 @@
     });
 
     function showSkin(id) {
+      state.galleryOn = true;
       state.gallerySkin = id;
       while (group.children.length) {
         const child = group.children[0];
@@ -1258,6 +1400,10 @@
         black.userData.color = 'black';
         white.userData.type = type;
         black.userData.type = type;
+        if (id === 0) {
+          attachClassicPiece(white);
+          attachClassicPiece(black);
+        }
         group.add(white);
         group.add(black);
         window.pieces.push(white, black);
@@ -1267,24 +1413,27 @@
       refreshAuras();
       const cap = document.getElementById('gallery-caption');
       const max = unlockedMax();
+      const locked = id > 0 && id > max;
       if (cap) {
-        cap.textContent = id + ' · ' + SKIN_NAMES[id] + (id > max ? '. ' + unlockLine(id) + '. Посмотреть можно сейчас, надеть — после звания.' : '. Этот скин уже открыт.');
+        cap.textContent = skinTitle(id) + (locked ? '. ' + unlockLine(id) + '. Посмотреть можно сейчас, надеть — после звания.' : '. Этот скин уже открыт.');
       }
       if (typeof applyDomI18n === 'function') applyDomI18n();
     }
 
     const list = document.getElementById('gallery-list');
     if (list) {
-      for (let i = 1; i <= 9; i++) {
+      for (let i = 0; i <= 9; i++) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.textContent = i + ' · ' + SKIN_NAMES[i];
+        btn.textContent = skinTitle(i);
         btn.addEventListener('click', function () { showSkin(i); });
         list.appendChild(btn);
       }
     }
     const params = new URLSearchParams(location.search);
-    const start = Math.max(1, Math.min(9, parseInt(params.get('skin') || '1', 10) || 1));
+    const rawSkin = params.get('skin');
+    const parsedSkin = rawSkin == null || rawSkin === '' ? 0 : parseInt(rawSkin, 10);
+    const start = Number.isFinite(parsedSkin) ? Math.max(0, Math.min(9, parsedSkin)) : 0;
     showSkin(start);
 
     function frame() {
