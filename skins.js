@@ -386,17 +386,17 @@
         ? { body: 0xf2efe8, trim: 0xb08d57, rough: 0.34, metal: 0.12, emit: 0x000000, emitI: 0, map: 'marble' }
         : { body: 0x4e5664, trim: 0x8c6a3a, rough: 0.3, metal: 0.16, emit: 0x2a3240, emitI: 0.24, map: 'marble' },
       5: white
-        ? { body: 0x3cb86e, trim: 0xd5dde6, rough: 0.05, metal: 0.0, emit: 0x1f7a4d, emitI: 0.10, glass: true, malachiteGlass: true, map: 'malachiteGlass' }
-        : { body: 0x04180e, trim: 0x8a9690, rough: 0.08, metal: 0.0, emit: 0x02140c, emitI: 0.03, glass: true, malachiteGlass: true, map: 'malachiteGlass' },
+        ? { body: 0x2fbf72, trim: 0xd5dde6, rough: 0.08, metal: 0.0, emit: 0x146b40, emitI: 0.04, glass: true, malachiteGlass: true, map: 'malachiteGlass' }
+        : { body: 0x03140c, trim: 0x8a9690, rough: 0.08, metal: 0.0, emit: 0x010805, emitI: 0.02, glass: true, malachiteGlass: true, map: 'malachiteGlass' },
       6: white
-        ? { body: 0xf4f7fb, trim: 0xffffff, rough: 0.14, metal: 0.96, emit: 0xd5e2f0, emitI: 0.16, gem: 0x1d5fd0 }
-        : { body: 0x1c222b, trim: 0x4a5564, rough: 0.3, metal: 0.9, emit: 0x0a1018, emitI: 0.1, gem: 0xc41838 },
+        ? { body: 0xc5ced8, trim: 0xe7eef6, rough: 0.07, metal: 0.98, emit: 0x000000, emitI: 0, gem: 0x1d5fd0 }
+        : { body: 0x5c6776, trim: 0xd5dee8, rough: 0.09, metal: 0.96, emit: 0x000000, emitI: 0, gem: 0xc41838 },
       7: white
         ? { body: 0x2e8b57, trim: 0xd4af55, rough: 0.16, metal: 0.0, emit: 0x0a3d2a, emitI: 0.05, malachite: true, map: 'malachite', gem: 0x1f8a4c }
         : { body: 0x0a3d2a, trim: 0xc4a04a, rough: 0.18, metal: 0.0, emit: 0x04180f, emitI: 0.04, malachite: true, map: 'malachite', gem: 0x1f8a4c },
       8: white
-        ? { body: 0xf7fbff, trim: 0xffffff, rough: 0.18, metal: 0.72, emit: 0xe4eef8, emitI: 0.32, gem: 0xf4f7ff, onyx: 0x141414 }
-        : { body: 0x2a3140, trim: 0x6a7688, rough: 0.22, metal: 0.78, emit: 0x141c28, emitI: 0.14, gem: 0xf4f7ff, onyx: 0x0c0c0c },
+        ? { body: 0xe4e0ea, trim: 0xf3eef6, rough: 0.06, metal: 0.98, emit: 0x000000, emitI: 0, gem: 0xf4f7ff, onyx: 0x0a0a0c }
+        : { body: 0x0a0a0c, trim: 0xd5dbe6, rough: 0.04, metal: 0.22, emit: 0x000000, emitI: 0, gem: 0xf4f7ff, onyx: 0x070709 },
       9: white
         ? { body: 0xd8d0c4, trim: 0xcfc4b2, rough: 0.32, metal: 0.12, emit: 0x8aa0c4, emitI: 0.02, gem: 0xe8e0d4, living: true }
         : { body: 0x0a0a0c, trim: 0x2a2a32, rough: 0.14, metal: 0.55, emit: 0x060608, emitI: 0.02, gem: 0x1a1a22, living: true }
@@ -426,15 +426,16 @@
       opts.roughness = role === 'gem' ? 0.12 : 0.16;
     }
     if (p.glass && role === 'body') {
-      opts.transparent = true;
-      opts.opacity = color === 'white' ? 0.9 : 0.98;
+      // Кристалл оставляем камнем, не пустым стеклом: иначе внутри снова видна пустота.
+      opts.transparent = false;
+      opts.opacity = 1;
       opts.depthWrite = true;
       if (usePhysical) {
-        opts.transmission = color === 'white' ? 0.28 : 0.05;
+        opts.transmission = 0;
         opts.ior = 1.55;
         opts.clearcoat = 1;
-        opts.clearcoatRoughness = 0.05;
-        opts.envMapIntensity = 1.4;
+        opts.clearcoatRoughness = 0.06;
+        opts.envMapIntensity = 1.35;
       }
     } else if (p.amber && role === 'body') {
       // Иван 26.12.2026: фигуры были слишком прозрачные. Оставляем плотный янтарь, без призрачного вида.
@@ -469,6 +470,20 @@
       opts.clearcoatRoughness = color === 'white' ? 0.28 : 0.05;
       opts.envMapIntensity = color === 'white' ? 0.55 : 1.6;
       opts.roughness = role === 'body' ? (color === 'white' ? 0.34 : 0.12) : opts.roughness;
+    } else if (usePhysical && skinId === 6) {
+      opts.clearcoat = 0.35;
+      opts.clearcoatRoughness = 0.08;
+      opts.envMapIntensity = 1.45;
+    } else if (usePhysical && skinId === 8) {
+      // Платина чуть розовато-серая, оникс зеркальный, как обсидиан.
+      opts.clearcoat = color === 'white' ? 0.55 : 1;
+      opts.clearcoatRoughness = 0.04;
+      opts.envMapIntensity = color === 'white' ? 1.5 : 1.7;
+      if (color === 'black' && role === 'body') {
+        opts.color = p.onyx || 0x0a0a0c;
+        opts.metalness = 0.18;
+        opts.roughness = 0.04;
+      }
     } else if (usePhysical && skinId >= 6) {
       opts.clearcoat = 0.4;
       opts.clearcoatRoughness = 0.16;
@@ -702,11 +717,6 @@
       }
       const role = child.userData.skinRole || 'body';
       child.material = materialFor(skinId, piece.userData.color, role, lod);
-      // У стеклянного коня тонкая ножка иначе пропадает, голова кажется висящей.
-      if (skinId === 5 && piece.userData.type === 'knight' && role === 'body') {
-        child.material.opacity = 0.92;
-        if (child.material.transmission !== undefined) child.material.transmission = 0.12;
-      }
       paintGlowMeta(child);
     });
     // Карта неровностей в r128 работает только если у сетки есть касательные.

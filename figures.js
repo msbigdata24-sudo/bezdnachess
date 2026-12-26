@@ -72,14 +72,23 @@
     return points;
   }
 
+  // Профиль не доходит до оси, поэтому без крышек фигура — пустая труба.
+  // Точки на оси закрывают низ и верх: фигура становится цельной.
+  function closedLathePoints(points) {
+    const closed = [new THREE.Vector2(0, points[0].y)];
+    for (let i = 0; i < points.length; i++) closed.push(points[i]);
+    closed.push(new THREE.Vector2(0, points[points.length - 1].y));
+    return closed;
+  }
+
   function latheFor(level, pieceType, lod) {
     let radial;
     if (level === 5) radial = 6;
     else if (level === 2) radial = 28;
     else radial = 18;
-    const key = ['lathe', level, pieceType, radial].join('|');
+    const key = ['lathe-solid', level, pieceType, radial].join('|');
     return cachedGeo(key, function () {
-      let geo = new THREE.LatheGeometry(getProfileForLevel(level, pieceType), radial);
+      let geo = new THREE.LatheGeometry(closedLathePoints(getProfileForLevel(level, pieceType)), radial);
       if (level === 5) {
         geo = geo.toNonIndexed();
         geo.computeVertexNormals();
@@ -88,8 +97,12 @@
         const pos = geo.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const y = pos.getY(i);
-          pos.setX(i, pos.getX(i) + Math.sin(y * 14) * 0.012);
-          pos.setZ(i, pos.getZ(i) * (1 + Math.sin(y * 9) * 0.04));
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          // Центр крышки не сдвигаем, иначе верх снова откроется.
+          if (x * x + z * z < 0.000001) continue;
+          pos.setX(i, x + Math.sin(y * 14) * 0.012);
+          pos.setZ(i, z * (1 + Math.sin(y * 9) * 0.04));
         }
         pos.needsUpdate = true;
         geo.computeVertexNormals();
@@ -117,10 +130,36 @@
     return m;
   }
 
-  function addRing(group, radius, y, tube, material) {
+  // Пока собирается фигура, кольца садятся на её силуэт, а не на общий радиус.
+  let ringFit = null;
+
+  function bodyRadiusAt(level, pieceType, worldY) {
+    const pts = getProfileForLevel(level, pieceType);
+    const height = pts[pts.length - 1].y || 1;
+    const local = worldY + 0.34;
+    const t = Math.max(0, Math.min(1, local / height));
+    const f = t * (pts.length - 1);
+    const i = Math.min(pts.length - 2, Math.floor(f));
+    const k = f - i;
+    let r = pts[i].x * (1 - k) + pts[i + 1].x * k;
+    // У опала силуэт чуть волнистый, кольцо должно перекрыть гребень.
+    if (level === 9) r += 0.014;
+    return r;
+  }
+
+  function fittedRadius(y, tube, fallback) {
+    if (!ringFit) return fallback;
+    const body = bodyRadiusAt(ringFit.level, ringFit.type, y);
+    // Внутренний край чуть входит в тело, иначе обод висит в воздухе.
+    return Math.max(tube + 0.02, body + tube * 0.18);
+  }
+
+  function addRing(group, radius, y, tube, material, exact) {
+    // На голове радиус уже посчитан по шару или короне, силуэт тела тут не подходит.
+    const r = exact ? radius : fittedRadius(y, tube, radius);
     addMesh(group,
-      cachedGeo('ring-' + radius.toFixed(3) + '-' + tube.toFixed(3), function () {
-        return new THREE.TorusGeometry(radius, tube, 8, 28);
+      cachedGeo('ring-' + r.toFixed(3) + '-' + tube.toFixed(3), function () {
+        return new THREE.TorusGeometry(r, tube, 8, 28);
       }),
       material, 0, y, 0, Math.PI / 2, 0, 0, 'trim');
   }
@@ -133,6 +172,12 @@
     addMesh(group, cachedGeo('plinth2-' + r, function () {
       return new THREE.CylinderGeometry(r - 0.09, r - 0.04, 0.03, wide ? 10 : 22);
     }), material, 0, -0.305, 0, 0, 0, 0, 'trim');
+    // Третий ярус только у платины и опала: база читается ступенями.
+    if (wide) {
+      addMesh(group, cachedGeo('plinth3-' + r, function () {
+        return new THREE.CylinderGeometry(r - 0.14, r - 0.10, 0.02, 22);
+      }), material, 0, -0.275, 0, 0, 0, 0, 'trim');
+    }
   }
 
   function addFins(group, count, radius, height, y, material) {
@@ -186,9 +231,11 @@
       transparent: true,
       side: THREE.DoubleSide
     });
+    const tube = 0.026;
+    const r = fittedRadius(y, tube, 0.21) + 0.006;
     const mesh = mark(new THREE.Mesh(
-      cachedGeo('acanthus', function () {
-        return new THREE.TorusGeometry(0.21, 0.026, 8, 32);
+      cachedGeo('acanthus-' + r.toFixed(3), function () {
+        return new THREE.TorusGeometry(r, tube, 8, 32);
       }),
       mat
     ), 'trim');
@@ -206,9 +253,11 @@
       emissive: 0xffffff,
       emissiveIntensity: 0.4
     });
+    const tube = 0.015;
+    const r = fittedRadius(y, tube, 0.35);
     const mesh = mark(new THREE.Mesh(
-      cachedGeo('diamond-band', function () {
-        return new THREE.TorusGeometry(0.35, 0.015, 8, 32);
+      cachedGeo('diamond-band-' + r.toFixed(3), function () {
+        return new THREE.TorusGeometry(r, tube, 8, 32);
       }),
       mat
     ), 'trim');
@@ -335,7 +384,7 @@
         new THREE.Vector2(0.16, 0.15),
         new THREE.Vector2(0.155, 0.22)
       ];
-      return new THREE.LatheGeometry(pts, radial);
+      return new THREE.LatheGeometry(closedLathePoints(pts), radial);
     });
   }
 
@@ -398,15 +447,28 @@
     const h = typeHeight(pieceType) * (0.92 + level * 0.03);
     const y = h - 0.34 + 0.08;
     if (pieceType === 'pawn') {
+      const pawnSeg = level === 5 ? 6 : 12;
+      const pawnRings = level === 5 ? 5 : 10;
       addMesh(group, cachedGeo('pawn-ball-' + level, function () {
-        return new THREE.SphereGeometry(level >= 7 ? 0.17 : 0.155, 12, 10);
+        const geo = new THREE.SphereGeometry(level >= 7 ? 0.17 : 0.155, pawnSeg, pawnRings);
+        if (level === 5) {
+          const flat = geo.toNonIndexed();
+          flat.computeVertexNormals();
+          return flat;
+        }
+        return geo;
       }), bodyMat, 0, y + 0.06, 0, 0, 0, 0, 'body');
-      if (level >= 3) addRing(group, 0.14, y + 0.02, 0.014, trimMat);
+      if (level >= 3) {
+        const ballR = level >= 7 ? 0.17 : 0.155;
+        const slice = Math.sqrt(Math.max(0.01, ballR * ballR - 0.04 * 0.04));
+        // Гранёный шар уже гладкой сферы, кольцо чуть утапливаем в голову.
+        addRing(group, slice - (level === 5 ? 0.028 : 0.006), y + 0.02, 0.014, trimMat, true);
+      }
     } else if (pieceType === 'rook') {
       addMesh(group, cachedGeo('rook-cap', function () {
         return new THREE.CylinderGeometry(0.16, 0.14, 0.06, 12);
       }), bodyMat, 0, y + 0.03, 0, 0, 0, 0, 'body');
-      if (level >= 3) addRing(group, 0.15, y + 0.01, 0.012, trimMat);
+      if (level >= 3) addRing(group, 0.148, y + 0.01, 0.012, trimMat, true);
       for (let i = 0; i < 4; i++) {
         const a = i * Math.PI / 2 + Math.PI / 4;
         addMesh(group, cachedGeo('rook-merlon-' + (level >= 6 ? 1 : 0), function () {
@@ -416,16 +478,22 @@
     } else if (pieceType === 'knight') {
       return;
     } else if (pieceType === 'bishop') {
-      const mitre = addMesh(group, cachedGeo('bishop-mitre', function () {
-        return new THREE.SphereGeometry(0.13, 12, 10);
+      const mitre = addMesh(group, cachedGeo('bishop-mitre-' + level, function () {
+        const geo = new THREE.SphereGeometry(0.13, level === 5 ? 6 : 12, level === 5 ? 5 : 10);
+        if (level === 5) {
+          const flat = geo.toNonIndexed();
+          flat.computeVertexNormals();
+          return flat;
+        }
+        return geo;
       }), bodyMat, 0, y + 0.10, 0, 0, 0, 0, 'body');
       mitre.scale.set(0.9, 1.7, 0.9);
-      if (level >= 3) addRing(group, 0.13, y + 0.01, 0.012, trimMat);
+      if (level >= 3) addRing(group, level === 5 ? 0.104 : 0.112, y + 0.01, 0.012, trimMat, true);
       addMesh(group, cachedGeo('bishop-slit', function () {
         return new THREE.BoxGeometry(0.028, 0.18, 0.07);
       }), trimMat, 0, y + 0.12, 0.07, 0, 0, 0, 'mark');
     } else if (pieceType === 'queen') {
-      addRing(group, 0.11, y + 0.02, 0.018, trimMat);
+      addRing(group, 0.11, y + 0.02, 0.018, trimMat, true);
       const n = level >= 7 ? 8 : 6;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
@@ -461,9 +529,11 @@
       gems.userData.skinRole = 'gem';
       gems.userData.sharedGeo = true;
       const dummy = new THREE.Object3D();
+      const gemY = -0.34 + h * 0.45;
+      const gemR = ringFit ? bodyRadiusAt(ringFit.level, ringFit.type, gemY) + 0.012 : 0.17;
       for (let i = 0; i < gemCount; i++) {
         const a = (i / gemCount) * Math.PI * 2;
-        dummy.position.set(Math.sin(a) * 0.17, -0.34 + h * 0.45, Math.cos(a) * 0.17);
+        dummy.position.set(Math.sin(a) * gemR, gemY, Math.cos(a) * gemR);
         dummy.updateMatrix();
         gems.setMatrixAt(i, dummy.matrix);
       }
@@ -471,9 +541,12 @@
       group.add(gems);
     }
     if (level >= 9) {
-      addMesh(group, cachedGeo('halo', function () {
-        return new THREE.TorusGeometry(0.16, 0.012, 8, 24);
-      }), trimMat, 0, y + 0.16, 0, Math.PI / 2, 0, 0, 'trim');
+      // Нимб сидит на макушке тела, а не висит над крестом.
+      const haloY = h - 0.34 + 0.02;
+      const haloR = fittedRadius(haloY, 0.012, 0.16);
+      addMesh(group, cachedGeo('halo-' + haloR.toFixed(3), function () {
+        return new THREE.TorusGeometry(haloR, 0.012, 8, 24);
+      }), trimMat, 0, haloY, 0, Math.PI / 2, 0, 0, 'trim');
     }
   }
 
@@ -487,15 +560,17 @@
       const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor || 0xf2efe8, metalness: 0.15, roughness: 0.4 });
       const trimMat = new THREE.MeshStandardMaterial({ color: trimColor || gemColor || 0xc4a04a, metalness: 0.7, roughness: 0.28 });
       const d = typeHeight(pieceType) * (0.92 + level * 0.03);
+      ringFit = { level: level, type: pieceType };
 
       if (pieceType === 'knight') {
         if (level >= 4) addPlinth(group, trimMat, level >= 8);
         addKnight(group, level, bodyMat, trimMat, pieceColor);
         if (level >= 9) {
-          addMesh(group, cachedGeo('halo', function () {
-            return new THREE.TorusGeometry(0.16, 0.012, 8, 24);
-          }), trimMat, 0, 0.28, 0, Math.PI / 2, 0, 0, 'trim');
+          addMesh(group, cachedGeo('halo-knight', function () {
+            return new THREE.TorusGeometry(0.15, 0.012, 8, 24);
+          }), trimMat, 0, 0.40, 0, Math.PI / 2, 0, 0, 'trim');
         }
+        ringFit = null;
         return group;
       }
 
@@ -514,6 +589,7 @@
         addDiamondBand(group, -0.28);
       }
       addTop(group, level, pieceType, bodyMat, trimMat);
+      ringFit = null;
       return group;
     }
 
