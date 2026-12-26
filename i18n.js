@@ -269,6 +269,8 @@
     'ОТКАЗАТЬСЯ': 'DECLINE',
     'ПАРТИЯ НАЙДЕНА': 'MATCH FOUND',
     'Ищут соперника': 'Looking for a game',
+    'Свернуть': 'Collapse',
+    'Развернуть': 'Expand',
     'Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».': 'To answer and start raising your rating, open Online Play and press Find an opponent.',
     'Открыть сетевую игру': 'Open online play',
     'Счётчик поиска появится после обновления сервера. Пока откройте «Сетевая игра».': 'The search count appears after the server update. For now, open Online Play.',

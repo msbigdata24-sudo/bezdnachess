@@ -366,11 +366,20 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #selected-piece{bottom:36px;left:270px;font-size:12px;color:#9dffb0;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #check{top:168px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
 #search-lobby{position:fixed;top:48px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));z-index:5500;border:1px solid #f5d742;background:rgba(0,0,0,0.92);border-radius:8px;padding:8px 10px;text-align:center;text-transform:none;box-sizing:border-box}
-#search-lobby-title{color:#f5d742;font-size:12px;margin:0 0 4px;letter-spacing:0.4px}
+#search-lobby-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+#search-lobby-title{color:#f5d742;font-size:12px;margin:0;letter-spacing:0.4px;text-align:left}
+#search-lobby-mini{display:none;color:#0f0;font-size:14px;font-weight:bold;line-height:1}
+#search-lobby-fold{background:transparent;color:#f5d742;border:1px solid #f5d742;padding:2px 7px;border-radius:4px;cursor:pointer;font-family:'Courier New',monospace;font-size:10px;line-height:1.3;touch-action:manipulation;flex:0 0 auto}
+#search-lobby-fold:hover,#search-lobby-fold:focus{background:#f5d742;color:#000;outline:none}
 #search-lobby-count{color:#0f0;font-size:28px;line-height:1;font-weight:bold;margin:2px 0 6px}
 #search-lobby-text{color:#d8e6d8;font-size:11px;line-height:1.35;margin:0 0 8px}
 #search-lobby-btn{background:#111;color:#f5d742;border:1px solid #f5d742;padding:6px 10px;border-radius:4px;cursor:pointer;font-family:'Courier New',monospace;font-size:11px;touch-action:manipulation}
 #search-lobby-btn:hover,#search-lobby-btn:focus{background:#f5d742;color:#000;outline:none}
+#search-lobby.collapsed{width:auto;max-width:calc(100vw - 24px);padding:4px 8px}
+#search-lobby.collapsed #search-lobby-head{margin:0;flex-wrap:nowrap}
+#search-lobby.collapsed #search-lobby-title{white-space:nowrap}
+#search-lobby.collapsed #search-lobby-body{display:none}
+#search-lobby.collapsed #search-lobby-mini{display:inline}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
 #copyright-note{position:fixed;right:8px;bottom:3px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
 #ig-note{position:fixed;right:150px;bottom:14px;z-index:960;color:#c8ffc8;font-size:10px;line-height:1.2;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.8);border:none;border-radius:4px;padding:6px 10px;pointer-events:auto}
@@ -555,8 +564,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #info{left:5px;right:5px;bottom:122px;font-size:9px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #selected-piece{left:5px;right:5px;bottom:142px;font-size:11px;max-width:calc(100vw - 10px);white-space:normal;line-height:1.25}
   #camera-control{left:5px;bottom:4px;font-size:7px;max-width:calc(100vw - 120px)}
-  #search-lobby{top:40px;width:calc(100vw - 10px);padding:6px 8px}
+  #search-lobby{top:40px;left:5px;transform:none;width:calc(100vw - 78px);padding:6px 8px}
   #history-panel{top:172px}
+  #search-lobby.collapsed{width:auto;max-width:calc(100vw - 78px);padding:4px 8px}
+  body.search-lobby-collapsed #history-panel{top:78px}
   #search-lobby-count{font-size:22px}
   #search-lobby-text{font-size:10px}
   #check{top:128px;left:8px;right:auto;max-width:calc(100vw - 16px)}
@@ -635,10 +646,16 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 </div>
 
 <div id="search-lobby" class="game-ui" role="status" aria-live="polite">
-  <div id="search-lobby-title">Ищут соперника</div>
-  <div id="search-lobby-count">—</div>
-  <p id="search-lobby-text">Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».</p>
-  <button type="button" id="search-lobby-btn" onclick="openSearchLobby()">Открыть сетевую игру</button>
+  <div id="search-lobby-head">
+    <div id="search-lobby-title">Ищут соперника</div>
+    <span id="search-lobby-mini">—</span>
+    <button type="button" id="search-lobby-fold" onclick="toggleSearchLobby()" aria-expanded="true">Свернуть</button>
+  </div>
+  <div id="search-lobby-body">
+    <div id="search-lobby-count">—</div>
+    <p id="search-lobby-text">Чтобы откликнуться и начать растить рейтинг, откройте «Сетевая игра» и нажмите «Искать свободного соперника».</p>
+    <button type="button" id="search-lobby-btn" onclick="openSearchLobby()">Открыть сетевую игру</button>
+  </div>
 </div>
 
 <div id="stats-panel">
@@ -1305,7 +1322,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261226search"></script>
+<script src="i18n.js?v=20261226fold"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -1503,6 +1520,7 @@ document.addEventListener('DOMContentLoaded', function() {
     resetNetworkPasswordFromUrl();
     loadTelegramSDKNonBlocking();
     initOnlineBridge();
+    restoreSearchLobbyFold();
     refreshSearchLobby();
     setTimeout(layoutRightPanels, 0);
     document.addEventListener('click', function(e) {
@@ -2641,16 +2659,48 @@ function initOnlineBridge() {
   });
 }
 
+const SEARCH_LOBBY_FOLD_KEY = 'bezdna_search_lobby_collapsed_v1';
+
+function applySearchLobbyFold(collapsed) {
+  const box = document.getElementById('search-lobby');
+  const btn = document.getElementById('search-lobby-fold');
+  if (!box) return;
+  box.classList.toggle('collapsed', !!collapsed);
+  document.body.classList.toggle('search-lobby-collapsed', !!collapsed);
+  if (btn) {
+    const label = collapsed ? t('Развернуть') : t('Свернуть');
+    btn.textContent = label;
+    btn.title = label;
+    btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+}
+
+function toggleSearchLobby() {
+  const box = document.getElementById('search-lobby');
+  const collapsed = !(box && box.classList.contains('collapsed'));
+  try { localStorage.setItem(SEARCH_LOBBY_FOLD_KEY, collapsed ? '1' : '0'); } catch (e) {}
+  applySearchLobbyFold(collapsed);
+}
+
+function restoreSearchLobbyFold() {
+  let collapsed = false;
+  try { collapsed = localStorage.getItem(SEARCH_LOBBY_FOLD_KEY) === '1'; } catch (e) {}
+  applySearchLobbyFold(collapsed);
+}
+
 function renderSearchLobby(count) {
   const countEl = document.getElementById('search-lobby-count');
+  const miniEl = document.getElementById('search-lobby-mini');
   const textEl = document.getElementById('search-lobby-text');
   if (!countEl || !textEl) return;
   if (!Number.isFinite(count) || count < 0) {
     countEl.textContent = '—';
+    if (miniEl) miniEl.textContent = '—';
     textEl.textContent = t('Счётчик поиска появится после обновления сервера. Пока откройте «Сетевая игра».');
     return;
   }
   countEl.textContent = String(count);
+  if (miniEl) miniEl.textContent = String(count);
   if (count === 0) {
     textEl.textContent = t('Сейчас никто не ищет соперника. Можно встать в поиск самому: откройте «Сетевая игра» и нажмите «Искать свободного соперника».');
   } else if (count === 1) {
