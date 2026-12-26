@@ -835,7 +835,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
     <div id="subscription-title">💎 ПРЕМИУМ ПОДПИСКА</div>
     <div id="subscription-message">
       <div style="text-align:left;font-size:12px;line-height:1.45;margin-bottom:8px;">
-        <div style="color:#9fff9f;margin-bottom:4px;"><strong>Доступно сейчас:</strong></div>
+        <div id="subscription-now-title" style="color:#9fff9f;margin-bottom:4px;"><strong>Подписка открывает:</strong></div>
         <div>• Уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ</div>
         <div>• Вход в турниры Бездны</div>
         <div>• Приоритетный доступ к новым тестовым функциям</div>
@@ -1330,7 +1330,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261227plastic"></script>
+<script src="i18n.js?v=20261227sub"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -1712,10 +1712,25 @@ function readPayIntent() {
   }
 }
 
+const SUB_CLAIM_PENDING_KEY = 'bezdna_sub_claim_pending_v1';
+
 function saveSubClaim(claimId) {
   try {
-    if (claimId) localStorage.setItem(SUB_CLAIM_KEY, String(claimId).toLowerCase());
+    if (!claimId) return;
+    const id = String(claimId).toLowerCase();
+    const current = (localStorage.getItem(SUB_CLAIM_KEY) || '').trim().toLowerCase();
+    if (hasSubscription && current && current !== id) {
+      localStorage.setItem(SUB_CLAIM_PENDING_KEY, id);
+      return;
+    }
+    localStorage.setItem(SUB_CLAIM_KEY, id);
+    localStorage.removeItem(SUB_CLAIM_PENDING_KEY);
   } catch (e) {}
+}
+
+function readPendingSubClaim() {
+  try { return (localStorage.getItem(SUB_CLAIM_PENDING_KEY) || '').trim().toLowerCase(); }
+  catch (e) { return ''; }
 }
 
 function readSubClaim() {
@@ -1743,6 +1758,44 @@ async function fetchSubStatus(claimId) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) return null;
   return data;
+}
+
+function onlineAuthHeaders() {
+  const token = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY) || '';
+  return token ? { Authorization: 'Bearer ' + token } : {};
+}
+
+async function fetchSubMine() {
+  const headers = onlineAuthHeaders();
+  if (!headers.Authorization) return null;
+  const res = await fetch(`${ONLINE_API_URL}/sub/mine`, { headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) return null;
+  return data;
+}
+
+async function attachSubToAccount(claimId) {
+  const headers = onlineAuthHeaders();
+  const id = String(claimId || '').trim().toLowerCase();
+  if (!headers.Authorization || !/^[a-f0-9-]{36}$/.test(id)) return;
+  try {
+    await fetch(`${ONLINE_API_URL}/sub/attach`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ claimId: id })
+    });
+  } catch (e) {}
+}
+
+function keepLocalSubscriptionIfServerSilent() {
+  const until = parseInt(localStorage.getItem(SUB_UNTIL_KEY) || '0', 10);
+  if (until > Date.now() && readSubClaim()) {
+    hasSubscription = true;
+    applySubscriptionLevelAccess();
+    refreshSubscriptionUi();
+    return true;
+  }
+  return false;
 }
 
 async function pollSubUntilPaid(claimId, timeoutMs) {
@@ -1915,6 +1968,7 @@ function applyNetworkAuthSession(data, email = '') {
   renderNetworkAuthPanel();
   renderRatingPage();
   if (onlineSocket && onlineConnected) onlineSocket.emit('register', ensureOnlineIdentity());
+  if (typeof loadSubscription === 'function') loadSubscription().catch(function () {});
 }
 
 function isDefaultGuestNick(name) {
@@ -2975,6 +3029,10 @@ function refreshSubscriptionUi() {
   } else {
     untilEl.textContent = t('Без автосписания: год от оплаты, потом прежняя сила AI.');
   }
+  const nowTitle = document.getElementById('subscription-now-title');
+  if (nowTitle) {
+    nowTitle.innerHTML = '<strong>' + t(hasSubscription && until > Date.now() ? 'Сейчас открыто:' : 'Подписка открывает:') + '</strong>';
+  }
   if (typeof renderTournamentActions === 'function') renderTournamentActions();
 }
 function applySubscriptionLevelAccess() {
@@ -3024,6 +3082,7 @@ function applyPaidSubscriptionFromServer(untilMs) {
   applySubscriptionLevelAccess();
   updateUndoButton();
   refreshSubscriptionUi();
+  attachSubToAccount(readSubClaim());
   return until;
 }
 
@@ -3091,14 +3150,31 @@ async function loadSubscription() {
   await handlePaidSubReturn();
 
   const claimId = readSubClaim();
-  if (claimId) {
+  const pendingId = readPendingSubClaim();
+  let serverAnswered = false;
+  if (pendingId) {
+    try {
+      const pending = await fetchSubStatus(pendingId);
+      serverAnswered = true;
+      if (pending && pending.status === 'paid' && pending.until > Date.now()) {
+        try { localStorage.setItem(SUB_CLAIM_KEY, pendingId); localStorage.removeItem(SUB_CLAIM_PENDING_KEY); } catch (e) {}
+        applyPaidSubscriptionFromServer(pending.until);
+      }
+    } catch (e) {
+      console.error('loadSubscription pending', e);
+    }
+  }
+  if (!hasSubscription && claimId) {
     try {
       const st = await fetchSubStatus(claimId);
+      serverAnswered = true;
       if (st && st.status === 'paid' && st.until > Date.now()) {
         applyPaidSubscriptionFromServer(st.until);
+      } else if (!st) {
+        if (!keepLocalSubscriptionIfServerSilent()) clearLocalSubscriptionCache();
       } else {
         clearLocalSubscriptionCache();
-        if (st && (st.status === 'expired' || st.status === 'pending')) {
+        if (st.status === 'expired' || st.status === 'pending') {
           const prev = clampAiLevel(localStorage.getItem(SUB_LEVEL_BEFORE_KEY), 6);
           aiLevel = prev;
           try { localStorage.setItem(AI_LEVEL_KEY, String(prev)); } catch (e) {}
@@ -3106,9 +3182,24 @@ async function loadSubscription() {
       }
     } catch (e) {
       console.error('loadSubscription status', e);
-      clearLocalSubscriptionCache();
+      if (!keepLocalSubscriptionIfServerSilent()) clearLocalSubscriptionCache();
     }
-  } else {
+  }
+  if (!hasSubscription) {
+    try {
+      const mine = await fetchSubMine();
+      if (mine) serverAnswered = true;
+      if (mine && mine.status === 'paid' && mine.until > Date.now() && mine.claimId) {
+        saveSubClaim(mine.claimId);
+        applyPaidSubscriptionFromServer(mine.until);
+      }
+    } catch (e) {
+      console.error('loadSubscription mine', e);
+    }
+  }
+  if (!hasSubscription && !serverAnswered) {
+    if (!keepLocalSubscriptionIfServerSilent() && !claimId) clearLocalSubscriptionCache();
+  } else if (!hasSubscription && !claimId) {
     clearLocalSubscriptionCache();
   }
 

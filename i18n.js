@@ -213,6 +213,8 @@
     // subscription / donate / gift
     '💎 ПРЕМИУМ ПОДПИСКА': '💎 PREMIUM SUBSCRIPTION',
     'Доступно сейчас:': 'Available now:',
+    'Подписка открывает:': 'The subscription unlocks:',
+    'Сейчас открыто:': 'Open now:',
     'Планируется (roadmap):': 'Planned (roadmap):',
     'Планируется:': 'Planned:',
     '• Уровни AI: КМС, МС, ГРОССМЕЙСТЕР, БОГ': '• AI levels: candidate master, master, grandmaster, god',

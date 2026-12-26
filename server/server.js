@@ -251,6 +251,10 @@ async function initDb() {
   await pool.query(
     `CREATE UNIQUE INDEX IF NOT EXISTS sub_claims_order_id_uidx ON sub_claims (order_id) WHERE order_id IS NOT NULL;`
   );
+  await pool.query(`ALTER TABLE sub_claims ADD COLUMN IF NOT EXISTS player_id TEXT;`);
+  await pool.query(
+    `CREATE INDEX IF NOT EXISTS sub_claims_player_id_idx ON sub_claims (player_id) WHERE player_id IS NOT NULL;`
+  );
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS tournament_entries (
@@ -1189,6 +1193,99 @@ app.get('/sub/status/:claimId', async (req, res) => {
   }
 });
 
+function paidClaimPayload(row) {
+  const until = Number(row.until_ms) || 0;
+  const paid = row.status === 'paid' && until > Date.now();
+  return {
+    ok: true,
+    claimId: row.claim_id,
+    kind: row.kind,
+    giftFor: row.gift_for,
+    status: paid ? 'paid' : row.status === 'paid' ? 'expired' : 'pending',
+    until: paid ? until : 0,
+    orderId: row.order_id || null
+  };
+}
+
+async function findPaidClaimForPlayer(playerId) {
+  const own = await pool.query(
+    `SELECT claim_id, kind, gift_for, status, until_ms, order_id, player_id
+     FROM sub_claims
+     WHERE player_id = $1 AND status = 'paid' AND until_ms > $2
+     ORDER BY until_ms DESC
+     LIMIT 1`,
+    [playerId, Date.now()]
+  );
+  if (own.rows[0]) return own.rows[0];
+  const linked = await pool.query(
+    `SELECT c.claim_id, c.kind, c.gift_for, c.status, c.until_ms, c.order_id, c.player_id
+     FROM tournament_entries e
+     JOIN sub_claims c ON c.claim_id = e.claim_id
+     WHERE e.player_id = $1 AND c.status = 'paid' AND c.until_ms > $2
+     ORDER BY c.until_ms DESC
+     LIMIT 1`,
+    [playerId, Date.now()]
+  );
+  return linked.rows[0] || null;
+}
+
+async function bindClaimToPlayer(playerId, claimId) {
+  const cur = await pool.query(
+    `SELECT claim_id, player_id, status, until_ms FROM sub_claims WHERE claim_id = $1`,
+    [claimId]
+  );
+  const row = cur.rows[0];
+  if (!row) return { ok: false, error: 'not_found' };
+  const until = Number(row.until_ms) || 0;
+  if (row.status !== 'paid' || !(until > Date.now())) return { ok: false, error: 'subscription_required' };
+  if (row.player_id && row.player_id !== playerId) return { ok: false, error: 'claim_used' };
+  if (!row.player_id) {
+    await pool.query(
+      `UPDATE sub_claims SET player_id = $2, updated_at = NOW() WHERE claim_id = $1 AND player_id IS NULL`,
+      [claimId, playerId]
+    );
+  }
+  return { ok: true, until };
+}
+
+/** Оплаченный год этого аккаунта: своя привязка или заявка, с которой он записан в турнир. */
+app.get('/sub/mine', async (req, res) => {
+  try {
+    const player = await playerFromAccessToken(req);
+    if (!player) return res.status(401).json({ ok: false, error: 'login_required' });
+    const row = await findPaidClaimForPlayer(player.id);
+    if (!row) return res.json({ ok: true, status: 'none', until: 0, claimId: null });
+    if (!row.player_id) {
+      try { await bindClaimToPlayer(player.id, row.claim_id); } catch (e) {}
+    }
+    res.json(paidClaimPayload(row));
+  } catch (e) {
+    console.error('sub/mine', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
+/** Привязать уже оплаченную заявку к вошедшему аккаунту, чтобы год не терялся вместе с памятью браузера. */
+app.post('/sub/attach', async (req, res) => {
+  try {
+    const player = await playerFromAccessToken(req);
+    if (!player) return res.status(401).json({ ok: false, error: 'login_required' });
+    const claimId = String(req.body?.claimId || '').trim().toLowerCase();
+    if (!/^[a-f0-9-]{36}$/.test(claimId)) {
+      return res.status(400).json({ ok: false, error: 'bad_claim' });
+    }
+    const bound = await bindClaimToPlayer(player.id, claimId);
+    if (!bound.ok) {
+      const code = bound.error === 'not_found' ? 404 : bound.error === 'claim_used' ? 409 : 403;
+      return res.status(code).json({ ok: false, error: bound.error });
+    }
+    res.json({ ok: true, claimId, until: bound.until });
+  } catch (e) {
+    console.error('sub/attach', e);
+    res.status(500).json({ ok: false, error: 'server' });
+  }
+});
+
 /**
  * Webhook Prodamus/Payform.
  * Подтверждение оплаты — только urlNotification с валидной подписью Sign,
@@ -1398,6 +1495,7 @@ app.post('/tournament/join', rateLimit('tournament-join', 12, 60 * 60 * 1000), a
          ON CONFLICT (tournament_id, player_id) DO NOTHING`,
         [FIRST_TOURNAMENT_ID, player.id, player.username, claimId]
       );
+      try { await bindClaimToPlayer(player.id, claimId); } catch (e) {}
     }
     const table = await readTournamentTable(player.id);
     res.json({ ...table, joined: true });
