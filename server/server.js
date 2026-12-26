@@ -834,8 +834,8 @@ function emitMatchResume(socket, game, playerId) {
   socket.emit('match_resume', {
     roomId: game.roomId,
     mode: game.mode,
-    white: { playerId: game.whitePlayerId, skinId: game.whiteSkin || 1 },
-    black: { playerId: game.blackPlayerId, skinId: game.blackSkin || 1 },
+    white: { playerId: game.whitePlayerId, skinId: game.whiteSkin == null ? 1 : game.whiteSkin },
+    black: { playerId: game.blackPlayerId, skinId: game.blackSkin == null ? 1 : game.blackSkin },
     turn: game.turn,
     moves: game.moves || [],
     opponentAway: !!opponentAway,
