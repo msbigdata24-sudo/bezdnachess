@@ -444,6 +444,54 @@ function kFactor(rating, gamesPlayed, calibrationGamesRemaining) {
   return 20;
 }
 
+const SKIN_NAMES = {
+  1: 'лакированное дерево',
+  2: 'янтарь',
+  3: 'фарфор и золотое кольцо',
+  4: 'мрамор и бронза',
+  5: 'зелёный кристалл',
+  6: 'серебро и камни',
+  7: 'малахит и золото',
+  8: 'платина и оникс',
+  9: 'живой материал'
+};
+
+const wornSkinByPlayer = new Map();
+
+function skinCapForPeak(peak) {
+  const n = Number(peak) || 0;
+  if (n >= 2400) return 9;
+  if (n >= 2200) return 8;
+  if (n >= 2000) return 7;
+  if (n >= 1800) return 6;
+  if (n >= 1600) return 5;
+  if (n >= 1400) return 4;
+  if (n >= 1200) return 3;
+  if (n >= 1000) return 2;
+  return 1;
+}
+
+async function rememberPlayerSkin(playerId, requested) {
+  let peak = 1200;
+  try {
+    const r = await pool.query(
+      `SELECT rating, peak_rating FROM players WHERE id = $1`,
+      [playerId]
+    );
+    const row = r.rows[0] || {};
+    peak = Math.max(Number(row.peak_rating) || 0, Number(row.rating) || 0);
+    if (!peak) peak = 1200;
+  } catch (e) {
+    peak = 1200;
+  }
+  const cap = skinCapForPeak(peak);
+  let want = parseInt(requested, 10);
+  if (!Number.isFinite(want) || want < 1) want = wornSkinByPlayer.get(playerId) || cap;
+  const skin = Math.min(cap, Math.max(1, want));
+  wornSkinByPlayer.set(playerId, skin);
+  return skin;
+}
+
 function rankTitle(rating) {
   if (rating >= 2400) return 'Бездна';
   if (rating >= 2200) return 'Властелин';
@@ -506,19 +554,26 @@ async function playerFromAccessToken(req) {
 
 async function readTournamentTable(playerId) {
   const r = await pool.query(
-    `SELECT player_id, username, points, games
-     FROM tournament_entries
-     WHERE tournament_id = $1
-     ORDER BY points DESC, games ASC, joined_at ASC`,
+    `SELECT e.player_id, e.username, e.points, e.games, p.peak_rating, p.rating
+     FROM tournament_entries e
+     LEFT JOIN players p ON p.id = e.player_id
+     WHERE e.tournament_id = $1
+     ORDER BY e.points DESC, e.games ASC, e.joined_at ASC`,
     [FIRST_TOURNAMENT_ID]
   );
-  const entries = r.rows.map((row, index) => ({
-    place: index + 1,
-    username: row.username,
-    points: Number(row.points) || 0,
-    games: Number(row.games) || 0,
-    you: !!(playerId && row.player_id === playerId)
-  }));
+  const entries = r.rows.map((row, index) => {
+    const peak = Math.max(Number(row.peak_rating) || 0, Number(row.rating) || 0) || 1200;
+    const skinId = skinCapForPeak(peak);
+    return {
+      place: index + 1,
+      username: row.username,
+      points: Number(row.points) || 0,
+      games: Number(row.games) || 0,
+      skinId,
+      skinName: SKIN_NAMES[skinId] || '',
+      you: !!(playerId && row.player_id === playerId)
+    };
+  });
   return {
     ok: true,
     tournamentId: FIRST_TOURNAMENT_ID,
@@ -700,13 +755,15 @@ async function isSuspiciousPair(p1, p2) {
   return p1Rate >= SUSPICIOUS_PAIR_WINRATE || p2Rate >= SUSPICIOUS_PAIR_WINRATE;
 }
 
-function createRoomAndNotifyPlayers({
+async function createRoomAndNotifyPlayers({
   whitePlayerId,
   blackPlayerId,
   whiteSocketId,
   blackSocketId,
   mode = 'ranked'
 }) {
+  const whiteSkin = await rememberPlayerSkin(whitePlayerId, wornSkinByPlayer.get(whitePlayerId));
+  const blackSkin = await rememberPlayerSkin(blackPlayerId, wornSkinByPlayer.get(blackPlayerId));
   const roomId = `room_${uuidv4()}`;
   const game = {
     roomId,
@@ -715,6 +772,8 @@ function createRoomAndNotifyPlayers({
     blackPlayerId,
     whiteSocketId,
     blackSocketId,
+    whiteSkin,
+    blackSkin,
     turn: 'white',
     movesCount: 0,
     finished: false,
@@ -735,8 +794,8 @@ function createRoomAndNotifyPlayers({
   io.to(roomId).emit('match_found', {
     roomId,
     mode,
-    white: { playerId: whitePlayerId },
-    black: { playerId: blackPlayerId }
+    white: { playerId: whitePlayerId, skinId: whiteSkin },
+    black: { playerId: blackPlayerId, skinId: blackSkin }
   });
 }
 
@@ -774,8 +833,8 @@ function emitMatchResume(socket, game, playerId) {
   socket.emit('match_resume', {
     roomId: game.roomId,
     mode: game.mode,
-    white: { playerId: game.whitePlayerId },
-    black: { playerId: game.blackPlayerId },
+    white: { playerId: game.whitePlayerId, skinId: game.whiteSkin || 1 },
+    black: { playerId: game.blackPlayerId, skinId: game.blackSkin || 1 },
     turn: game.turn,
     moves: game.moves || [],
     opponentAway: !!opponentAway,
@@ -1798,7 +1857,7 @@ io.on('connection', (socket) => {
     socket.emit('online_players', { players: buildOnlinePlayersList() });
   });
 
-  socket.on('queue_join', async ({ mode = 'ranked' } = {}) => {
+  socket.on('queue_join', async ({ mode = 'ranked', skinId } = {}) => {
     try {
       const playerId = socketToPlayer.get(socket.id);
       if (!playerId) return socket.emit('error_message', { message: 'Сначала register' });
@@ -1824,6 +1883,8 @@ io.on('connection', (socket) => {
         }
       }
 
+      await rememberPlayerSkin(playerId, skinId);
+
       queue.push({
         socketId: socket.id,
         playerId,
@@ -1848,7 +1909,7 @@ io.on('connection', (socket) => {
 
       const white = Math.random() < 0.5 ? a : b;
       const black = white === a ? b : a;
-      createRoomAndNotifyPlayers({
+      await createRoomAndNotifyPlayers({
         whitePlayerId: white.playerId,
         blackPlayerId: black.playerId,
         whiteSocketId: white.socketId,
@@ -1867,10 +1928,11 @@ io.on('connection', (socket) => {
     socket.emit('queue_status', { inQueue: false, size: queue.length });
   });
 
-  socket.on('invite_by_nick', async ({ targetNickname }) => {
+  socket.on('invite_by_nick', async ({ targetNickname, skinId }) => {
     try {
       const fromPlayerId = socketToPlayer.get(socket.id);
       if (!fromPlayerId) return socket.emit('invite_result', { status: 'error', message: 'Сначала register' });
+      await rememberPlayerSkin(fromPlayerId, skinId);
 
       const target = String(targetNickname || '').trim().toLowerCase();
       if (!target) return socket.emit('invite_result', { status: 'error', message: 'Укажите ник' });
@@ -1910,7 +1972,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('invite_response', ({ inviteId, accept }) => {
+  socket.on('invite_response', async ({ inviteId, accept, skinId }) => {
     const invite = pendingInvites.get(inviteId);
     if (!invite) return;
 
@@ -1926,8 +1988,9 @@ io.on('connection', (socket) => {
       return;
     }
 
+    await rememberPlayerSkin(responderId, skinId);
     const inviterIsWhite = Math.random() < 0.5;
-    createRoomAndNotifyPlayers({
+    await createRoomAndNotifyPlayers({
       whitePlayerId: inviterIsWhite ? invite.fromPlayerId : invite.toPlayerId,
       blackPlayerId: inviterIsWhite ? invite.toPlayerId : invite.fromPlayerId,
       whiteSocketId: inviterIsWhite ? inviterSocketId : socket.id,

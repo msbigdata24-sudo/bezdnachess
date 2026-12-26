@@ -176,6 +176,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/politika.html"/>
   </url>
   <url>
+    <loc>https://bezdnachess.com/kollekciya.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://bezdnachess.com/kollekciya.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bezdnachess.com/kollekciya.html?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bezdnachess.com/kollekciya.html"/>
+  </url>
+  <url>
     <loc>https://bezdnachess.com/politika-en.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>

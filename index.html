@@ -613,6 +613,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <p id="seo-drawer-note">Бездна — трехмерные шахматы на кубе 8×8×8. Играть онлайн бесплатно, без рекламы.</p>
   <button class="menu-btn" onclick="showPage('about'); closeMainMenu();">ℹ️ О ПРОЕКТЕ</button>
   <button class="menu-btn" onclick="showPage('rating'); closeMainMenu();">⭐ РЕЙТИНГ И ЗВАНИЯ</button>
+  <a class="menu-btn" href="kollekciya.html">◆ КОЛЛЕКЦИЯ СКИНОВ</a>
   <button class="menu-btn" onclick="showPage('tournament'); closeMainMenu();">🏆 ТУРНИР</button>
   <button class="menu-btn" onclick="showFeedback(); closeMainMenu();">💬 ОТЗЫВ</button>
   <button class="menu-btn" onclick="showNetwork(); closeMainMenu();">🌐 СЕТЕВАЯ ИГРА</button>
@@ -1186,6 +1187,22 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <div>2200-2399 — 👑 ВЛАСТЕЛИН</div>
       <div>2400+ — 🕳️ БЕЗДНА</div>
     </div>
+    <p style="font-size:13px;line-height:1.6;max-width:820px;margin:0 auto 8px;">
+      Скин фигур открывается званием. Подписка открывает уровни компьютера, не живой материал.
+    </p>
+    <div style="text-align:left;max-width:700px;margin:0 auto 12px;font-size:12px;line-height:1.5;color:#ddd;">
+      <div>ТЬМА и СУМЕРКИ — лакированное дерево</div>
+      <div>ПОЛУМРАК — янтарь</div>
+      <div>СВЕТ — фарфор и золотое кольцо</div>
+      <div>СТРАННИК — мрамор и бронза</div>
+      <div>МАСТЕР — зелёный кристалл</div>
+      <div>ХРАНИТЕЛЬ — серебро и камни</div>
+      <div>АРХИТЕКТОР — малахит и золото</div>
+      <div>ВЛАСТЕЛИН — платина и оникс</div>
+      <div>БЕЗДНА (2400) — живой материал</div>
+    </div>
+    <p style="margin:0 auto 10px;"><a href="kollekciya.html" style="color:#0f0;">Открыть коллекцию скинов</a></p>
+    <div id="rating-skin-log" style="text-align:left;max-width:700px;margin:0 auto 16px;font-size:12px;line-height:1.5;color:#9cd9a7;"></div>
     <p style="font-size:12px;line-height:1.5;color:#9cd9a7;margin-bottom:16px;">
       СЛЕДУЮЩЕЕ ЗВАНИЕ: <span id="rating-next-title">СТРАННИК (1400)</span>
     </p>
@@ -1215,10 +1232,10 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
       <div class="tn-table-wrap">
       <table class="tn-table">
         <thead>
-          <tr><th>Место</th><th>Ник</th><th>Очки</th><th>Партии</th></tr>
+          <tr><th>Место</th><th>Ник</th><th>Скин</th><th>Очки</th><th>Партии</th></tr>
         </thead>
         <tbody id="tournament-table-body">
-          <tr><td colspan="4">Пока никого нет</td></tr>
+          <tr><td colspan="5">Пока никого нет</td></tr>
         </tbody>
       </table>
       </div>
@@ -2110,6 +2127,12 @@ function renderRatingPage() {
   if (deltaEl) deltaEl.textContent = `${delta >= 0 ? '+' : ''}${delta}`;
   if (peakEl) peakEl.textContent = String(peak);
   if (calEl) calEl.textContent = String(Math.max(0, calLeft));
+  const logEl = document.getElementById('rating-skin-log');
+  if (logEl) {
+    let lines = [];
+    try { lines = JSON.parse(localStorage.getItem('bezdna_skin_unlock_log_v1') || '[]'); } catch (e) { lines = []; }
+    logEl.textContent = lines.length ? ('Открытые скины: ' + lines.join(' · ')) : '';
+  }
 }
 
 function syncOnlineNicknameFromInput() {
@@ -2318,6 +2341,9 @@ async function restoreOnlineMatch(data) {
   pieces.forEach((p) => scene.remove(p));
   pieces = [];
   setupPieces();
+  if (window.BezdnaSkins && data.white && data.black) {
+    BezdnaSkins.setMatchSkins(data.white.skinId, data.black.skinId);
+  }
   aiPositionHistory = [];
   rememberAiPosition();
   turn = 'white';
@@ -2441,6 +2467,9 @@ function initOnlineBridge() {
     onlineGameEndReported = false;
     setNetworkPlayButtonVisible(true);
     setMode('pvp');
+    if (window.BezdnaSkins && data.white && data.black) {
+      BezdnaSkins.setMatchSkins(data.white.skinId, data.black.skinId);
+    }
     updateUndoButton();
     onlineSearching = false;
     onlineLinkPaused = false;
@@ -2613,7 +2642,10 @@ function findOnlineOpponent() {
   const identity = ensureOnlineIdentity();
   onlineSocket.emit('register', identity);
   setTimeout(() => {
-    onlineSocket.emit('queue_join', { mode: 'ranked' });
+    onlineSocket.emit('queue_join', {
+      mode: 'ranked',
+      skinId: (window.BezdnaSkins && BezdnaSkins.networkSkin) ? BezdnaSkins.networkSkin() : 1
+    });
     onlineSearching = true;
     updateOnlineStatus(t('🔎 Ищем свободного соперника...'), false);
   }, 120);
@@ -2660,7 +2692,8 @@ function answerOnlineInvite(accept) {
   hideIncomingInvite();
   onlineSocket.emit('invite_response', {
     inviteId,
-    accept: !!accept
+    accept: !!accept,
+    skinId: (window.BezdnaSkins && BezdnaSkins.networkSkin) ? BezdnaSkins.networkSkin() : 1
   });
   updateOnlineStatus(
     accept ? `Вы приняли приглашение от ${fromNick}.` : `Вы отклонили приглашение от ${fromNick}.`,
@@ -2685,7 +2718,10 @@ function inviteByNickname(prefilledNickname = '') {
   const identity = ensureOnlineIdentity();
   onlineSocket.emit('register', identity);
   setTimeout(() => {
-    onlineSocket.emit('invite_by_nick', { targetNickname });
+    onlineSocket.emit('invite_by_nick', {
+      targetNickname,
+      skinId: (window.BezdnaSkins && BezdnaSkins.networkSkin) ? BezdnaSkins.networkSkin() : 1
+    });
   }, 120);
 }
 
@@ -3547,11 +3583,11 @@ function renderTournamentTable(entries) {
   const empty = document.getElementById('tournament-empty');
   if (!body) return;
   if (!entries || !entries.length) {
-    body.innerHTML = '<tr><td colspan="4">' + tournamentEscape(t('Пока никого нет')) + '</td></tr>';
+    body.innerHTML = '<tr><td colspan="5">' + tournamentEscape(t('Пока никого нет')) + '</td></tr>';
     if (empty) empty.textContent = t('Пока никто не записался.');
     return;
   }
-  body.innerHTML = entries.map((row) => '<tr><td>' + row.place + '</td><td>' + tournamentEscape(row.username) + (row.you ? ' · ' + tournamentEscape(t('вы')) : '') + '</td><td>' + row.points + '</td><td>' + row.games + '</td></tr>').join('');
+  body.innerHTML = entries.map((row) => '<tr><td>' + row.place + '</td><td>' + tournamentEscape(row.username) + (row.you ? ' · ' + tournamentEscape(t('вы')) : '') + '</td><td>' + tournamentEscape(row.skinName || '') + '</td><td>' + row.points + '</td><td>' + row.games + '</td></tr>').join('');
   if (empty) empty.textContent = t('Запись открыта. Очки появятся после партий.');
 }
 
@@ -4327,6 +4363,7 @@ function createPiece(type, color, z, y, x) {
       mesh.userData.glowHex = mat.emissive.getHex();
       mesh.userData.glowIntensity = mat.emissiveIntensity || 0;
     }
+    mesh.userData.skinRole = mat === brass ? 'trim' : (mat === mark ? 'mark' : 'body');
     g.add(mesh);
     if (mat === body) rimMeshes.push(mesh);
     return mesh;
@@ -4355,6 +4392,7 @@ function createPiece(type, color, z, y, x) {
       eye.castShadow = true;
       eye.userData.glowHex = mark.emissive ? mark.emissive.getHex() : 0;
       eye.userData.glowIntensity = mark.emissiveIntensity || 0;
+      eye.userData.skinRole = 'mark';
       head.add(eye);
       break;
     }
@@ -4396,6 +4434,7 @@ function createPiece(type, color, z, y, x) {
     rim.castShadow = false;
     rim.userData.glowHex = rimMat.emissive.getHex();
     rim.userData.glowIntensity = rimMat.emissiveIntensity || 0;
+    rim.userData.skinRole = 'rim';
     g.add(rim);
   });
 
@@ -6290,5 +6329,7 @@ document.addEventListener('keydown', (e) => {
 });
 </script>
 <script src="puzzles.js?v=20261225check"></script>
+<script src="figures.js?v=20261226skins1"></script>
+<script src="skins.js?v=20261226skins1"></script>
 </body>
 </html>

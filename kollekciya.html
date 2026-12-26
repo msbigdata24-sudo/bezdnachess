@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Коллекция скинов — трёхмерные шахматы Бездна</title>
+  <meta name="description" content="Все девять скинов фигур Бездны. Можно покрутить любой. Закрытый скин подписан званием, на котором он откроется.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bezdnachess.com/kollekciya.html">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #000; color: #c8ffc8; font-family: 'Courier New', monospace; }
+    a { color: #0f0; }
+    .top { border-bottom: 1px solid #0f0; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    .top a { text-decoration: none; font-size: 13px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+    h1 { color: #0f0; font-size: 22px; margin: 8px 0 10px; }
+    p { line-height: 1.5; font-size: 14px; }
+    #gallery-stage { width: 100%; height: min(62vh, 520px); border: 1px solid #1d6b1d; background: #020805; }
+    #gallery-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    #gallery-list button { background: #041204; color: #c8ffc8; border: 1px solid #1d6b1d; font: 13px 'Courier New', monospace; padding: 6px 8px; cursor: pointer; }
+    #gallery-caption { margin-top: 10px; color: #f5d742; font-size: 14px; min-height: 2.4em; }
+    .hint { color: #9dffb0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <a href="./">Бездна</a>
+    <a href="./">Играть</a>
+    <a href="pravila.html">Правила</a>
+    <a href="kollekciya.html">Коллекция</a>
+  </div>
+  <div class="wrap">
+    <h1>Коллекция скинов</h1>
+    <p>Здесь все девять видов фигур. Их можно покрутить и приблизить. Надеть в партии можно только открытый скин. Живой материал открывается на звании БЕЗДНА, с рейтинга 2400. Подписка этот скин не продаёт.</p>
+    <div id="gallery-stage"></div>
+    <div id="gallery-list"></div>
+    <div id="gallery-caption"></div>
+    <p class="hint">Потяните мышью или пальцем, чтобы повернуть. Колёсико приближает. На телефоне сведите или разведите два пальца, если браузер это умеет; иначе смотрите с текущего расстояния.</p>
+    <p><a href="./">Вернуться в игру</a></p>
+  </div>
+  <script>
+    window.BEZDNA_SKINS_GALLERY = true;
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" onerror="this.onerror=null;this.src='./Vendor/three-r128.min.js'"></script>
+  <script src="figures.js?v=20261226skins1"></script>
+  <script src="skins.js?v=20261226skins1"></script>
+</body>
+</html>
