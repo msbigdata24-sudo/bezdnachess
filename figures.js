@@ -36,14 +36,21 @@
       const t = i / segments;
       let radius = 0.16;
       if (level === 1) {
-        radius = 0.15 - t * 0.025;
+        // Лакированное дерево: книзу шире, иначе фигура стоит на тонкой ножке.
+        if (t < 0.07) radius = 0.29;
+        else if (t < 0.13) radius = 0.24;
+        else if (t < 0.20) radius = 0.19;
+        else radius = 0.155 - t * 0.025;
       } else if (level === 2) {
         radius = 0.155 - Math.sin(t * Math.PI) * 0.018 - t * 0.02;
         if (t < 0.06) radius = 0.27;
         else if (t < 0.12) radius = 0.22;
       } else if (level === 3) {
+        // Фарфор: книзу шире, как устойчивая подставка.
         radius = 0.17 - Math.sin(t * Math.PI) * 0.045 - t * 0.03;
-        if (t < 0.12) radius = 0.20;
+        if (t < 0.07) radius = 0.30;
+        else if (t < 0.13) radius = 0.25;
+        else if (t < 0.20) radius = 0.21;
       } else if (level === 4) {
         radius = 0.22 - t * 0.05;
         if (t < 0.10) radius = 0.27;
@@ -365,7 +372,7 @@
   function knightBaseGeo(level) {
     const radial = level === 5 ? 6 : (level === 2 ? 32 : 22);
     return cachedGeo('knight-base-' + level, function () {
-      const wide = level === 2 ? 0.36 : ((level === 4 || level === 8) ? 0.30 : 0.27);
+      const wide = level === 2 ? 0.36 : (level === 3 ? 0.32 : ((level === 4 || level === 8) ? 0.30 : 0.27));
       const pts = level === 2 ? [
         new THREE.Vector2(wide, 0.00),
         new THREE.Vector2(wide, 0.022),
