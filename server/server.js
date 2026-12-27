@@ -798,12 +798,14 @@ async function createRoomAndNotifyPlayers({
   io.sockets.sockets.get(whiteSocketId)?.join(roomId);
   io.sockets.sockets.get(blackSocketId)?.join(roomId);
 
-  io.to(roomId).emit('match_found', {
+  const matchPayload = {
     roomId,
     mode,
     white: { playerId: whitePlayerId, skinId: whiteSkin },
     black: { playerId: blackPlayerId, skinId: blackSkin }
-  });
+  };
+  io.to(whiteSocketId).emit('match_found', { ...matchPayload, yourColor: 'white' });
+  io.to(blackSocketId).emit('match_found', { ...matchPayload, yourColor: 'black' });
 }
 
 const RECONNECT_WAIT_MS = 3 * 60 * 1000;
@@ -845,6 +847,7 @@ function emitMatchResume(socket, game, playerId) {
     turn: game.turn,
     moves: game.moves || [],
     chat: Array.isArray(game.chat) ? game.chat : [],
+    yourColor: side,
     opponentAway: !!opponentAway,
     waitSeconds: Math.round(RECONNECT_WAIT_MS / 1000)
   });

@@ -368,7 +368,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #info{bottom:14px;left:270px;font-size:10px;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #selected-piece{bottom:36px;left:270px;font-size:12px;color:#9dffb0;max-width:calc(100vw - 560px);white-space:normal;line-height:1.25}
 #check{top:168px;left:270px;background:#aa0000;color:#fff;font-weight:bold;display:none;padding:4px 10px;font-size:11px}
-#search-lobby{position:fixed;top:48px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));z-index:5500;border:1px solid #f5d742;background:rgba(0,0,0,0.92);border-radius:8px;padding:8px 10px;text-align:center;text-transform:none;box-sizing:border-box}
+#search-lobby{position:fixed;top:48px;left:50%;transform:translateX(-50%);width:min(340px,calc(100vw - 24px));z-index:7200;border:1px solid #f5d742;background:rgba(0,0,0,0.92);border-radius:8px;padding:8px 10px;text-align:center;text-transform:none;box-sizing:border-box}
 #search-lobby-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
 #search-lobby-title{color:#f5d742;font-size:12px;margin:0;letter-spacing:0.4px;text-align:left}
 #search-lobby-mini{display:none;color:#0f0;font-size:14px;font-weight:bold;line-height:1}
@@ -1972,6 +1972,7 @@ let onlineGameEndReported = false;
 let onlinePlayers = [];
 let onlineNickSyncTimer = null;
 let lastRegisteredOnlineNick = '';
+let onlineServerPlayerId = '';
 let pendingIncomingInvite = null;
 let pendingIncomingInviteTimer = null;
 
@@ -2193,12 +2194,46 @@ async function verifyNetworkEmailFromUrl() {
   }
 }
 
+function onlineMyPlayerId() {
+  if (onlineServerPlayerId) return onlineServerPlayerId;
+  return localStorage.getItem(ONLINE_PLAYER_ID_KEY) || '';
+}
+
+function onlineColorFromMatch(data) {
+  if (data && (data.yourColor === 'white' || data.yourColor === 'black')) return data.yourColor;
+  const myId = onlineMyPlayerId();
+  if (myId && data && data.white && data.white.playerId === myId) return 'white';
+  if (myId && data && data.black && data.black.playerId === myId) return 'black';
+  return null;
+}
+
+function prepareOnlineMatchBoard() {
+  if (typeof scene === 'undefined' || !scene) return;
+  pieces.forEach((p) => scene.remove(p));
+  pieces = [];
+  setupPieces();
+  aiPositionHistory = [];
+  rememberAiPosition();
+  turn = 'white';
+  moveHistory = [];
+  undoNotes = [];
+  capturedByWhite = [];
+  capturedByBlack = [];
+  renderCapturesPanel();
+  gameEnded = false;
+  selected = null;
+  const historyList = document.getElementById('history-list');
+  if (historyList) historyList.innerHTML = '';
+  if (typeof clearHL === 'function') clearHL();
+  refreshPiecePads();
+}
+
 function ensureOnlineIdentity() {
   const authToken = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY);
   if (authToken) {
     return {
       authToken,
-      playerId: localStorage.getItem(ONLINE_PLAYER_ID_KEY) || '',
+      playerId: onlineMyPlayerId(),
       username: localStorage.getItem(ONLINE_PLAYER_NAME_KEY) || ''
     };
   }
@@ -2530,13 +2565,14 @@ async function restoreOnlineMatch(data) {
   }
   const identity = ensureOnlineIdentity();
   currentOnlineRoomId = data.roomId;
-  currentOnlinePlayerColor = (data.white && data.white.playerId === identity.playerId) ? 'white' : 'black';
+  currentOnlinePlayerColor = onlineColorFromMatch(data) || 'black';
   onlineMatchActive = true;
   onlineGameEndReported = false;
   onlineSearching = false;
   onlineResumeLock = true;
   try { sessionStorage.setItem('bezdna_online_room_v1', data.roomId); } catch (e) {}
   hideMatchReadyOverlay();
+  foldSearchLobbyForMatch();
   setMode('pvp');
   showPage('game');
   pieces.forEach((p) => scene.remove(p));
@@ -2609,7 +2645,13 @@ function initOnlineBridge() {
 
   onlineSocket.on('registered', (data) => {
     const name = data?.username || ensureOnlineIdentity().username;
-    if (data?.playerId) localStorage.setItem(ONLINE_PLAYER_ID_KEY, data.playerId);
+    const nextId = data?.playerId ? String(data.playerId) : '';
+    const authToken = localStorage.getItem(ONLINE_AUTH_TOKEN_KEY);
+    if (authToken && /^p_[A-Za-z0-9_-]{6,62}$/.test(nextId)) return;
+    if (nextId) {
+      onlineServerPlayerId = nextId;
+      localStorage.setItem(ONLINE_PLAYER_ID_KEY, nextId);
+    }
     if (data?.guestSecret) localStorage.setItem(ONLINE_GUEST_SECRET_KEY, data.guestSecret);
     const nickInput = document.getElementById('waitlist-nick');
     const typedNow = (nickInput?.value || '').trim();
@@ -2668,10 +2710,11 @@ function initOnlineBridge() {
 
   onlineSocket.on('match_found', (data) => {
     hideIncomingInvite();
-    const identity = ensureOnlineIdentity();
     currentOnlineRoomId = data?.roomId || null;
-    currentOnlinePlayerColor = (data?.white?.playerId === identity.playerId) ? 'white' : 'black';
+    currentOnlinePlayerColor = onlineColorFromMatch(data) || 'black';
     onlineMatchActive = true;
+    prepareOnlineMatchBoard();
+    foldSearchLobbyForMatch();
     onlineGameEndReported = false;
     setNetworkPlayButtonVisible(true);
     setMode('pvp');
@@ -2858,6 +2901,12 @@ function applySearchLobbyFold(collapsed) {
     btn.title = label;
     btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
   }
+  if (typeof placeThinkClock === 'function') placeThinkClock();
+}
+
+function foldSearchLobbyForMatch() {
+  try { localStorage.setItem(SEARCH_LOBBY_FOLD_KEY, '1'); } catch (e) {}
+  applySearchLobbyFold(true);
 }
 
 function toggleSearchLobby() {
@@ -5338,6 +5387,7 @@ function paintAiThinkClock(){
   if(clock){
     clock.textContent=`${t('Компьютер думает')} ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
     clock.classList.add('on');
+    placeThinkClock();
   }
   const el=document.getElementById('ai-status');
   if(el) el.textContent=`🤖 AI (${levelNames[aiLevel]}) ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
@@ -5352,7 +5402,7 @@ function stopAiThinkClock(){
   aiThinkClockStart=0;
   if(aiThinkClockTimer){clearInterval(aiThinkClockTimer); aiThinkClockTimer=0;}
   const clock=document.getElementById('ai-think-clock');
-  if(clock){clock.classList.remove('on'); clock.textContent='';}
+  if(clock){clock.classList.remove('on'); clock.textContent=''; clock.style.top=''; clock.style.bottom='';}
 }
 let opponentThinkStart=0, opponentThinkTimer=0;
 function opponentIsThinking(){
@@ -5365,6 +5415,7 @@ function paintOpponentThinkClock(){
   if(clock){
     clock.textContent=`${t('Соперник думает')} ${stamp} ${window.bezdnaLang==='en'?'s':'с'}`;
     clock.classList.add('on');
+    placeThinkClock();
   }
 }
 function stopOpponentThinkClock(){
@@ -5372,7 +5423,24 @@ function stopOpponentThinkClock(){
   if(opponentThinkTimer){clearInterval(opponentThinkTimer); opponentThinkTimer=0;}
   if(aiThinking) return;
   const clock=document.getElementById('ai-think-clock');
-  if(clock){clock.classList.remove('on'); clock.textContent='';}
+  if(clock){clock.classList.remove('on'); clock.textContent=''; clock.style.top=''; clock.style.bottom='';}
+}
+function placeThinkClock(){
+  const clock=document.getElementById('ai-think-clock');
+  if(!clock) return;
+  if(!clock.classList.contains('on')){
+    clock.style.top='';
+    clock.style.bottom='';
+    return;
+  }
+  const lobby=document.getElementById('search-lobby');
+  let topPx=78;
+  if(lobby && lobby.classList.contains('visible')){
+    const box=lobby.getBoundingClientRect();
+    if(box.height>0) topPx=Math.max(topPx, Math.round(box.bottom+8));
+  }
+  clock.style.top=topPx+'px';
+  clock.style.bottom='auto';
 }
 function syncOpponentThinkClock(){
   if(opponentIsThinking()){
@@ -5730,6 +5798,7 @@ function highlightLastMove(hold){
 
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
 function onMouseClick(e){
+if(e && e.target && e.target.closest && e.target.closest('button, input, select, textarea, a, summary, #search-lobby, #match-chat, #history-panel, #mode-panel, #undo-panel, #main-menu, #menu-drawer, #network-modal, #match-ready-overlay')) return;
 if(spaceIntroActive){ if(!(e.target&&e.target.closest&&e.target.closest('#space-intro, button, a, input, select, textarea, summary, #menu-drawer, #main-menu'))) onSpaceIntroPointer(e); return; }
 if (typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode) {
   if (e.target && e.target.closest && e.target.closest('#puzzle-bank, #main-menu, #menu-drawer, button, select, a')) return;
@@ -6751,7 +6820,7 @@ document.addEventListener('keydown', function (event) {
   const overlay = document.getElementById('skin-collection-overlay');
   if (overlay && overlay.classList.contains('open')) closeSkinCollection();
 });
-window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);} const gridMat = typeof gridMaterial === 'function' ? gridMaterial() : null; if (gridMat && gridMat.resolution) gridMat.resolution.set(window.innerWidth, window.innerHeight);});
+window.addEventListener('resize',()=>{layoutRightPanels(); fitTutorialView(); if(typeof placeThinkClock==='function') placeThinkClock(); if(camera&&renderer){camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth,window.innerHeight);} const gridMat = typeof gridMaterial === 'function' ? gridMaterial() : null; if (gridMat && gridMat.resolution) gridMat.resolution.set(window.innerWidth, window.innerHeight);});
 document.addEventListener('click',onMouseClick);
 window.addEventListener('touchstart',onTouchStart,{passive:false});
 window.addEventListener('touchmove',onTouchMove,{passive:false});
