@@ -383,6 +383,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #search-lobby.collapsed #search-lobby-title{white-space:nowrap}
 #search-lobby.collapsed #search-lobby-body{display:none}
 #search-lobby.collapsed #search-lobby-mini{display:inline}
+body.online-match-on #search-lobby{display:none}
 #camera-control{bottom:10px;left:10px;font-size:8px;color:#555;text-align:left}
 #copyright-note{position:fixed;right:8px;bottom:3px;font-size:7px;color:#4e7850;opacity:0.56;z-index:900;pointer-events:none;letter-spacing:0.2px;text-transform:none}
 #ig-note{position:fixed;right:150px;bottom:14px;z-index:960;color:#c8ffc8;font-size:10px;line-height:1.2;font-family:'Courier New',monospace;text-transform:none;background:rgba(0,0,0,0.8);border:none;border-radius:4px;padding:6px 10px;pointer-events:auto}
@@ -417,6 +418,14 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #match-chat-send{background:#041204;color:#0f0;border:1px solid #0f0;font:10px 'Courier New',monospace;padding:4px 6px;cursor:pointer}
 #match-chat.collapsed #match-chat-list,#match-chat.collapsed #match-chat-form,#match-chat.collapsed #match-chat-empty{display:none}
 #match-chat.collapsed{width:auto;padding:4px 8px}
+#draw-offer-box{display:none;position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:6400;width:min(320px,calc(100vw - 24px));background:rgba(0,0,0,0.94);border:1px solid #f5d742;border-radius:8px;padding:10px 12px;font-family:'Courier New',monospace;box-sizing:border-box;text-align:center}
+#draw-offer-box.open{display:block}
+#draw-offer-text{color:#f5d742;font-size:13px;line-height:1.35;margin:0 0 8px;text-transform:none}
+#draw-offer-actions{display:flex;gap:8px;justify-content:center}
+#draw-offer-actions button{background:#111;color:#0f0;border:1px solid #0f0;border-radius:4px;padding:6px 10px;font:12px 'Courier New',monospace;cursor:pointer;touch-action:manipulation}
+#draw-offer-actions #draw-decline-btn{color:#ffb0b0;border-color:#ff7777}
+#draw-offer-btn[hidden],#resign-btn[hidden]{display:none}
+#draw-offer-btn:disabled{opacity:0.55;cursor:default}
 
 #subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
 #subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box}
@@ -604,6 +613,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   #premium-hint .premium-label,#premium-hint .premium-levels{font-size:7px}
   #premium-unlock{font-size:7px;padding:2px 3px}
   #undo-panel{right:5px;top:auto;bottom:168px;left:5px;max-width:54vw}
+  #draw-offer-box{top:40%;width:min(280px,calc(100vw - 24px))}
   #undo-panel.compact{padding:5px 6px}
   #undo-panel.compact .control-btn{font-size:9px;padding:5px 6px}
   #quick-onboarding{bottom:156px}
@@ -762,12 +772,21 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div id="ai-status">🤖 AI: ЧЁРНЫЕ (ЖДЁТ ХОДА)</div>
 </div>
 
+<div id="draw-offer-box" aria-live="polite">
+  <div id="draw-offer-text"></div>
+  <div id="draw-offer-actions">
+    <button type="button" id="draw-accept-btn" onclick="answerOnlineDraw(true)">Принять</button>
+    <button type="button" id="draw-decline-btn" onclick="answerOnlineDraw(false)">Отклонить</button>
+  </div>
+</div>
 <div id="undo-panel" class="game-ui">
   <button class="control-btn" onclick="location.reload()">🔄 НОВАЯ ПАРТИЯ</button>
   <button class="control-btn" id="undo-btn" onclick="undoMove()" title="Отменить ход. Только против компьютера.">↩️ ОТМЕНИТЬ</button>
   <button class="control-btn" onclick="highlightLastMove()">🔦 ПОДСВЕТИТЬ</button>
   <button class="control-btn" id="continue-btn" onclick="continueGame()">▶️ ПРОДОЛЖИТЬ</button>
   <button class="control-btn" id="more-actions-btn" onclick="toggleMoreActions()">⋯ ЕЩЁ</button>
+  <button class="control-btn" id="draw-offer-btn" type="button" onclick="offerOnlineDraw()" hidden>ПРЕДЛОЖИТЬ НИЧЬЮ</button>
+  <button class="control-btn" id="resign-btn" type="button" onclick="resignOnlineMatch()" hidden>СДАТЬСЯ</button>
   <div id="secondary-actions" class="secondary-actions">
     <button class="control-btn" onclick="savePGN()">💾 СОХРАНИТЬ PGN</button>
     <button class="control-btn" onclick="saveTXT()">📄 СОХРАНИТЬ TXT</button>
@@ -1364,7 +1383,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261227chat"></script>
+<script src="i18n.js?v=20261227draw"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -1969,6 +1988,8 @@ let pendingOnlineResume = null;
 let onlineRemoteMoveLock = false;
 let onlineForcedPromotion = null;
 let onlineGameEndReported = false;
+let onlineDrawOfferBy = null;
+let onlineDrawWait = false;
 let onlinePlayers = [];
 let onlineNickSyncTimer = null;
 let lastRegisteredOnlineNick = '';
@@ -2572,6 +2593,8 @@ async function restoreOnlineMatch(data) {
   currentOnlinePlayerColor = onlineColorFromMatch(data) || 'black';
   onlineMatchActive = true;
   onlineGameEndReported = false;
+  onlineDrawOfferBy = data.drawOfferBy || null;
+  onlineDrawWait = !!data.drawWait;
   onlineSearching = false;
   onlineResumeLock = true;
   try { sessionStorage.setItem('bezdna_online_room_v1', data.roomId); } catch (e) {}
@@ -2613,6 +2636,7 @@ async function restoreOnlineMatch(data) {
     showOnlineLinkMessage(t('Связь восстановлена. Партия продолжается.'), false);
   }
   showMatchChat(data.chat);
+  syncMatchOfferButtons();
 }
 
 function initOnlineBridge() {
@@ -2720,12 +2744,16 @@ function initOnlineBridge() {
     prepareOnlineMatchBoard();
     foldSearchLobbyForMatch();
     onlineGameEndReported = false;
+    onlineDrawOfferBy = null;
+    onlineDrawWait = false;
+    hideDrawOfferBox();
     setNetworkPlayButtonVisible(true);
     setMode('pvp');
     if (window.BezdnaSkins && data.white && data.black) {
       BezdnaSkins.setMatchSkins(data.white.skinId, data.black.skinId);
     }
     updateUndoButton();
+    syncMatchOfferButtons();
     onlineSearching = false;
     onlineLinkPaused = false;
     try { sessionStorage.setItem('bezdna_online_room_v1', currentOnlineRoomId || ''); } catch (e) {}
@@ -2786,6 +2814,11 @@ function initOnlineBridge() {
     restoreOnlineMatch(data);
   });
 
+  onlineSocket.on('draw_state', (data) => {
+    if (!onlineMatchActive) return;
+    applyDrawState(data);
+  });
+
   onlineSocket.on('opponent_away', () => {
     if (!onlineMatchActive) return;
     onlineLinkPaused = true;
@@ -2816,7 +2849,12 @@ function initOnlineBridge() {
   onlineSocket.on('game_finished', (data) => {
     const leftId = data?.leftPlayerId || '';
     const myId = localStorage.getItem(ONLINE_PLAYER_ID_KEY) || '';
+    const myColor = currentOnlinePlayerColor;
     onlineMatchActive = false;
+    onlineDrawOfferBy = null;
+    onlineDrawWait = false;
+    hideDrawOfferBox();
+    showSearchLobbyAfterMatch();
     onlineGameEndReported = true;
     onlineLinkPaused = false;
     onlineResumeLock = false;
@@ -2841,6 +2879,11 @@ function initOnlineBridge() {
       updateOnlineStatus(text, false);
       const info = document.getElementById('info');
       if (info) info.textContent = text;
+      updateUndoButton();
+      return;
+    }
+    if (data?.reason === 'resign' || data?.reason === 'agreed_draw') {
+      showOnlineSettledResult(data, myColor);
       updateUndoButton();
       return;
     }
@@ -2911,6 +2954,13 @@ function applySearchLobbyFold(collapsed) {
 function foldSearchLobbyForMatch() {
   try { localStorage.setItem(SEARCH_LOBBY_FOLD_KEY, '1'); } catch (e) {}
   applySearchLobbyFold(true);
+  document.body.classList.add('online-match-on');
+  if (typeof placeThinkClock === 'function') placeThinkClock();
+}
+
+function showSearchLobbyAfterMatch() {
+  document.body.classList.remove('online-match-on');
+  if (typeof placeThinkClock === 'function') placeThinkClock();
 }
 
 function toggleSearchLobby() {
@@ -3406,6 +3456,94 @@ async function buySubscription() {
   }
 }
 function canUndo() { return !onlineMatchActive && gameMode === 'ai'; }
+function hideDrawOfferBox() {
+  const box = document.getElementById('draw-offer-box');
+  if (!box) return;
+  box.classList.remove('open');
+  const text = document.getElementById('draw-offer-text');
+  if (text) text.textContent = '';
+}
+function syncMatchOfferButtons() {
+  const drawBtn = document.getElementById('draw-offer-btn');
+  const resignBtn = document.getElementById('resign-btn');
+  const live = !!(onlineMatchActive && currentOnlineRoomId && !gameEnded);
+  if (drawBtn) {
+    drawBtn.hidden = !live;
+    const mine = onlineDrawOfferBy && onlineDrawOfferBy === currentOnlinePlayerColor;
+    drawBtn.disabled = !live || onlineDrawWait || mine;
+    drawBtn.textContent = mine ? t('НИЧЬЯ ПРЕДЛОЖЕНА') : t('ПРЕДЛОЖИТЬ НИЧЬЮ');
+    drawBtn.title = onlineDrawWait && !mine ? t('Ничью можно снова предложить после хода соперника.') : t('ПРЕДЛОЖИТЬ НИЧЬЮ');
+  }
+  if (resignBtn) resignBtn.hidden = !live;
+  const box = document.getElementById('draw-offer-box');
+  const incoming = live && onlineDrawOfferBy && onlineDrawOfferBy !== currentOnlinePlayerColor;
+  if (box) box.classList.toggle('open', !!incoming);
+  const text = document.getElementById('draw-offer-text');
+  if (text && incoming) text.textContent = t('Соперник предлагает ничью.');
+  if (!incoming && box && !live) hideDrawOfferBox();
+}
+function applyDrawState(data) {
+  if (!data || (data.roomId && data.roomId !== currentOnlineRoomId)) return;
+  const prev = onlineDrawOfferBy;
+  onlineDrawOfferBy = data.by || null;
+  if (currentOnlinePlayerColor === 'white') onlineDrawWait = !!data.waitWhite;
+  else if (currentOnlinePlayerColor === 'black') onlineDrawWait = !!data.waitBlack;
+  else onlineDrawWait = false;
+  if (prev && prev === currentOnlinePlayerColor && !onlineDrawOfferBy && onlineDrawWait && onlineMatchActive && !gameEnded) {
+    updateOnlineStatus(t('Соперник отклонил ничью.'), false);
+  }
+  if (onlineDrawOfferBy && onlineDrawOfferBy === currentOnlinePlayerColor) {
+    updateOnlineStatus(t('Ничья предложена. Ждём ответа соперника.'), false);
+  }
+  syncMatchOfferButtons();
+}
+function offerOnlineDraw() {
+  if (!onlineMatchActive || !currentOnlineRoomId || !onlineSocket || !onlineConnected || gameEnded) {
+    updateOnlineStatus(t('Партия с человеком ещё не идёт.'), true);
+    return;
+  }
+  onlineSocket.emit('draw_offer', { roomId: currentOnlineRoomId });
+}
+function answerOnlineDraw(accept) {
+  if (!onlineMatchActive || !currentOnlineRoomId || !onlineSocket || !onlineConnected) return;
+  if (!onlineDrawOfferBy || onlineDrawOfferBy === currentOnlinePlayerColor) return;
+  onlineSocket.emit('draw_response', { roomId: currentOnlineRoomId, accept: !!accept });
+}
+function resignOnlineMatch() {
+  if (!onlineMatchActive || !currentOnlineRoomId || !onlineSocket || !onlineConnected || gameEnded) {
+    updateOnlineStatus(t('Партия с человеком ещё не идёт.'), true);
+    return;
+  }
+  if (!confirm(t('Точно сдаться?'))) return;
+  onlineSocket.emit('resign', { roomId: currentOnlineRoomId });
+}
+function showOnlineSettledResult(data, myColor) {
+  const moves = typeof countPlayedMoves === 'function' ? countPlayedMoves() : 0;
+  const titleEl = document.getElementById('result-title');
+  const levelEl = document.getElementById('result-level');
+  const msgEl = document.getElementById('result-message');
+  const statsEl = document.getElementById('result-stats');
+  const info = document.getElementById('info');
+  gameEnded = true;
+  if (levelEl) levelEl.style.display = 'none';
+  if (data.reason === 'agreed_draw') {
+    const half = data.rated ? ` ${t('В рейтинге это пол-очка.')}` : '';
+    if (titleEl) titleEl.textContent = t('НИЧЬЯ');
+    if (msgEl) msgEl.innerHTML = t('НИЧЬЯ!<br>Соперники согласились на ничью');
+    if (info) info.textContent = t('Соперники согласились на ничью.') + half;
+    updateOnlineStatus(t('Соперники согласились на ничью.') + half, false);
+  } else {
+    const iWon = data.result === myColor;
+    if (titleEl) titleEl.textContent = iWon ? t('ПОБЕДА!') : t('ПОРАЖЕНИЕ!');
+    if (msgEl) msgEl.innerHTML = iWon ? t('ПОБЕДА!<br>Соперник сдался') : t('ПОРАЖЕНИЕ!<br>Вы сдались');
+    const text = iWon ? t('Соперник сдался.') : t('Вы сдались.');
+    if (info) info.textContent = text;
+    updateOnlineStatus(text, !iWon);
+  }
+  if (statsEl) statsEl.textContent = moves > 0 ? `${t('Ходов:')} ${moves}` : '';
+  lastResultForShare = '';
+  showResultModalNow();
+}
 function updateUndoButton() {
   const btn = document.getElementById('undo-btn');
   if (!btn) return;
@@ -3415,6 +3553,7 @@ function updateUndoButton() {
   if (onlineMatchActive) btn.title = t('В сетевой партии откат нельзя');
   else if (gameMode !== 'ai') btn.title = t('Откат только в партии с компьютером');
   else btn.title = t('Отменить последний ход');
+  syncMatchOfferButtons();
 }
 function isPremiumLevel() { return aiLevel >= 7; }
 
@@ -5439,7 +5578,7 @@ function placeThinkClock(){
   }
   const lobby=document.getElementById('search-lobby');
   let topPx=78;
-  if(lobby && lobby.classList.contains('visible')){
+  if(lobby && lobby.classList.contains('visible') && getComputedStyle(lobby).display!=='none'){
     const box=lobby.getBoundingClientRect();
     if(box.height>0) topPx=Math.max(topPx, Math.round(box.bottom+8));
   }
@@ -5802,7 +5941,7 @@ function highlightLastMove(hold){
 
 function getEventCoords(e){if(e.touches&&e.touches.length>0) return{x:e.touches[0].clientX,y:e.touches[0].clientY}; return{x:e.clientX,y:e.clientY};}
 function onMouseClick(e){
-if(e && e.target && e.target.closest && e.target.closest('button, input, select, textarea, a, summary, #search-lobby, #match-chat, #history-panel, #mode-panel, #undo-panel, #main-menu, #menu-drawer, #network-modal, #match-ready-overlay')) return;
+if(e && e.target && e.target.closest && e.target.closest('button, input, select, textarea, a, summary, #search-lobby, #match-chat, #draw-offer-box, #history-panel, #mode-panel, #undo-panel, #main-menu, #menu-drawer, #network-modal, #match-ready-overlay')) return;
 if(spaceIntroActive){ if(!(e.target&&e.target.closest&&e.target.closest('#space-intro, button, a, input, select, textarea, summary, #menu-drawer, #main-menu'))) onSpaceIntroPointer(e); return; }
 if (typeof puzzleSetupMode !== 'undefined' && puzzleSetupMode) {
   if (e.target && e.target.closest && e.target.closest('#puzzle-bank, #main-menu, #menu-drawer, button, select, a')) return;
@@ -5888,7 +6027,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #search-lobby, #match-chat, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #search-lobby, #match-chat, #draw-offer-box, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
   );
 }
 

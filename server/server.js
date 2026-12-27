@@ -788,6 +788,9 @@ async function createRoomAndNotifyPlayers({
     moves: [],
     chat: [],
     chatAt: { white: 0, black: 0 },
+    drawOfferBy: null,
+    drawWaitWhite: false,
+    drawWaitBlack: false,
     whiteAway: false,
     blackAway: false,
     whiteAwayTimer: null,
@@ -848,6 +851,8 @@ function emitMatchResume(socket, game, playerId) {
     moves: game.moves || [],
     chat: Array.isArray(game.chat) ? game.chat : [],
     yourColor: side,
+    drawOfferBy: game.drawOfferBy || null,
+    drawWait: side === 'white' ? !!game.drawWaitWhite : !!game.drawWaitBlack,
     opponentAway: !!opponentAway,
     waitSeconds: Math.round(RECONNECT_WAIT_MS / 1000)
   });
@@ -2130,12 +2135,23 @@ io.on('connection', (socket) => {
     io.to(inviterSocketId).emit('invite_result', { status: 'accepted' });
   });
 
-  async function settleOnlineGame(game, result) {
+  function emitDrawState(game) {
+    if (!game || !game.roomId) return;
+    io.to(game.roomId).emit('draw_state', {
+      roomId: game.roomId,
+      by: game.drawOfferBy || null,
+      waitWhite: !!game.drawWaitWhite,
+      waitBlack: !!game.drawWaitBlack
+    });
+  }
+
+  async function settleOnlineGame(game, result, reason) {
     if (!game || game.finished) return;
     game.finished = true;
+    game.drawOfferBy = null;
     const roomId = game.roomId;
     if (!['white', 'black', 'draw'].includes(result)) return;
-    await archiveOnlineGame(game, result, { rated: false, reason: null });
+    await archiveOnlineGame(game, result, { rated: false, reason: reason || null });
 
     if (game.mode === 'ranked') {
       try {
@@ -2255,7 +2271,7 @@ io.on('connection', (socket) => {
 
     clearAwayTimer(game, 'white');
     clearAwayTimer(game, 'black');
-    io.to(roomId).emit('game_finished', { roomId, result, rated: game.mode === 'ranked' });
+    io.to(roomId).emit('game_finished', { roomId, result, rated: game.mode === 'ranked', reason: reason || null });
     activeGames.delete(roomId);
   }
 
@@ -2295,6 +2311,10 @@ io.on('connection', (socket) => {
     });
     socket.to(roomId).emit('opponent_move', { roomId, move, by: playerId });
     io.to(roomId).emit('turn_changed', { turn: game.turn, movesCount: game.movesCount });
+    if (side === 'white') game.drawWaitBlack = false;
+    else game.drawWaitWhite = false;
+    if (game.drawOfferBy) game.drawOfferBy = null;
+    emitDrawState(game);
 
     const repeated = noteGamePosition(game) >= 3;
     const boardEnd = bezdnaRules.positionResult(game.board);
@@ -2336,6 +2356,52 @@ io.on('connection', (socket) => {
     game.chat.push(row);
     if (game.chat.length > 40) game.chat = game.chat.slice(-40);
     io.to(roomId).emit('match_chat', { roomId, nick: row.nick, side: row.side, text: row.text, at: row.at });
+  });
+
+  socket.on('draw_offer', async ({ roomId } = {}) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) return;
+    const playerId = socketToPlayer.get(socket.id);
+    const side = gameSide(game, playerId);
+    if (!side) return;
+    const waiting = side === 'white' ? game.drawWaitWhite : game.drawWaitBlack;
+    if (waiting) {
+      socket.emit('error_message', { message: 'Ничью можно снова предложить после хода соперника.' });
+      return;
+    }
+    if (game.drawOfferBy && game.drawOfferBy !== side) {
+      await settleOnlineGame(game, 'draw', 'agreed_draw');
+      return;
+    }
+    if (game.drawOfferBy === side) return;
+    game.drawOfferBy = side;
+    if (side === 'white') game.drawWaitWhite = true;
+    else game.drawWaitBlack = true;
+    emitDrawState(game);
+  });
+
+  socket.on('draw_response', async ({ roomId, accept } = {}) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished || !game.drawOfferBy) return;
+    const playerId = socketToPlayer.get(socket.id);
+    const side = gameSide(game, playerId);
+    if (!side || side === game.drawOfferBy) return;
+    if (accept) {
+      await settleOnlineGame(game, 'draw', 'agreed_draw');
+      return;
+    }
+    game.drawOfferBy = null;
+    emitDrawState(game);
+  });
+
+  socket.on('resign', async ({ roomId } = {}) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) return;
+    const playerId = socketToPlayer.get(socket.id);
+    const side = gameSide(game, playerId);
+    if (!side) return;
+    const winner = side === 'white' ? 'black' : 'white';
+    await settleOnlineGame(game, winner, 'resign');
   });
 
   socket.on('match_leave', async ({ roomId } = {}) => {
