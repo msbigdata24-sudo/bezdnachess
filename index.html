@@ -399,6 +399,24 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 #captures-panel .captures-row{display:flex;gap:6px;align-items:flex-start;font-size:9px;line-height:1.2;margin:2px 0}
 #captures-panel .captures-label{color:#66ccff;min-width:34px}
 #captures-panel .captures-icons{color:#f5d742;word-break:break-word}
+#match-chat{display:none;position:fixed;left:10px;bottom:128px;z-index:1200;width:min(240px,calc(100vw - 130px));background:rgba(0,0,0,0.9);border:1px solid #0f0;border-radius:8px;padding:6px 8px;font-family:'Courier New',monospace;box-sizing:border-box}
+#match-chat.open{display:block}
+#match-chat-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 4px}
+#match-chat-title{color:#88ff88;font-size:11px}
+#match-chat-fold{background:transparent;color:#0f0;border:1px solid #0f0;border-radius:4px;padding:1px 6px;font:10px 'Courier New',monospace;cursor:pointer}
+#match-chat-dot{display:none;width:7px;height:7px;border-radius:50%;background:#f5d742;margin-left:4px}
+#match-chat.unread #match-chat-dot{display:inline-block}
+#match-chat-list{max-height:110px;overflow:auto;margin:0 0 6px;padding:0}
+#match-chat-empty{color:#7aa87a;font-size:10px;line-height:1.3;margin:0}
+.match-chat-line{font-size:11px;line-height:1.3;margin:0 0 4px;color:#d8e6d8;word-break:break-word}
+.match-chat-line b{color:#f5d742;font-weight:bold}
+.match-chat-line.mine b{color:#88aaff}
+#match-chat-form{display:flex;gap:4px}
+#match-chat-input{flex:1;min-width:0;background:#041204;color:#c8ffc8;border:1px solid #1d6b1d;font:11px 'Courier New',monospace;padding:4px;text-transform:none}
+.match-chat-line,#match-chat-empty,#match-chat-title{text-transform:none}
+#match-chat-send{background:#041204;color:#0f0;border:1px solid #0f0;font:10px 'Courier New',monospace;padding:4px 6px;cursor:pointer}
+#match-chat.collapsed #match-chat-list,#match-chat.collapsed #match-chat-form,#match-chat.collapsed #match-chat-empty{display:none}
+#match-chat.collapsed{width:auto;padding:4px 8px}
 
 #subscription-modal,#gift-modal,#network-modal,#donation-modal,#interactive-tutorial-modal,#feedback-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.95);justify-content:center;align-items:center;z-index:7000}
 #subscription-content,#gift-content,#network-content,#donation-content,#interactive-tutorial-content{background:linear-gradient(135deg,#1a1a2e 0%,#0f0f1e 100%);border:3px solid gold;border-radius:15px;padding:30px;text-align:center;max-width:500px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box}
@@ -542,6 +560,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 @media(max-width:1180px){
   #stats-panel{bottom:18px;right:8px}
   #captures-panel{left:8px;bottom:42px;max-width:min(200px, calc(100vw - 140px))}
+  #match-chat{left:8px;bottom:108px;width:min(220px,calc(100vw - 130px))}
   #camera-control{left:8px;bottom:6px;max-width:calc(100vw - 140px)}
   #copyright-note{right:6px;bottom:2px;max-width:42vw}
   #ig-note{left:8px;right:auto;bottom:102px;max-width:calc(100vw - 16px);white-space:normal}
@@ -560,6 +579,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   .menu-btn{font-size:11px;padding:5px 8px}
   #stats-panel{bottom:16px;right:5px;padding:5px 6px;min-width:96px;max-width:108px}
   #captures-panel{left:5px;bottom:36px;max-width:min(168px, calc(100vw - 124px));padding:4px 6px}
+  #match-chat{left:5px;bottom:96px;width:min(200px,calc(100vw - 120px))}
   #captures-panel .captures-title{font-size:9px}
   #captures-panel .captures-row{font-size:8px}
   #history-panel{width:158px;left:5px;top:44px;max-height:50vh;padding:4px 2px}
@@ -674,6 +694,20 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
   <div class="captures-title">⚔️ ТРОФЕИ</div>
   <div class="captures-row"><span class="captures-label">БЕЛЫЕ:</span><span class="captures-icons" id="captures-white">—</span></div>
   <div class="captures-row"><span class="captures-label">ЧЁРНЫЕ:</span><span class="captures-icons" id="captures-black">—</span></div>
+</div>
+
+<div id="match-chat" aria-live="polite">
+  <div id="match-chat-head">
+    <span id="match-chat-title">Соперник</span>
+    <span id="match-chat-dot" aria-hidden="true"></span>
+    <button type="button" id="match-chat-fold" onclick="toggleMatchChat()">Свернуть</button>
+  </div>
+  <div id="match-chat-list"></div>
+  <p id="match-chat-empty">Пока тихо. Можно написать сопернику.</p>
+  <form id="match-chat-form" onsubmit="sendMatchChat(event)">
+    <input id="match-chat-input" maxlength="180" placeholder="Сообщение" autocomplete="off">
+    <button type="submit" id="match-chat-send">Отправить</button>
+  </form>
 </div>
 
 <div id="game-page" class="page active">
@@ -1330,7 +1364,7 @@ body.right-panel-collapsed #undo-panel{transform:translateX(215px);opacity:0;poi
 <script src="./Vendor/LineSegments2.js"></script>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 
-<script src="i18n.js?v=20261227sub"></script>
+<script src="i18n.js?v=20261227chat"></script>
 <script src="bezdna-ai-worker.js?v=20261225pace"></script>
 <script>
 // ============================================================
@@ -2319,6 +2353,75 @@ function showMatchReadyOverlay() {
   overlay.style.display = 'flex';
 }
 
+function matchChatBox() {
+  return document.getElementById('match-chat');
+}
+
+function setMatchChatFoldLabel() {
+  const box = matchChatBox();
+  const btn = document.getElementById('match-chat-fold');
+  if (!box || !btn) return;
+  btn.textContent = box.classList.contains('collapsed') ? t('Развернуть') : t('Свернуть');
+}
+
+function toggleMatchChat() {
+  const box = matchChatBox();
+  if (!box) return;
+  box.classList.toggle('collapsed');
+  if (!box.classList.contains('collapsed')) box.classList.remove('unread');
+  setMatchChatFoldLabel();
+}
+
+function hideMatchChat() {
+  const box = matchChatBox();
+  if (!box) return;
+  box.classList.remove('open', 'collapsed', 'unread');
+  const list = document.getElementById('match-chat-list');
+  if (list) list.innerHTML = '';
+  const input = document.getElementById('match-chat-input');
+  if (input) input.value = '';
+}
+
+function appendMatchChat(row) {
+  const list = document.getElementById('match-chat-list');
+  const empty = document.getElementById('match-chat-empty');
+  if (!list || !row) return;
+  if (empty) empty.hidden = true;
+  const line = document.createElement('div');
+  line.className = 'match-chat-line' + (row.side === currentOnlinePlayerColor ? ' mine' : '');
+  const who = document.createElement('b');
+  who.textContent = (row.nick || t('Соперник')) + ': ';
+  const body = document.createElement('span');
+  body.textContent = row.text || '';
+  line.appendChild(who);
+  line.appendChild(body);
+  list.appendChild(line);
+  list.scrollTop = list.scrollHeight;
+}
+
+function showMatchChat(history) {
+  const box = matchChatBox();
+  if (!box) return;
+  box.classList.add('open');
+  box.classList.toggle('collapsed', window.innerWidth <= 768);
+  box.classList.remove('unread');
+  const list = document.getElementById('match-chat-list');
+  const empty = document.getElementById('match-chat-empty');
+  if (list) list.innerHTML = '';
+  const rows = Array.isArray(history) ? history : [];
+  rows.forEach(appendMatchChat);
+  if (empty) empty.hidden = rows.length > 0;
+  setMatchChatFoldLabel();
+}
+
+function sendMatchChat(event) {
+  if (event) event.preventDefault();
+  const input = document.getElementById('match-chat-input');
+  const text = input ? String(input.value || '').trim() : '';
+  if (!text || !onlineMatchActive || !currentOnlineRoomId || !onlineSocket || !onlineConnected) return;
+  onlineSocket.emit('match_chat', { roomId: currentOnlineRoomId, text: text });
+}
+
 function hideMatchReadyOverlay() {
   const overlay = document.getElementById('match-ready-overlay');
   if (overlay) overlay.style.display = 'none';
@@ -2469,6 +2572,7 @@ async function restoreOnlineMatch(data) {
   } else {
     showOnlineLinkMessage(t('Связь восстановлена. Партия продолжается.'), false);
   }
+  showMatchChat(data.chat);
 }
 
 function initOnlineBridge() {
@@ -2584,6 +2688,23 @@ function initOnlineBridge() {
       ? t('🌐 СЕТЕВАЯ ИГРА: ВЫ БЕЛЫЕ, ВАШ ПЕРВЫЙ ХОД.')
       : t('🌐 СЕТЕВАЯ ИГРА: ВЫ ЧЕРНЫЕ, ОЖИДАЙТЕ ХОД БЕЛЫХ.');
     updateTurnDisplay();
+    showMatchChat([]);
+  });
+
+  onlineSocket.on('match_chat', (data) => {
+    if (!onlineMatchActive || !data || data.roomId !== currentOnlineRoomId) return;
+    appendMatchChat(data);
+    const input = document.getElementById('match-chat-input');
+    if (input && data.side === currentOnlinePlayerColor && input.value.trim() === data.text) input.value = '';
+    const box = matchChatBox();
+    if (box && box.classList.contains('collapsed') && data.side !== currentOnlinePlayerColor) {
+      box.classList.add('unread');
+    }
+  });
+
+  onlineSocket.on('match_chat_error', (data) => {
+    const message = t((data && data.message) || 'Сообщение не ушло. Подождите пару секунд.');
+    updateOnlineStatus(message, true);
   });
 
   onlineSocket.on('invite_received', (data) => {
@@ -2654,6 +2775,7 @@ function initOnlineBridge() {
     onlineResumeLock = false;
     currentOnlineRoomId = null;
     currentOnlinePlayerColor = null;
+    hideMatchChat();
     syncOpponentThinkClock();
     try { sessionStorage.removeItem('bezdna_online_room_v1'); } catch (e) {}
     setNetworkPlayButtonVisible(false);
@@ -5693,7 +5815,7 @@ let touchStart=0;
 function isInteractiveTouchTarget(target){
   if (!target || !target.closest) return false;
   return !!target.closest(
-    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #search-lobby, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
+    'button, input, select, textarea, a, summary, details, .menu-btn, .history-btn, .mode-btn, .control-btn, .result-btn, .share-dest, .intro-btn, .promo-btn, .donation-btn, .puzzle-bank-btn, #main-menu, #menu-drawer, #history-panel, #mode-panel, #undo-panel, #right-panel-toggle, #premium-hint, #premium-unlock, #tutorial-controls, #tutorial-arena, #space-intro, #search-lobby, #match-chat, #donation-modal, #subscription-modal, #network-modal, #feedback-modal, #gift-modal, #interactive-tutorial-modal, #tutorial-page, #rules-page, #about-page, #rating-page, #tournament-page, #puzzle-bank, #puzzle-hud'
   );
 }
 

@@ -786,6 +786,8 @@ async function createRoomAndNotifyPlayers({
     board: bezdnaRules.createStartBoard(),
     positionCounts: {},
     moves: [],
+    chat: [],
+    chatAt: { white: 0, black: 0 },
     whiteAway: false,
     blackAway: false,
     whiteAwayTimer: null,
@@ -842,6 +844,7 @@ function emitMatchResume(socket, game, playerId) {
     black: { playerId: game.blackPlayerId, skinId: game.blackSkin == null ? 1 : game.blackSkin },
     turn: game.turn,
     moves: game.moves || [],
+    chat: Array.isArray(game.chat) ? game.chat : [],
     opponentAway: !!opponentAway,
     waitSeconds: Math.round(RECONNECT_WAIT_MS / 1000)
   });
@@ -2294,6 +2297,42 @@ io.on('connection', (socket) => {
     const boardEnd = bezdnaRules.positionResult(game.board);
     const ended = (boardEnd && boardEnd !== 'draw') ? boardEnd : ((repeated || boardEnd === 'draw') ? 'draw' : null);
     if (ended) await settleOnlineGame(game, ended);
+  });
+
+  socket.on('match_chat', ({ roomId, text } = {}) => {
+    const game = activeGames.get(roomId);
+    if (!game || game.finished) {
+      socket.emit('match_chat_error', { message: 'Партия уже закончена.' });
+      return;
+    }
+    const playerId = socketToPlayer.get(socket.id);
+    if (!playerId) return;
+    const side = gameSide(game, playerId);
+    if (!side) return;
+    const clean = String(text || '')
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 180);
+    if (!clean) return;
+    const now = Date.now();
+    const last = game.chatAt && game.chatAt[side] ? game.chatAt[side] : 0;
+    if (now - last < 2000) {
+      socket.emit('match_chat_error', { message: 'Сообщение не ушло. Подождите пару секунд.' });
+      return;
+    }
+    if (!game.chatAt) game.chatAt = { white: 0, black: 0 };
+    game.chatAt[side] = now;
+    const row = {
+      nick: playerIdToUsername.get(playerId) || '',
+      side,
+      text: clean,
+      at: now
+    };
+    if (!Array.isArray(game.chat)) game.chat = [];
+    game.chat.push(row);
+    if (game.chat.length > 40) game.chat = game.chat.slice(-40);
+    io.to(roomId).emit('match_chat', { roomId, nick: row.nick, side: row.side, text: row.text, at: row.at });
   });
 
   socket.on('match_leave', async ({ roomId } = {}) => {
