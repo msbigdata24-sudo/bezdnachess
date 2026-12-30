@@ -814,8 +814,8 @@
       'Black has extra pieces. Find the only mate.',
     'Помехи у чёрных, больше ответов. Сначала точный ход, потом мат.':
       'Black has extra pieces and more replies. First the exact move, then mate.',
-    'Два ферзя и поддержка, плюс шум на доске. Форсированный мат в три.':
-      'Two queens and support, plus extra pieces on the board. A forced mate in three.',
+    'Два ферзя и ладья, в части задач у чёрных лишняя фигура. Форсированный мат в три.':
+      'Two queens and a rook, and in some puzzles Black has an extra piece. A forced mate in three.',
     'Своя задача': 'Your own puzzle',
     'Бери фигуры из ящика, ставь на клетки куба, потом жми «Начать».':
       'Take pieces from the box, put them on the cube, then press Start.',

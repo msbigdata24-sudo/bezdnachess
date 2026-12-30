@@ -70,8 +70,8 @@ function puzzlePatternEn(s) {
     };
     return 'Hard mate in ' + m[1] + '. Black has ' + (extra[m[2]] || m[2]) + ' (' + m[3] + ')';
   }
-  m = s.match(/^Сложный мат в 3\. Шум на доске \((\d+)\)$/);
-  if (m) return 'Hard mate in 3. Extra pieces on the board (' + m[1] + ')';
+  m = s.match(/^Сложный мат в 3\. Два ферзя и ладья \((\d+)\)$/);
+  if (m) return 'Hard mate in 3. Two queens and a rook (' + m[1] + ')';
   m = s.match(/^Ключ (.+)\. Помех у чёрных: (\d+)\.$/);
   if (m) return 'Key ' + m[1] + '. Black has ' + m[2] + ' extra piece' + (m[2] === '1' ? '' : 's') + '.';
   m = s.match(/^Сначала (.+)\. Ответов у чёрных до (\d+)\.$/);
@@ -191,7 +191,7 @@ const BEZDNA_PUZZLES = [
     pieces: [{ t: 'king', c: 'black', z: 1, y: 1, x: 1 }, { t: 'king', c: 'white', z: 4, y: 4, x: 3 }, { t: 'queen', c: 'white', z: 6, y: 6, x: 2 }, { t: 'pawn', c: 'black', z: 1, y: 3, x: 4 }, { t: 'knight', c: 'black', z: 3, y: 3, x: 3 }] },
   { id: 'h2-12', n: 2, group: 'h2', title: 'Сложный мат в 2. У чёрных пешка (12)', hint: 'Сначала 5f5 → 6f6. Ответов у чёрных до 8.', key: '5f5 → 6f6',
     pieces: [{ t: 'king', c: 'black', z: 8, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 5, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'pawn', c: 'black', z: 2, y: 2, x: 2 }] },
-  { id: 'h3-01', n: 3, group: 'h3', title: 'Сложный мат в 3. Шум на доске (01)', hint: 'Ключ 8h2 → 8b8. Дальше мат в два.', key: '8h2 → 8b8',
+  { id: 'h3-01', n: 3, group: 'h3', title: 'Сложный мат в 3. Два ферзя и ладья (01)', hint: 'Ключ 8h2 → 8b8. Дальше мат в два.', key: '8h2 → 8b8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 1 }] },
   { id: 'h3-02', n: 3, group: 'h3', title: 'Сложный мат в 3. У чёрных пешка (02)', hint: 'Ключ 8h2 → 8b8. Дальше мат в два.', key: '8h2 → 8b8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 1 }, { t: 'pawn', c: 'black', z: 1, y: 1, x: 4 }] },
@@ -209,7 +209,7 @@ const BEZDNA_PUZZLES = [
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 1 }, { t: 'pawn', c: 'black', z: 3, y: 1, x: 2 }] },
   { id: 'h3-09', n: 3, group: 'h3', title: 'Сложный мат в 3. У чёрных конь (09)', hint: 'Ключ 8h2 → 8b8. Дальше мат в два.', key: '8h2 → 8b8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 8 }, { t: 'king', c: 'white', z: 5, y: 6, x: 6 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 7 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 1 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 1 }, { t: 'knight', c: 'black', z: 2, y: 3, x: 1 }] },
-  { id: 'h3-10', n: 3, group: 'h3', title: 'Сложный мат в 3. Шум на доске (10)', hint: 'Ключ 8a2 → 8g8. Дальше мат в два.', key: '8a2 → 8g8',
+  { id: 'h3-10', n: 3, group: 'h3', title: 'Сложный мат в 3. Два ферзя и ладья (10)', hint: 'Ключ 8a2 → 8g8. Дальше мат в два.', key: '8a2 → 8g8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 8 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 8 }] },
   { id: 'h3-11', n: 3, group: 'h3', title: 'Сложный мат в 3. У чёрных пешка (11)', hint: 'Ключ 8a2 → 8g8. Дальше мат в два.', key: '8a2 → 8g8',
     pieces: [{ t: 'king', c: 'black', z: 7, y: 8, x: 1 }, { t: 'king', c: 'white', z: 5, y: 6, x: 3 }, { t: 'queen', c: 'white', z: 3, y: 3, x: 2 }, { t: 'queen', c: 'white', z: 8, y: 2, x: 8 }, { t: 'rook', c: 'white', z: 8, y: 4, x: 8 }, { t: 'pawn', c: 'black', z: 1, y: 1, x: 5 }] },
